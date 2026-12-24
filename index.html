@@ -39,10 +39,29 @@
       <fieldset><legend>Rivals</legend><div class="seg" id="levels"></div></fieldset>
       <fieldset><legend>Your tuk</legend><div id="colors"></div></fieldset>
       <button class="key big" id="start">Start race</button>
+      <button class="key" id="friends" type="button" hidden>Race friends</button>
       <p id="note"></p>
     </form>
 
+    <form id="join">
+      <h2 id="join-title">Race your friends</h2>
+      <label for="name">Your name</label>
+      <input id="name" type="text" maxlength="14" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="go">
+      <button class="key big" id="join-go">Make a room</button>
+      <button class="key" id="join-back" type="button">Race alone</button>
+    </form>
+
+    <div id="lobby">
+      <ul id="people"></ul>
+      <p id="room-note" role="status"></p>
+      <button class="key big" id="ready" type="button">I'm ready</button>
+      <div id="room-keys"><button class="key" id="invite" type="button">Invite friends</button><button class="key" id="leave" type="button">Leave room</button></div>
+      <fieldset><legend>Text</legend><div class="seg" id="room-packs"></div></fieldset>
+      <label id="fair-row"><input type="checkbox" id="fair" checked><span id="switch"></span><span><b>Fair race</b> Slower typers start further ahead</span></label>
+    </div>
+
     <div id="race">
+      <div id="wait"><p id="wait-text" role="status"></p><button class="key" id="wait-invite" type="button">Send them the link</button><button class="key" id="wait-go" type="button">Start without them</button></div>
       <div id="lines"><div id="text" aria-hidden="true"><i id="caret"></i></div></div>
       <input id="type" type="text" aria-label="Type the race text here" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done">
     </div>

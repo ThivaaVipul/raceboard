@@ -11,15 +11,16 @@
 - **Pick a text:** English, Tanglish or Singlish, written the way people chat.
 - **Type to drive.** A wrong letter stalls you. There is nothing to delete: tap the right letter and go on.
 - **Rivals match you.** They drive at about your own usual speed, slower or faster if you choose. Phone and laptop speeds are kept apart.
+- **Race friends.** Make a room, send the link, and up to five people race the same text live, on phones and laptops together. In a fair race, slower typers start further ahead.
 - **Day and night.** The road follows your device's light or dark theme, and movement calms down for people who ask their device for less motion.
 
 Swipes, suggestions and pasted words do not count, so every letter is tapped.
 
-Racing friends through a shared link is the next step and is not built yet.
-
 ## Privacy
 
-There is no server, account or tracking. Your speeds and choices stay in your browser's storage, and the fonts are served from this repo.
+Racing alone uses no server, account or tracking. Your speeds and choices stay in your browser's storage, and the fonts are served from this repo.
+
+A friend room uses Google's Firebase to pass messages between players: the name you type, your tuk's colour, your usual speed and how far along the text you are. Anyone with the room's link can see these. Your entry is removed when you leave or close the page. Nothing you type is sent, only how many letters you have done.
 
 ## Run it
 
@@ -27,14 +28,21 @@ There is nothing to install or build.
 
 ```bash
 npm start   # serves the folder at http://localhost:8080 (uses Python 3)
-npm test    # needs Node 20 or later
+npm test    # needs Node 22 or later
 ```
+
+To try friend rooms on your own computer, also run `npm run rooms`, which starts Firebase's local emulator (needs Java), then open the game in two browsers. With it running, `npm run test:rules` checks the database rules.
 
 | File | What it holds |
 |---|---|
 | `src/model.js` | The rules: reading taps, speed, rivals. No page code, fully tested |
 | `src/texts.js` | The race texts |
 | `src/scene.js` | Draws the road, the town and the tuks on a canvas |
+| `src/rooms.js` | The rules of a friend room. No page or network code, fully tested |
+| `src/friends.js` | The room's screens and turns |
+| `src/net.js` | Talks to Firebase, loaded only when a room is opened |
+| `src/config.js` | Which Firebase project to use |
+| `database.rules.json` | Who may read and write what in a room |
 | `src/sound.js` | Small sounds, made in the browser |
 | `src/app.js` | Screens, typing and the race itself |
 
@@ -44,4 +52,4 @@ npm test    # needs Node 20 or later
 
 ## Licence
 
-Code and art: [MIT](LICENSE). Fonts, both under the SIL Open Font License: [Baloo Thambi 2](fonts/LICENSE-BalooThambi2.txt) and [Atkinson Hyperlegible](fonts/LICENSE-AtkinsonHyperlegible.txt).
+Code and art: [MIT](LICENSE). Fonts, both under the SIL Open Font License: [Baloo Thambi 2](fonts/LICENSE-BalooThambi2.txt) and [Atkinson Hyperlegible](fonts/LICENSE-AtkinsonHyperlegible.txt). The [Firebase JavaScript SDK](vendor/LICENSE-Firebase.txt) in `vendor/` is version 13.4.0, under Apache 2.0, with its imports pointed at this folder.

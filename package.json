@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 8080",
-    "test": "node --test"
+    "test": "node --test test/*.test.js",
+    "rooms": "npx firebase-tools@14 emulators:start --project demo-raceboard",
+    "test:rules": "node test/rules.mjs"
   }
 }

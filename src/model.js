@@ -23,7 +23,8 @@ export function readInput(prev, next) {
   return { chars: '', filled: true };
 }
 
-export const createRun = text => ({ text, i: 0, missed: new Map(), streak: 0, bestStreak: 0, time: 0 });
+// `from` is above 0 for a player who starts further ahead in a fair race.
+export const createRun = (text, from = 0) => ({ text, from, i: from, missed: new Map(), streak: 0, bestStreak: 0, time: 0 });
 
 // One tapped letter. A wrong one never moves you and never needs deleting: type the right one and go on.
 export function press(run, ch, now) {
@@ -43,7 +44,7 @@ export function press(run, ch, now) {
 }
 
 export const speed = (letters, seconds) => seconds > 0 ? letters / 5 / (seconds / 60) : 0;
-export const accuracy = run => run.i ? Math.round(100 * (run.i - run.missed.size) / run.i) : 100;
+export const accuracy = run => run.i > run.from ? Math.round(100 * (run.i - run.from - run.missed.size) / (run.i - run.from)) : 100;
 
 export function missedLetters(run) {
   const count = {};

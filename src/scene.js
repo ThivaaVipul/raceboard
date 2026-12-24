@@ -242,5 +242,9 @@ function tuk(c, t, P, night, time) {
   c.fillStyle = '#fff3b8'; dot(c, 55, -31, 5); c.strokeStyle = '#cfc8da'; c.lineWidth = 1.6; c.beginPath(); c.arc(55, -31, 5, 0, 7); c.stroke();
   box(c, -60, -28, 4, 7, 1, t.stall > 0 || night ? '#ff5a4e' : '#a91c31');
   c.restore();
-  if (t.me) { c.fillStyle = '#ffcf24'; const b = Math.sin(time * 5) * 2; c.beginPath(); c.moveTo(-9, -108 + b); c.lineTo(9, -108 + b); c.lineTo(0, -97 + b); c.fill(); }
+  if (t.name) {
+    c.font = '800 15px "Baloo Thambi 2", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const w = c.measureText(t.name).width + 14; box(c, -8 - w / 2, -113, w, 20, 7, t.ready ? '#ffcf24' : t.me ? '#fff7e6' : '#2b2338');
+    c.fillStyle = t.ready || t.me ? '#2b2338' : '#fff7e6'; c.fillText(t.name, -8, -102);
+  } else if (t.me) { c.fillStyle = '#ffcf24'; const b = Math.sin(time * 5) * 2; c.beginPath(); c.moveTo(-9, -108 + b); c.lineTo(9, -108 + b); c.lineTo(0, -97 + b); c.fill(); }
 }

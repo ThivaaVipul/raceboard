@@ -1,0 +1,28 @@
+// Tries to break into a room. Needs the emulator: npm run rooms
+const DB='http://127.0.0.1:9000',NS='?ns=demo-raceboard-default-rtdb';
+const user=async()=>{const r=await(await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo',{method:'POST',headers:{'content-type':'application/json'},body:'{"returnSecureToken":true}'})).json();return{id:r.localId,t:r.idToken}};
+const put=async(u,path,v)=>(await fetch(`${DB}/${path}.json${NS}${u?'&auth='+u.t:''}`,{method:v===null?'DELETE':'PUT',body:v===null?undefined:JSON.stringify(v)})).ok;
+const get=async(u,path)=>(await fetch(`${DB}/${path}.json${NS}${u?'&auth='+u.t:''}`)).ok;
+const a=await user(),b=await user(),R='rooms/'+[...crypto.getRandomValues(new Uint8Array(6))].map(n=>String.fromCharCode(97+n%26)).join('')+'',P={name:'A',color:'red',joined:1,usual:40},race=(n,x={})=>({n,text:'one two',startAt:Date.now()+4000,grid:{[a.id]:0},...x});
+let bad=0;const t=async(name,want,p)=>{const got=await p;if(got!==want){bad++;console.log('WRONG',name,got)}};
+await t('outsider starts',false,put(b,R+'/race',race(1)));
+await t('own player',true,put(a,R+'/players/'+a.id,P));
+await t('someone else',false,put(b,R+'/players/'+a.id,P));
+await t('remove someone else',false,put(b,R+'/players/'+a.id,null));
+await t('long name',false,put(a,R+'/players/'+a.id,{...P,name:'x'.repeat(15)}));
+await t('extra field',false,put(a,R+'/players/'+a.id,{...P,x:1}));
+await t('odd colour',false,put(a,R+'/players/'+a.id,{...P,color:'"><b>'}));
+await t('race 2 first',false,put(a,R+'/race',race(2)));
+await t('markup text',false,put(a,R+'/race',race(1,{text:'<b>x</b>'})));
+await t('start in the past',false,put(a,R+'/race',race(1,{startAt:5})));
+await t('race 1',true,put(a,R+'/race',race(1)));
+await t('race 1 again',false,put(a,R+'/race',race(1)));
+await t('delete race',false,put(a,R+'/race',null));
+await t('settings outsider',false,put(b,R+'/set',{pack:'english',fair:true}));
+await t('settings',true,put(a,R+'/set',{pack:'english',fair:true}));
+await t('bad pack',false,put(a,R+'/set',{pack:'x',fair:true}));
+await t('bad code',false,put(a,'rooms/ABC/players/'+a.id,P));
+await t('wipe room',false,put(a,R,null));await t('root write',false,put(a,'x',1));
+await t('read signed out',false,get(null,R));await t('list rooms',false,get(a,'rooms'));await t('read room',true,get(a,R));
+console.log('rules:',bad?bad+' wrong':'22 checks ok');
+process.exitCode = bad ? 1 : 0;
