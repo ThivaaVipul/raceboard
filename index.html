@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raceboard typing race</title>
+<meta name="claude:search" content="Raceboard is a typing race game with Sri Lankan tuk-tuks. You type a short text in English, Tanglish or Singlish to drive a three-wheeler along a Colombo road against three computer drivers, on a phone or a laptop. It has a drawn seaside town by day and night, yellow keyboard-key buttons, and results with words a minute and accuracy. Similar to TypeRacer or a WPM speed test.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<meta property="og:title" content="Raceboard, a tuk-tuk typing race">
+<meta property="og:description" content="Type in English, Tanglish or Singlish and race your three-wheeler down a Colombo road.">
+<meta property="og:image" content="https://thivaavipul.github.io/raceboard/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body data-view="home">
+<main id="app">
+  <section id="stage">
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <header id="brand">
+      <img src="logo.svg" alt="" width="64" height="64">
+      <h1 aria-label="Raceboard"><span aria-hidden="true">r</span><span aria-hidden="true">a</span><span aria-hidden="true">c</span><span aria-hidden="true">e</span><span aria-hidden="true">b</span><span aria-hidden="true">o</span><span aria-hidden="true">a</span><span aria-hidden="true">r</span><span aria-hidden="true">d</span></h1>
+      <p>Type fast. Drive faster.</p>
+    </header>
+    <button id="sound" class="round" type="button" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16 9c1.500 1.700 1.500 4.300 0 6M18.500 6.500c3 3 3 8 0 11"/><path class="off" d="m16 9 5 6m0-6-5 6"/></svg></button>
+    <div id="hud">
+      <div class="chip" id="place"><b>1st</b></div>
+      <div id="strip" aria-hidden="true"></div>
+      <div class="chip" id="wpm"><b>0</b><small>wpm</small></div>
+      <button id="quit" class="round" type="button" aria-label="Leave the race"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+    <p id="tip"></p>
+    <div id="count" aria-hidden="true"></div>
+    <button id="paused" type="button" hidden><b>Paused</b><span>Tap to carry on</span></button>
+  </section>
+
+  <section id="road">
+    <form id="setup">
+      <fieldset><legend>Text</legend><div class="seg" id="packs"></div></fieldset>
+      <fieldset><legend>Rivals</legend><div class="seg" id="levels"></div></fieldset>
+      <fieldset><legend>Your tuk</legend><div id="colors"></div></fieldset>
+      <button class="key big" id="start">Start race</button>
+      <p id="note"></p>
+    </form>
+
+    <div id="race">
+      <div id="lines"><div id="text" aria-hidden="true"><i id="caret"></i></div></div>
+      <input id="type" type="text" aria-label="Type the race text here" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done">
+    </div>
+
+    <div id="result">
+      <h2 id="headline" tabindex="-1"></h2>
+      <p id="gap"></p>
+      <dl><div><dt>words a minute</dt><dd id="r-speed"></dd></div><div><dt>right first time</dt><dd id="r-acc"></dd></div><div><dt>seconds</dt><dd id="r-time"></dd></div></dl>
+      <ol id="order"></ol>
+      <p id="advice"></p>
+      <div id="next"><button class="key big" id="again" type="button">Race again</button><button class="key" id="same" type="button">Same text</button><button class="key" id="change" type="button">Change race</button><button class="key" id="copy" type="button">Copy result</button></div>
+    </div>
+  </section>
+  <button id="keys" type="button">Tap here to open your keyboard</button>
+</main>
+<div id="toast" role="status"></div>
+<div id="say" role="status"></div>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

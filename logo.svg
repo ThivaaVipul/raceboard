@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Raceboard logo: a red three-wheeler whose cabin is a yellow keyboard key with the letter R">
+  <rect width="128" height="128" rx="30" fill="#35bfd0"/>
+  <path d="M0 100h128a30 30 0 0 1-30 28H30A30 30 0 0 1 0 100z" fill="#3a3548"/>
+  <path d="M80 38 106 74H80z" fill="#d3f3df"/><path d="M80 34 108 74" stroke="#a91c31" stroke-width="6" stroke-linecap="round"/>
+  <path d="M14 94V78h74l4-10h10c11 3 17 12 17 24 0 3-2 4-5 4H18c-3 0-4-1-4-2z" fill="#e0313a"/><path d="M14 88h104l1 4c0 3-2 4-5 4H18c-3 0-4-1-4-4z" fill="#a91c31"/>
+  <rect x="16" y="30" width="66" height="60" rx="12" fill="#d89200"/><rect x="16" y="24" width="66" height="58" rx="12" fill="#ffcf24"/><path d="M28 24h42a12 12 0 0 1 12 10H16a12 12 0 0 1 12-10z" fill="#ffe27a"/>
+  <path fill-rule="evenodd" d="M35 38h18c8 0 13 4.500 13 11.500 0 5-2.700 8.700-7.200 10.300L67 73H55.500l-7.300-12H45v12H35zM45 46.500V53h6.500c2.700 0 4.300-1.200 4.300-3.200s-1.600-3.300-4.300-3.300z" fill="#2b2338"/>
+  <circle cx="111" cy="82" r="5" fill="#fff3b8"/>
+  <g fill="#17112a"><circle cx="36" cy="99" r="14"/><circle cx="98" cy="99" r="14"/></g><g fill="#fff7e6"><circle cx="36" cy="99" r="6"/><circle cx="98" cy="99" r="6"/></g>
+</svg>
