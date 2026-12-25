@@ -2,9 +2,10 @@
 // Drawn in the game's own colours, with your own tuk and with whoever chases you in the town you are in.
 import { drawTuk } from './scene.js';
 import { CHASERS } from './chasers.js';
+import { PITCH, egg, hen, leanAt, rack, splat, stack } from './hen.js';
 import { box, colorsOf, dot } from './places.js';
 
-export const MODES = { race: 'Race', chase: 'Chase', daily: 'Daily race', trip: 'Road trip', friends: 'Friends' };
+export const MODES = { race: 'Race', chase: 'Chase', eggs: 'Egg delivery', daily: 'Daily race', trip: 'Road trip', friends: 'Friends' };
 const W = 140, H = 84, SIDE = 60, mod = (a, b) => ((a % b) + b) % b;   // every picture is drawn in this size, with some road to spare at the sides for a wide card
 const PATH = [[14, 66], [31, 50], [50, 58], [64, 38], [83, 46], [97, 26], [115, 34], [127, 17]];   // the eight towns
 
@@ -30,6 +31,12 @@ const DRAW = {
     const who = CHASERS[s.place], near = 0.12 + Math.sin(t * 1.3) * 0.08, k = 0.44; hills(c, P, 42, t); road(c, P, 42, t);
     c.save(); c.translate(66 - near * 26, 66); c.scale(k, k); who.draw(c, stamp, c.getTransform().a, { near, spin: t * 9, tick: t + 0.4, run: t * 9 + 0.6, night: s.night, end: 0 }); c.restore();
     put(c, 105, 77, 0.46, { ...s.party, ...s.me, cargo: who.cargo }, t);
+  },
+  eggs(c, s, P, t) { // every few seconds one falls, and she says what she thinks of it
+    hills(c, P, 42, t); road(c, P, 42, t); const k = mod(t, 4.2), bend = Math.sin(t * 2.2) * 3 + (k < 1 ? Math.sin(k * 11) * 9 * (1 - k) : 0), slots = [1, 2, 1, 1, 2, 1], x = 76, T = c.getTransform(), z = Math.min(0.47, (75 + T.f / T.a) / 158);   // the whole tower fits, on low cards too
+    if (k > 0.5 && k < 3) { c.save(); c.translate(32 - (k - 0.5) * 62, 78); splat(c, { age: k - 0.5, size: 0.42, turn: 1 }); c.restore(); }
+    put(c, x, 79, z, { ...s.party, ...s.me, load: q => { rack(q); stack(q, [0, 1, 2].map(n => ({ slots: n === 2 && k < 3.6 ? [0, ...slots.slice(1)] : slots, lift: 0 })), bend, t); q.translate(leanAt(bend, 2), -3 * PITCH - (k < 0.5 ? Math.sin(k * 2 * Math.PI) * 9 : 0)); hen(q, { mood: k < 1.3 ? 'cross' : 'calm', flap: k < 0.45 ? 1 : 0, tick: t, hat: s.party.hat }); } }, t);
+    if (k < 0.5) egg(c, x - z * 43 - k * 48, 79 - z * 117 + k * k * 210, 1, k * 9, z);
   },
   daily(c, s, P, t) {
     hills(c, P, 60, t); road(c, P, 60, t); c.save(); c.translate(70, 34); c.rotate(Math.sin(t * 1.6) * 0.045);

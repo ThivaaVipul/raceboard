@@ -1,4 +1,4 @@
-// Voices for the chasers, made from numbers: a throat that opens and shuts `pitch` times a second, some breath, and the
+// Voices for the chasers and the hen, made from numbers: a throat that opens and shuts `pitch` times a second, some breath, and the
 // hollow parts of the head that ring. No page or audio code in here, so all of it can be tested in Node.
 const along = (points, t) => { let i = 1; while (i < points.length - 1 && points[i][0] < t) i++; const [a, x] = points[i - 1], [b, y] = points[i]; return x + (y - x) * Math.max(0, Math.min(1, (t - a) / (b - a))); };
 // bursts: start and end in seconds. pitch: [seconds into the burst, strikes a second]. wobble and flutter: how often and how
@@ -8,6 +8,10 @@ export const CRIES = {
   pony: { bursts: [[0, 1.25]], pitch: [[0, 620], [0.16, 1180], [0.5, 1020], [1.25, 420]], wobble: [11.5, 0.08], flutter: [11.5, 0.55], breath: 0.26, rings: [[1150, 280, 1], [2250, 380, 0.7], [3500, 600, 0.3]], drive: 1.6 },
   elephant: { bursts: [[0, 1]], pitch: [[0, 300], [0.12, 500], [0.6, 560], [1, 360]], wobble: [26, 0.03], flutter: [26, 0.2], breath: 0.3, rings: [[780, 240, 0.8], [1500, 320, 1], [2600, 450, 0.8], [3900, 700, 0.4]], drive: 3 },
   deer: { bursts: [[0, 0.17]], pitch: [[0, 860], [0.045, 1380], [0.17, 760]], breath: 0.14, rings: [[1250, 280, 1], [2700, 480, 0.5]], drive: 1.5 },
+  // the hen of Egg delivery: bok, bok-bok-bagaawk, and just a small one. And an egg: a crack and a splash, all air.
+  cross: { bursts: [[0, 0.07], [0.12, 0.19], [0.24, 0.3], [0.35, 0.72]], pitch: [[0, 380], [0.03, 560], [0.09, 470], [0.2, 900], [0.37, 520]], wobble: [17, 0.05], breath: 0.24, rings: [[980, 210, 1], [2050, 320, 0.75], [3300, 520, 0.3]], drive: 2.2 },
+  bok: { bursts: [[0, 0.075], [0.15, 0.24]], pitch: [[0, 340], [0.03, 520], [0.09, 390]], breath: 0.2, rings: [[860, 200, 1], [1800, 320, 0.6]], drive: 1.7 },
+  egg: { bursts: [[0, 0.016], [0.03, 0.042], [0.06, 0.15]], pitch: [[0, 210], [0.1, 90]], breath: 1, rings: [[2600, 900, 1], [900, 500, 0.8], [420, 260, 0.6]], drive: 2 },
 };
 export function cry(rate, { bursts, pitch, wobble = [1, 0], flutter = [1, 0], breath, rings, drive }) {
   const out = new Float32Array(Math.ceil(rate * (bursts.at(-1)[1] + 0.1))), step = 2 * Math.PI / rate;

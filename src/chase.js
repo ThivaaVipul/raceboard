@@ -49,11 +49,13 @@ export function firstChase(saved) {
 }
 export function keepChase(saved, place, letters) { const before = saved.chase.best[place] || 0, best = letters > before; saved.chase.runs++; if (best) saved.chase.best[place] = letters; return { before, best }; }
 
-// "Get further than me": a link with who drove, where (a number below 8, as `color` is) and how far.
-export const makeChase = ({ name, color, look, letters, place = 0 }) => `#chase-${encodeURIComponent(name).replace(/[!'()*~._-]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase())}.${put(color + place * 8, 1)}${put(codeOf(look), 2)}${put(letters, 3)}z`;
-export const isChase = hash => hash.startsWith('#chase-');
-export function readChase(hash) { // or null when it is cut short or made up
-  const m = hash.match(/^#chase-([^.]+)\.([\w-])([\w-]{2})([\w-]{3})z$/); if (!m) return null;
-  let name; try { name = cleanName(decodeURIComponent(m[1])); } catch { return null; }
-  const letters = get(m[4]); return name && letters > 0 ? { name, color: get(m[2]) % 8, place: get(m[2]) >> 3, look: lookOf(get(m[3])), letters } : null;
+// "Get further than me": a link with who drove, where (a number below 8, as `color` is) and how far. Egg delivery uses it too.
+export const makeMark = (kind, { name, color, look, count, place = 0 }) => `#${kind}-${encodeURIComponent(name).replace(/[!'()*~._-]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase())}.${put(color + place * 8, 1)}${put(codeOf(look), 2)}${put(count, 3)}z`;
+export function readMark(kind, hash) { // or null when it is cut short or made up
+  const m = hash.match(/^#([a-z]+)-([^.]+)\.([\w-])([\w-]{2})([\w-]{3})z$/); if (m?.[1] !== kind) return null;
+  let name; try { name = cleanName(decodeURIComponent(m[2])); } catch { return null; }
+  const count = get(m[5]); return name && count > 0 ? { name, color: get(m[3]) % 8, place: get(m[3]) >> 3, look: lookOf(get(m[4])), count } : null;
 }
+export const makeChase = o => makeMark('chase', { ...o, count: o.letters });
+export const isChase = hash => hash.startsWith('#chase-');
+export function readChase(hash) { const m = readMark('chase', hash); if (!m) return null; const { count, ...rest } = m; return { ...rest, letters: count }; }

@@ -103,6 +103,10 @@ export const sounds = {
   call: (who, loud = 1, passing = false) => CALLS[who]?.(loud, passing),
   gear: () => { note(92, 0.22, 'sawtooth', 0.07, 0, 58); note(62, 0.42, 'sawtooth', 0.09, 0.2, 128); },   // the chaser speeds up
   boost: () => { note(330, 0.3, 'triangle', 0.1, 0, 1320); note(1320, 0.16, 'square', 0.025, 0.2, 1760); },
+  hen: (cross, loud = 1) => voice(cross ? 'cross' : 'bok', 0.17 * loud)(),
+  crack: (loud = 1) => voice('egg', 0.15 * loud)(),
+  tray: k => { note(330 + k * 45, 0.06, 'triangle', 0.13, 0, 210); note(1500, 0.015, 'square', 0.014); },   // cardboard on cardboard, higher as the stack grows
+  sold: full => (full ? [784, 988, 1175, 1568] : [659, 880]).forEach((f, i) => { note(f, 0.2, 'triangle', 0.11, i * 0.07); note(f * 2, 0.12, 'sine', 0.035, i * 0.07); }),
   pop: (k = 1) => note(420 + 90 * k, 0.12, 'sine', 0.11, 0, 900 + 90 * k),
   join: () => [440, 659].forEach((f, i) => note(f, 0.13, 'triangle', 0.1, i * 0.09)),
   gone: () => [440, 294].forEach((f, i) => note(f, 0.15, 'triangle', 0.07, i * 0.1)),

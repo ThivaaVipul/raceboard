@@ -13,7 +13,8 @@
 - **Four places, and four more to find.** Colombo's sea front, Kandy's misty hills with the blue train, Galle's fort and stilt fishermen, and Jaffna in the rain. Tap the place on the start screen for the next one. The daily race moves every day, and a room goes on tour: every race is somewhere else.
 - **Race your best self.** After a race, tap **Race my best** and a see-through copy of your own tuk drives your fastest run of that text, with the pace of every word. Your best races wait on **My progress**.
 - **Chase.** Somebody is behind you and there is no finish line. Every town has its own chaser: a private bus in Colombo, a bread tuk in Galle, drummers in Kandy, dogs in Jaffna, the train in Ella, a runaway pony in Nuwara Eliya, a hungry elephant in Sigiriya and deer in Trincomalee. They start a bit slower than you usually type and speed up every 12 seconds. A slip lets them come closer, four clean words in a row give you a boost, and what counts is how far you get. Tap **Challenge** to dare a friend to get further.
-- **One Play button.** A new player sees a tuk, one line of help and Play. After the first race there is a card for each way to play: Race, Chase, Daily race, Road trip and Friends. Play starts the one you played last. The text, the rivals and the colour are under Settings.
+- **Egg delivery.** Trays of eggs on your roof with a hen on top, and no clock. You pass a shop every few words, get one more tray at each, and carry up to six. A slip breaks one egg from every tray, so a big load is worth more and is easier to lose. The trip ends at 18 broken eggs, and only eggs that reached a shop count. You can send your best trip to a friend as a link.
+- **One Play button.** A new player sees a tuk, one line of help and Play. After the first race there is a card for each way to play: Race, Chase, Egg delivery, Daily race, Road trip and Friends. Play starts the one you played last. The text, the rivals and the colour are under Settings.
 - **Road trip.** Eight short races round the island, from Colombo to Jaffna by way of Galle, Ella, Nuwara Eliya, Kandy, Sigiriya and Trincomalee. Come 2nd or better for the town's stamp, win and it is gold. The rivals get faster from town to town, measured against your own speed when you set off, and ease off a little after every miss. The towns you reach open up for other races on your own.
 - **Rivals match you.** They drive at about your own usual speed, slower or faster if you choose. Phone and laptop speeds are kept apart.
 - **Daily race.** One text and three rivals, the same for everyone, new at midnight. Your first finish counts, and you can share it as coloured squares: green for a clean word, yellow for one slip, red for more. It works without a server.
@@ -62,6 +63,9 @@ To try friend rooms on your own computer, also run `npm run rooms`, which starts
 | `src/cards.js` | The cards on the start screen and their small moving pictures |
 | `src/chase.js` | The rules of Chase: the bus, slips, boosts and distance. No page code, fully tested |
 | `src/chasers.js` | Who chases you in each town, what they say and how they look |
+| `src/eggs.js` | The rules of Egg delivery: trays, shops, broken eggs and the challenge link. No page code, fully tested |
+| `src/delivery.js` | The ride: the leaning stack, falling eggs, trays that fly to a shop, and the result |
+| `src/hen.js` | How the hen, the eggs, the trays and the shops look |
 | `src/bus.js` | Draws the bus, and the signs along the road |
 | `src/cries.js` | The voices of the animals, made from numbers. No page code, fully tested |
 | `src/festivals.js` | Which festival it is today, with the moon worked out for Vesak, Deepavali and Eid. No page code, fully tested |

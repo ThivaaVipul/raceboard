@@ -33,6 +33,7 @@
       <div id="strip" aria-hidden="true"></div>
       <div class="chip" id="wpm"><b>0</b><small>wpm</small></div>
       <div class="chip" id="boost" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="chip" id="carton" aria-hidden="true"></div>
       <button id="quit" class="round" type="button" aria-label="Leave the race"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </div>
     <button id="town" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7.5 7.5 0 0 0-7.5 7.5C4.5 15 12 22 12 22s7.5-7 7.5-12.5A7.5 7.5 0 0 0 12 2zm0 10.3a2.8 2.8 0 1 1 0-5.6 2.8 2.8 0 0 1 0 5.6z"/></svg><span></span></button>
@@ -93,6 +94,7 @@
         <p class="keys" aria-hidden="true">Slips in 100 <span><i class="h0"></i>none</span><span><i class="h1"></i>1 to 2</span><span><i class="h2"></i>3 to 6</span><span><i class="h3"></i>7 or more</span></p>
         <button class="key" id="drill" type="button">Practise these letters</button></section>
       <section id="chase-box"><h3>Best chases</h3><p>Tap a town to start a chase there.</p><ul id="chases"></ul></section>
+      <section id="eggs-box"><h3>Egg delivery</h3><dl><div><dt>best trip</dt><dd id="p-eggs"></dd></div><div><dt>shops on it</dt><dd id="p-shops"></dd></div><div><dt>perfect shops</dt><dd id="p-full"></dd></div></dl><button class="key" id="eggs-go" type="button">Deliver eggs</button></section>
       <section id="best-box"><h3>Best races</h3><p>Tap one to race against that run.</p><ul id="best"></ul>
         <details><summary>Latest races</summary><table><thead><tr><th>When</th><th>Speed</th><th>Right</th><th>Place</th></tr></thead><tbody id="latest"></tbody></table></details></section>
       <button class="key big" id="progress-back" type="button">Back</button>
@@ -126,6 +128,7 @@
       <ul id="won" hidden></ul>
       <div id="day"><div id="words" role="img"></div><ul id="week" aria-hidden="true"></ul><p id="streak"></p></div>
       <ol id="order"></ol>
+      <ul id="bill" aria-label="What every shop got"></ul>
       <p id="advice"></p>
       <div id="cup" hidden><h3 id="cup-title" role="status"></h3><ul id="cup-list"></ul></div>
       <p id="waiting" role="status" hidden></p>

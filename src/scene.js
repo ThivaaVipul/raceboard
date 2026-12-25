@@ -3,6 +3,7 @@ import { PLACES, ROOF, box, colorsOf, dot, shop } from './places.js';
 import { FEASTS, LONG, gift, santaHat, snowCap, sparkle } from './festive.js';
 import { shout, sign } from './bus.js';
 import { bananas } from './chasers.js';
+import { splat } from './hen.js';
 import { BODY, flag, glow, lights, paint, sticker } from './trim.js';
 export const COLORS = {
   red: ['#e0313a', '#a91c31'], yellow: ['#ffc91f', '#d89200'], green: ['#1fa86a', '#0f7450'],
@@ -15,7 +16,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 export class Scene {
   constructor(canvas) {
     this.cv = canvas; this.c = canvas.getContext('2d'); this.bits = []; this.cache = new Map();
-    this.time = 0; this.scroll = 0; this.night = false; this.calm = false; this.place = 'colombo'; this.fade = 0; this.zoom = this.zoomTo = 1; this.feast = this.show = null; this.signs = []; this.rails = false; this.shake = 0; this.resize();
+    this.time = 0; this.scroll = 0; this.night = false; this.calm = false; this.place = 'colombo'; this.fade = 0; this.zoom = this.zoomTo = 1; this.feast = this.show = null; this.signs = []; this.stalls = []; this.ground = []; this.above = null; this.rails = false; this.shake = 0; this.resize();
   }
   resize() {
     const r = this.cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
@@ -119,6 +120,8 @@ export class Scene {
     for (const x of lamps) lamp(c, x, this.roadY - 2 * s, s, P, this.night);
     if (feast) for (const x of lamps) { const o = this.stamp('hang', 34, 48, feast.hang), a = this.calm ? 0 : Math.sin(this.time * 1.7 + x * 0.01) * 0.07; c.save(); c.translate(x + 17 * s, this.roadY - 99 * s); c.rotate(a); c.drawImage(o, -17 * s, 0, 34 * s, 48 * s); c.restore(); }
     for (const m of this.signs) if (m.x > -90 * s && m.x < W + 90 * s) { c.save(); c.translate(m.x, this.roadY + 3 * s); c.scale(s, s); sign(c, m, P.ink); c.restore(); }
+    for (const m of this.stalls) if (m.x > -90 * s && m.x < W + 90 * s) { c.save(); c.translate(m.x, this.roadY + 3 * s); c.scale(s, s); m.draw(c); c.restore(); }   // shops of Egg delivery
+    this.ground = this.ground.filter(b => (b.x -= move) > -40 * s); for (const b of this.ground) { b.age += dt; c.save(); c.translate(b.x, b.y); splat(c, b); c.restore(); }
     const gate = start && start.x > -200 * s;
     if (gate) this.start(start, P, true);
     if (finish != null && finish < W + 200 * s && finish > -200 * s) this.finish(finish, P, true);
@@ -139,7 +142,7 @@ export class Scene {
     if (gate) this.start(start, P, false);
     if (feast?.air) feast.air(this); else if (here.rain && !this.calm) this.rain();
     for (const t of tuks) if (t.say) this.bubble(t);
-    this.drawBits(dt, move);
+    this.drawBits(dt, move); this.above?.(c);
     if (this.show) { this.show.t += dt; feast.show(this, this.show.t, dt); if (this.show.t > LONG) this.show = null; }
     if (this.fade > 0) { c.globalAlpha = Math.min(1, this.fade); c.drawImage(this.old, 0, 0, W, H); c.globalAlpha = 1; if ((this.fade -= dt * 2.2) <= 0) this.old = null; }
   }
@@ -244,6 +247,7 @@ export class Scene {
       if (b.gift != null && b.y >= b.floor && b.vy > 0) { b.y = b.floor; if (b.vy > 60) b.vy *= -0.32; else { b.vx = b.vy = b.g = 0; b.still = true; } }
       if (b.still) b.x -= move;
       if (b.gift != null) { c.globalAlpha = Math.min(1, b.life * 3); gift(c, b); }
+      else if (b.draw) { c.globalAlpha = Math.min(1, b.life * 3); b.draw(c, b, move); }
       else if (b.spark) { // a firework: quick at first, then hanging in the air, with a tail
         const slow = 1 - 2.6 * dt; b.vx *= slow; b.vy *= slow; c.globalAlpha = Math.min(1, b.life * 1.7); c.strokeStyle = b.color; c.lineWidth = b.r; c.lineCap = 'round'; c.beginPath(); c.moveTo(b.x - b.vx * 0.07, b.y - b.vy * 0.07); c.lineTo(b.x, b.y); c.stroke();
       }
@@ -299,6 +303,7 @@ function tuk(c, t, P, night, time, tick) {
   c.fillStyle = '#2b2338'; c.beginPath(); c.moveTo(-59, -42); c.lineTo(-55, -74); c.quadraticCurveTo(-53, -86, -42, -87); c.lineTo(8, -88); c.quadraticCurveTo(18, -88, 23, -77); c.lineTo(-40, -76); c.lineTo(-43, -42); c.fill();
   c.fillStyle = col; c.beginPath(); c.moveTo(-54, -78); c.quadraticCurveTo(-51, -86, -42, -87); c.lineTo(8, -88); c.quadraticCurveTo(14, -88, 18, -83); c.lineTo(-54, -78); c.fill();
   if (t.snow) { c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(-51, -81); c.quadraticCurveTo(-52, -92, -39, -91); c.quadraticCurveTo(-28, -95, -16, -91.500); c.quadraticCurveTo(-4, -95, 7, -91.500); c.quadraticCurveTo(15, -91, 17, -84); c.quadraticCurveTo(11, -83, 8, -86); c.quadraticCurveTo(3, -81, -4, -85.500); c.quadraticCurveTo(-13, -80, -21, -85); c.quadraticCurveTo(-31, -79, -38, -84); c.quadraticCurveTo(-46, -78, -51, -81); c.fill(); }
+  if (t.load) { c.save(); c.translate(-18, -90); t.load(c); c.restore(); }   // whatever is on the roof
   if (t.cargo) { bananas(c, -34, -93, 1.1); bananas(c, -14, -92, 1); }
   c.strokeStyle = dark; c.lineWidth = 3; c.beginPath(); c.moveTo(20, -78); c.lineTo(43, -42); c.stroke();
   // the key on its side, the mark of every tuk here
@@ -313,5 +318,5 @@ function tuk(c, t, P, night, time, tick) {
     c.font = '800 15px "Baloo Thambi 2", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     const w = c.measureText(t.name).width + 14; box(c, -8 - w / 2, -113, w, 20, 7, t.ready ? '#ffcf24' : t.me ? '#fff7e6' : '#2b2338');
     c.fillStyle = t.ready || t.me ? '#2b2338' : '#fff7e6'; c.fillText(t.name, -8, -102);
-  } else if (t.me) { c.fillStyle = '#ffcf24'; const b = Math.sin(time * 5) * 2; c.beginPath(); c.moveTo(-9, -108 + b); c.lineTo(9, -108 + b); c.lineTo(0, -97 + b); c.fill(); }
+  } else if (t.me && !t.load) { c.fillStyle = '#ffcf24'; const b = Math.sin(time * 5) * 2; c.beginPath(); c.moveTo(-9, -108 + b); c.lineTo(9, -108 + b); c.lineTo(0, -97 + b); c.fill(); }
 }
