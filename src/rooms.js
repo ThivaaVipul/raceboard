@@ -17,17 +17,22 @@ export function colorsFor(list, all) { // first come, first served; the rest get
   return got;
 }
 
-// Where each player starts in the text. In a fair race slower typers start further ahead, at the start of a
-// word, so that everyone typing at their own usual speed would cross the line together.
+// How many letters of the text each player skips. Everybody starts on the line and drives the whole road, but in
+// a fair race slower typers get a shorter text, so that everyone typing at their own usual speed would cross the
+// finish together. Somebody whose speed is not known yet gets the whole text.
 export function gridFor(text, players, fair) {
-  const top = Math.max(...players.map(p => p.usual || 30)), grid = {};
+  const top = Math.max(0, ...players.map(p => p.usual || 0)), grid = {};
   for (const p of players) {
-    let at = fair ? Math.floor(text.length * Math.min(0.6, 1 - (p.usual || 30) / top)) : 0;
+    let at = fair && top ? Math.floor(text.length * Math.min(0.6, 1 - (p.usual || top) / (top || 1))) : 0;
     while (at > 0 && text[at - 1] !== ' ') at--;
     grid[p.uid] = at;
   }
   return grid;
 }
+// How far along the road a player is, from 0 to 1, after `i` letters of the text when `from` were skipped.
+export const along = (i, from, length) => Math.max(0, Math.min(1, (i - from) / (length - from || 1)));
+export const say = names => names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) : names[0] || '';
+export const isAre = names => `${say(names)} ${names.length > 1 ? 'are' : 'is'}`;
 export const readyFor = (list, n) => list.filter(p => p.ready === n);
 
 // A race is over when everyone who is still in it has finished.

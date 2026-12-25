@@ -11,7 +11,7 @@
 - **Pick a text:** English, Tanglish or Singlish, written the way people chat.
 - **Type to drive.** A wrong letter stalls you. There is nothing to delete: tap the right letter and go on.
 - **Rivals match you.** They drive at about your own usual speed, slower or faster if you choose. Phone and laptop speeds are kept apart.
-- **Race friends.** Make a room, send the link, and up to five people race the same text live, on phones and laptops together. In a fair race, slower typers start further ahead.
+- **Race friends.** Make a room, send the link, and up to five people race the same text live, on phones and laptops together. Everyone starts on the same line. Turn on **Fair race** and slower typers get a shorter text, so a beginner can beat a fast friend.
 - **Day and night.** The road follows your device's light or dark theme, and movement calms down for people who ask their device for less motion.
 
 Swipes, suggestions and pasted words do not count, so every letter is tapped.

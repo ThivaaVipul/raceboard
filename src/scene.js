@@ -47,8 +47,9 @@ export class Scene {
   }
   put(o, x, y) { this.c.drawImage(o, x, y - o.height / this.d, o.width / this.d, o.height / this.d); }
 
-  // tuks: [{lane, x, color, spin, tilt, hop, stall, rush, me}]; finish: x of the line, or null
-  frame(dt, move, tuks, finish) {
+  // tuks: [{lane, x, color, spin, tilt, hop, stall, rush, rev, me}]; finish: x of the line, or null;
+  // start: { x, lit } where lit is how many of the three lamps are on, or 4 for green
+  frame(dt, move, tuks, finish, start) {
     const { c, W, H, s } = this, P = this.night ? NIGHT : DAY;
     this.time += dt; this.scroll += move;
     const far = this.calm ? 0 : this.scroll;
@@ -102,12 +103,15 @@ export class Scene {
     }
     c.globalAlpha = 1;
     for (const x of lamps) lamp(c, x, this.roadY - 2 * s, s, P, this.night);
+    const gate = start && start.x > -200 * s;
+    if (gate) this.start(start, P, true);
     if (finish != null && finish < W + 200 * s && finish > -200 * s) this.finish(finish, P, true);
     for (const t of tuks) {
       const x = t.x + this.laneX(t.lane), y = this.laneY(t.lane);
       if (x < -120 * s || x > W + 120 * s) continue;
       if (!this.calm) {
         if (t.stall > 0 && Math.random() < dt * 22) this.puff(x - 54 * s, y - 16 * s, '#6f6880', 1.4);
+        else if (t.rev && Math.random() < dt * 12) this.puff(x - 54 * s, y - 10 * s, this.night ? '#8d7fa3' : '#d9d2e3', 0.7);
         else if (t.rush && Math.random() < dt * 26) this.puff(x - 54 * s, y - 10 * s, this.night ? '#ffb45c' : '#fff7e6', 0.8);
       }
       c.save(); c.translate(x, y); c.scale(s, s);
@@ -115,7 +119,24 @@ export class Scene {
       c.restore();
     }
     if (finish != null && finish < W + 200 * s && finish > -200 * s) this.finish(finish, P, false);
+    if (gate) this.start(start, P, false);
     this.drawBits(dt);
+  }
+  start({ x, lit }, P, back) {
+    const { c, s } = this, top = this.laneX(0) + 26 * s, y0 = this.roadY + 6 * s, y1 = this.H - 4 * s, bot = this.laneX(3) - 12 * s;
+    if (back) { // a solid painted line, then the far post
+      c.fillStyle = '#ffcf24'; c.beginPath(); c.moveTo(x + top, y0); c.lineTo(x + top + 12 * s, y0); c.lineTo(x + bot + 12 * s, y1); c.lineTo(x + bot, y1); c.fill();
+      c.fillStyle = '#d89200'; c.fillRect(x + top, y0 - 118 * s, 7 * s, 118 * s); return;
+    }
+    const ax = x + top + 3 * s, ay = y0 - 114 * s, bx = x + bot + 4 * s, by = y1 - 136 * s, h = 30 * s;
+    c.fillStyle = P.ink; c.beginPath(); c.moveTo(bx, by); c.lineTo(ax, ay); c.lineTo(ax, ay + h * 0.86); c.lineTo(bx, by + h); c.fill();
+    for (let i = 0; i < 3; i++) {
+      const f = 0.2 + i * 0.3, lx = bx + (ax - bx) * f, ly = by + (ay - by) * f + h * 0.47, on = lit === 4 || i < lit, r = (9 - i * 0.6) * s;
+      if (on) { c.globalAlpha = 0.35; c.fillStyle = lit === 4 ? '#38e08a' : '#ff5a4e'; dot(c, lx, ly, r * 1.7); c.globalAlpha = 1; }
+      c.fillStyle = on ? lit === 4 ? '#38e08a' : '#ff5a4e' : '#5b4f6e'; dot(c, lx, ly, r);
+      if (on) { c.fillStyle = 'rgba(255,255,255,.7)'; dot(c, lx - r * 0.3, ly - r * 0.3, r * 0.25); }
+    }
+    c.fillStyle = '#d89200'; c.fillRect(x + bot, by, 8 * s, 138 * s); c.fillStyle = '#ffcf24'; c.fillRect(x + bot, by, 5 * s, 138 * s);
   }
   finish(x, P, back) {
     const { c, s } = this, top = this.laneX(0) + 26 * s, y0 = this.roadY + 6 * s, y1 = this.H - 4 * s, bot = this.laneX(3) - 12 * s;
@@ -211,7 +232,7 @@ function wheel(c, x, y, r, spin) {
   c.fillStyle = '#fff'; dot(c, x, y, r * 0.18);
 }
 function tuk(c, t, P, night, time) {
-  const [col, dark] = COLORS[t.color], jig = t.stall > 0 ? Math.sin(time * 60) * 1.6 : Math.sin(time * 26 + t.lane) * 0.5;
+  const [col, dark] = COLORS[t.color], jig = t.stall > 0 ? Math.sin(time * 60) * 1.6 : Math.sin(time * (t.rev ? 48 : 26) + t.lane) * (t.rev ? 1.2 : 0.5);
   c.fillStyle = P.shade; c.beginPath(); c.ellipse(2, 1, 64 - (t.hop || 0) * 0.5, 6, 0, 0, 7); c.fill();
   if (night) { const g = c.createLinearGradient(56, 0, 210, 0); g.addColorStop(0, 'rgba(255,236,170,.6)'); g.addColorStop(1, 'rgba(255,236,170,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(56, -34); c.lineTo(210, -52); c.lineTo(210, 8); c.lineTo(56, -26); c.fill(); }
   c.translate(0, -(t.hop || 0));

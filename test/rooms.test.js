@@ -13,16 +13,25 @@ test('colours are first come first served, and everyone agrees', () => {
   const one = R.colorsFor(R.inOrder({ a, b, c }), all), two = R.colorsFor(R.inOrder({ c, b, a }), all);
   assert.deepEqual(one, two); assert.deepEqual(one, { a: 'red', c: 'yellow', b: 'green' });
 });
-test('a fair race starts slower typers ahead, at a word', () => {
+test('a fair race gives slower typers a shorter text, from the start of a word', () => {
   const text = 'one two three four five six seven eight nine ten', g = R.gridFor(text, [{ uid: 'f', usual: 60 }, { uid: 's', usual: 30 }, { uid: 'z', usual: 5 }], true);
   assert.equal(g.f, 0); assert.equal(text[g.s - 1], ' '); assert.ok(g.s > 15 && g.s <= 24); assert.ok(g.z <= text.length * 0.6);
   assert.deepEqual(R.gridFor(text, [{ uid: 'f', usual: 60 }, { uid: 's', usual: 30 }], false), { f: 0, s: 0 });
+  assert.equal(R.gridFor(text, [{ uid: 'f', usual: 60 }, { uid: 'new' }], true).new, 0, 'no guessing about somebody new');
+  assert.deepEqual(R.gridFor(text, [{ uid: 'a' }, { uid: 'b' }], true), { a: 0, b: 0 });
+});
+test('everyone starts on the line and ends at the finish, however long their text', () => {
+  for (const from of [0, 12, 40]) { assert.equal(R.along(from, from, 60), 0); assert.equal(R.along(60, from, 60), 1); }
+  assert.equal(R.along(35, 10, 60), 0.5); assert.equal(R.along(0, 10, 60), 0);
+});
+test('names read like a sentence', () => {
+  assert.equal(R.isAre(['Nimal']), 'Nimal is'); assert.equal(R.isAre(['Nimal', 'Selvi', 'Fazeel']), 'Nimal, Selvi and Fazeel are');
 });
 test('the winner is known once everyone still in the race has finished', () => {
   const race = { n: 2, grid: { a: 0, b: 0, c: 0 } }, a = { uid: 'a', race: 2, t: 9 }, b = { uid: 'b', race: 2 }, c = { uid: 'c', race: 1, t: 1 };
   assert.equal(R.winnerOf([a, b, c], race), null); b.t = 8; assert.equal(R.winnerOf([a, b, c], race), 'b');
   assert.equal(R.winnerOf([a], race), null);
 });
-test('accuracy counts only what you typed yourself', () => {
-  const r = createRun('ab cd', 3); press(r, 'x', 1); press(r, 'c', 1); press(r, 'd', 2); assert.equal(accuracy(r), 50);
+test('accuracy counts first tries', () => {
+  const r = createRun('cd'); press(r, 'x', 1); press(r, 'c', 1); press(r, 'd', 2); assert.equal(accuracy(r), 50);
 });

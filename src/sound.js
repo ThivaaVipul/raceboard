@@ -19,6 +19,10 @@ export const sounds = {
   count: () => note(392, 0.14, 'square', 0.05),
   go: () => note(784, 0.34, 'square', 0.06),
   horn: () => { for (const w of [0, 0.15]) { note(415, 0.11, 'sawtooth', 0.05, w); note(523, 0.11, 'square', 0.035, w); } },
+  join: () => [440, 659].forEach((f, i) => note(f, 0.13, 'triangle', 0.1, i * 0.09)),
+  gone: () => [440, 294].forEach((f, i) => note(f, 0.15, 'triangle', 0.07, i * 0.1)),
+  pass: () => note(587, 0.12, 'triangle', 0.07, 0, 880),
+  passed: () => note(440, 0.14, 'triangle', 0.05, 0, 294),
   win: () => [523, 659, 784, 1047].forEach((f, i) => note(f, 0.26, 'triangle', 0.13, i * 0.11)),
   end: () => [392, 523].forEach((f, i) => note(f, 0.22, 'triangle', 0.11, i * 0.13)),
 };
