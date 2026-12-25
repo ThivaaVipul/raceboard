@@ -269,7 +269,7 @@ function wheel(c, x, y, r, spin) {
   c.beginPath(); for (let i = 0; i < 3; i++) { const a = spin + i * Math.PI / 3; c.moveTo(x - Math.cos(a) * r * 0.5, y - Math.sin(a) * r * 0.5); c.lineTo(x + Math.cos(a) * r * 0.5, y + Math.sin(a) * r * 0.5); } c.stroke();
   c.fillStyle = '#fff'; dot(c, x, y, r * 0.18);
 }
-export const drawTuk = (c, t) => tuk(c, t, { shade: 'rgba(20,12,35,.3)' }, false, 0, 0.4);   // one standing still, for the buttons
+export const drawTuk = (c, t, time = 0) => tuk(c, t, { shade: 'rgba(20,12,35,.3)' }, false, time, time || 0.4);   // one for the buttons, standing still without a time
 function tuk(c, t, P, night, time, tick) {
   const [col, dark] = COLORS[t.color], jig = t.still ? 0 : t.stall > 0 ? Math.sin(time * 60) * 1.6 : Math.sin(time * (t.rev ? 48 : 26) + t.lane) * (t.rev ? 1.2 : 0.5);
   c.fillStyle = P.shade; c.beginPath(); c.ellipse(2, 1, 64 - (t.hop || 0) * 0.5, 6, 0, 0, 7); c.fill();

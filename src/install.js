@@ -23,7 +23,7 @@ export function createInstall(game) {
   paint(); if (asApp()) navigator.storage?.persist?.().catch(() => {});   // ask the browser to keep streaks safe
 
   // ---- versions. A new one is stored quietly and used only from the start screen, never in the middle of a race.
-  const quiet = () => game.view() === 'home' && !$('how').open;
+  const quiet = () => game.view() === 'home' && !$('how').open && !$('settings').open;
   function settle() {
     if (!quiet()) return;
     if (reload) { try { sessionStorage.setItem('raceboard.new', '1'); } catch { /* private window */ } return location.reload(); }

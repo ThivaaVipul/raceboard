@@ -1,5 +1,5 @@
 // The Firebase project that carries friend rooms. These values are public by design: what people may
-// read and write is decided by database.rules.json. While this is null, the "Race friends" button is hidden.
+// read and write is decided by database.rules.json. While this is null, the "Friends" card is hidden.
 const live = {
   apiKey: 'AIzaSyB6I87STY4WSxR-aXRlFBxMlA1jPz6HUcs',
   authDomain: 'poised-climate-384510.firebaseapp.com',

@@ -17,7 +17,7 @@
 <meta property="og:image" content="https://thivaavipul.github.io/raceboard/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 </head>
-<body data-view="home">
+<body data-view="home" data-new>
 <main id="app">
   <section id="stage">
     <canvas id="scene" aria-hidden="true"></canvas>
@@ -45,13 +45,11 @@
   <section id="road">
     <div id="react" role="group" aria-label="Reactions" hidden></div>
     <form id="setup">
-      <fieldset><legend>Text</legend><div class="seg" id="packs"></div></fieldset>
-      <fieldset><legend>Rivals</legend><div class="seg" id="levels"></div></fieldset>
-      <fieldset><legend>Your tuk</legend><div id="colors"></div></fieldset>
-      <div id="go"><button class="key big" id="start">Start race</button><button class="key big" id="chase" type="button" ><span id="chase-icon" aria-hidden="true">🚌</span>Chase</button></div>
-      <div id="more"><button class="key" id="daily" type="button">Daily race</button><button class="key" id="road-trip" type="button">Road trip</button><button class="key" id="friends" type="button" hidden>Race friends</button></div>
-      <div id="extra"><button class="soft" id="progress" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3.5L20 6M15 6h5v5"/></svg><span>My progress</span></button><button class="soft" id="install" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4.5-4.5L12 14l4.5-4.5M5 15v4.5h14V15"/></svg><span></span></button></div>
+      <div id="modes" role="radiogroup" aria-label="How to play"></div>
       <p id="note"></p>
+      <button class="key big" id="start">Play</button>
+      <button id="every" type="button">See all ways to play</button>
+      <div id="extra"><button class="soft" id="options" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h7m6 0h3M4 17h3m6 0h7M14 4.500v5M10 14.500v5"/></svg><span>Settings</span></button><button class="soft" id="progress" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3.5L20 6M15 6h5v5"/></svg><span>My progress</span></button><button class="soft" id="install" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4.5-4.5L12 14l4.5-4.5M5 15v4.5h14V15"/></svg><span></span></button></div>
     </form>
 
     <form id="join">
@@ -135,6 +133,14 @@
   </section>
   <button id="keys" type="button">Tap here to open your keyboard</button>
 </main>
+<dialog id="settings" aria-labelledby="settings-title">
+  <h2 id="settings-title">Settings</h2>
+  <fieldset><legend>Text</legend><div class="seg" id="packs"></div></fieldset>
+  <fieldset><legend>Rivals</legend><div class="seg" id="levels"></div></fieldset>
+  <fieldset><legend>Your tuk</legend><div id="colors"></div></fieldset>
+  <p id="setting" role="status"></p>
+  <button class="key big" id="settings-done" type="button">Done</button>
+</dialog>
 <dialog id="how" aria-labelledby="how-title">
   <img src="logo.svg" alt="" width="64" height="64">
   <h2 id="how-title">Put it on your phone</h2>

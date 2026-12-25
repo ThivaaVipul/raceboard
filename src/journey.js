@@ -63,7 +63,7 @@ export function createJourney(game) {
     game.show('trip'); draw(); $('trip-title').focus({ preventScroll: true }); if (from !== chosen) drive(from, chosen);
   }
   $('trip-go').onclick = () => { if (isOpen(saved.trip, chosen)) { moving = 0; game.race(chosen); } else choose(nextLeg(saved.trip)); };
-  $('trip-back').onclick = () => game.home(); $('road-trip').onclick = open;
+  $('trip-back').onclick = () => game.home();
   $('trip-share').onclick = () => game.share(`Raceboard road trip: I drove my tuk from Colombo to Jaffna. ${ROUTE.length} stamps, ${golds(saved.trip)} of them gold.\n${location.origin}${location.pathname}#trip`);
   let sure = 0;
   $('trip-new').onclick = () => { // asks once more, as the stamps go
