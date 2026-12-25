@@ -48,7 +48,7 @@ To try friend rooms on your own computer, also run `npm run rooms`, which starts
 
 ## Friend rooms on your own Firebase
 
-`npm run setup:firebase` signs you in to Google and makes everything rooms need on the free plan: a project, a Realtime Database in Singapore with the rules from `database.rules.json`, sign-in without an account, and a web app. It writes the public settings into `src/config.js`. If it stops halfway, run it again and it carries on. Needs Node 20 or later.
+`npm run setup:firebase` signs you in to Google and makes everything rooms need on the free plan: a project, a Realtime Database in Singapore with the rules from `database.rules.json`, sign-in without an account, and a web app. It writes the public settings into `src/config.js`. If it stops halfway, run it again and it carries on. If your Google account has no projects left, it lists the ones you have and lets you share one that has no database yet; `npm run setup:firebase -- --another-account` signs in with a different account instead. Needs Node 20 or later.
 
 ## Hosting
 
