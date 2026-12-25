@@ -3,7 +3,7 @@
 //   account, and a web app. Everything stays on the free plan. Run it again if it stops: it carries on.
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -21,8 +21,18 @@ if (!existsSync(lib)) {
 }
 const need = createRequire(join(lib, 'index.js')), load = path => need(join(lib, path));
 const run = (args, quiet) => {
+  rmSync('firebase-debug.log', { force: true });
   const r = spawnSync(process.execPath, [join(lib, 'bin', 'firebase.js'), ...args], { stdio: quiet ? ['inherit', 'pipe', 'inherit'] : 'inherit', encoding: 'utf8' });
   return { ok: r.status === 0, out: r.stdout || '' };
+};
+const reason = () => { // the tool keeps Google's own words in its log
+  const log = existsSync('firebase-debug.log') ? readFileSync('firebase-debug.log', 'utf8') : '';
+  const last = re => [...log.matchAll(re)].pop()?.[1];
+  const said = last(/"message":\s*("(?:[^"\\]|\\.)*")/g);
+  const why = said ? JSON.parse(said) : last(/HTTP Error: (.+)/g) || last(/error from fetch\(.*\): (.+)/g) || last(/FirebaseError: (.+)/g);
+  if (/terms of service|\btos\b/i.test(why)) return `Google says: ${why}\nOpen https://console.cloud.google.com/ with this account, agree to the terms (it is free, no card), then run this again.`;
+  if (/quota/i.test(why)) return `Google says: ${why}\nThis account has as many projects as Google allows it.`;
+  return why ? `Google says: ${why}` : 'It gave no reason. The details are in firebase-debug.log.';
 };
 const patiently = async (what, tries, job) => { // a brand-new project needs a moment before each part answers
   for (let i = 1; ; i++) {
@@ -48,7 +58,7 @@ const saved = existsSync('.firebaserc') ? JSON.parse(readFileSync('.firebaserc',
 const project = saved || 'raceboard-' + Math.random().toString(36).slice(2, 8).padEnd(6, '0');
 if (saved) console.log(`Carrying on with the project ${project}`);
 else {
-  if (!run(['projects:create', project, '--display-name', 'Raceboard', '--non-interactive']).ok) stop('Google did not create the project. The message above says why.');
+  if (!run(['projects:create', project, '--display-name', 'Raceboard', '--non-interactive']).ok) stop(`the project was not created. ${reason()}`);
   writeFileSync('.firebaserc', JSON.stringify({ projects: { default: project } }, null, 2) + '\n');
 }
 
@@ -65,8 +75,8 @@ await patiently('The database', 6, async () => {
 await patiently('The database', 8, async () => { if (!await getDefaultDatabaseInstance(project)) throw new Error('It was created but does not show up yet.'); });
 
 // 4. sign-in without an account (this also makes the web app), then the rules
-await patiently('Sign-in', 4, () => { if (!run(['deploy', '--only', 'auth', '--project', project, '--non-interactive']).ok) throw new Error('The message above says why.'); });
-await patiently('The rules', 4, () => { if (!run(['deploy', '--only', 'database', '--project', project, '--non-interactive']).ok) throw new Error('The message above says why.'); });
+await patiently('Sign-in', 4, () => { if (!run(['deploy', '--only', 'auth', '--project', project, '--non-interactive']).ok) throw new Error(reason()); });
+await patiently('The rules', 4, () => { if (!run(['deploy', '--only', 'database', '--project', project, '--non-interactive']).ok) throw new Error(reason()); });
 
 // 5. the public settings the game needs
 const sdk = await patiently('The settings', 4, () => {
