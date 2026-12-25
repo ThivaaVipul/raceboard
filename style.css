@@ -71,6 +71,13 @@ body[data-view=race] #road{flex:none;padding-block:10px 6px}body[data-view=race]
 #keys{flex:1;min-height:90px;margin:14px 16px 20px;border:2px dashed var(--dim);border-radius:18px;background:none;color:var(--paint);font-size:18px}
 @media(pointer:fine) and (min-width:560px){#lines{--fs:clamp(26px,3vw,34px)}body[data-view=race] #road{flex:1;display:grid;align-content:center;padding-inline:max(24px,calc(50vw - 470px))}}
 
+/* the daily race */
+#more{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}#more .key{padding-inline:6px}
+#daily::before{content:"";display:inline-block;width:11px;height:11px;margin-right:8px;border-radius:50%;background:var(--red);vertical-align:1px}#daily.done::before{width:15px;height:8px;border-radius:0;background:none;border:solid #168a50;border-width:0 0 4px 4px;transform:rotate(-45deg);vertical-align:5px}
+#day,.daily :is(#order,#advice){display:none}.daily #day{display:grid;gap:14px}
+#words{display:flex;flex-wrap:wrap;gap:5px}#words i{width:calc((100% - 45px)/10);max-width:46px;aspect-ratio:1;border-radius:24%;background:#2fbf71;animation:tile .4s var(--spring) var(--d) backwards}#words .w1{background:var(--key)}#words .w2{background:#ff6f61}@keyframes tile{0%{transform:scale(0) rotate(-40deg)}}
+#week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}#week li{height:34px;display:grid;place-items:center;border-radius:10px;background:var(--well);color:var(--dim);line-height:1}#week small{font-size:16px;padding-top:3px}#week .had{background:var(--key);color:var(--ink);font-weight:800}#week .now{box-shadow:0 0 0 3px var(--road),0 0 0 5px var(--paint)}
+
 /* rooms */
 body[data-view=join] #join,body[data-view=lobby] #lobby{display:grid;gap:10px}body[data-view=lobby] #stage{flex-basis:210px}
 #join label{color:var(--dim);font-size:16px;margin-bottom:-8px}#name{width:100%;min-height:54px;padding:6px 16px 3px;border:3px solid transparent;border-radius:14px;background:var(--paint);color:var(--ink);font-size:20px;font-weight:800}#name:focus{outline:0;border-color:var(--key)}#join .big{margin-top:4px}#join .key:not(.big){margin-top:6px}

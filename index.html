@@ -40,7 +40,7 @@
       <fieldset><legend>Rivals</legend><div class="seg" id="levels"></div></fieldset>
       <fieldset><legend>Your tuk</legend><div id="colors"></div></fieldset>
       <button class="key big" id="start">Start race</button>
-      <button class="key" id="friends" type="button" hidden>Race friends</button>
+      <div id="more"><button class="key" id="daily" type="button">Daily race</button><button class="key" id="friends" type="button" hidden>Race friends</button></div>
       <p id="note"></p>
     </form>
 
@@ -74,6 +74,7 @@
       <ul id="podium"></ul>
       <p id="rest" hidden></p>
       <dl><div><dt>words a minute</dt><dd id="r-speed"></dd></div><div><dt>right first time</dt><dd id="r-acc"></dd></div><div><dt>seconds</dt><dd id="r-time"></dd></div></dl>
+      <div id="day"><div id="words" role="img"></div><ul id="week" aria-hidden="true"></ul><p id="streak"></p></div>
       <ol id="order"></ol>
       <p id="advice"></p>
       <div id="cup" hidden><h3 id="cup-title" role="status"></h3><ul id="cup-list"></ul></div>

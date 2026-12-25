@@ -11,6 +11,7 @@
 - **Pick a text:** English, Tanglish or Singlish, written the way people chat.
 - **Type to drive.** A wrong letter stalls you. There is nothing to delete: tap the right letter and go on.
 - **Rivals match you.** They drive at about your own usual speed, slower or faster if you choose. Phone and laptop speeds are kept apart.
+- **Daily race.** One text and three rivals, the same for everyone, new at midnight. Your first finish counts, and you can share it as coloured squares: green for a clean word, yellow for one slip, red for more. It works without a server.
 - **Race friends.** Make a room, send the link, and up to five people race the same text live, on phones and laptops together. Everyone starts on the same line. Turn on **Fair race** and slower typers get a shorter text, so a beginner can beat a fast friend.
 - **Tournaments.** Choose 3, 5 or 7 races in the room. Each race gives 10, 7, 5, 3 and 1 points in finishing order, and the last one ends at a podium. Level on points, the faster in the last race wins.
 - **Honk.** Tap a friend's tuk to honk at them, or send everyone a 😂 🔥 😭 👏. Nobody hears it while they are typing.
@@ -39,6 +40,7 @@ To try friend rooms on your own computer, also run `npm run rooms`, which starts
 |---|---|
 | `src/model.js` | The rules: reading taps, speed, rivals. No page code, fully tested |
 | `src/texts.js` | The race texts |
+| `src/daily.js` | The daily race, worked out from the date. No page code, fully tested |
 | `src/scene.js` | Draws the road, the town and the tuks on a canvas |
 | `src/rooms.js` | The rules of a friend room. No page or network code, fully tested |
 | `src/friends.js` | The room's screens and turns |
