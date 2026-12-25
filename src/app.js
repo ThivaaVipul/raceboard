@@ -5,6 +5,7 @@ import { sounds, setSound, wake } from './sound.js';
 import { createFriends, possible } from './friends.js';
 import * as D from './daily.js';
 import { isDare, makeDare, readDare } from './dare.js';
+import { createInstall } from './install.js';
 import { codeFrom, cleanName, along, say, isAre, SAYS } from './rooms.js';
 
 const $ = id => document.getElementById(id);
@@ -67,7 +68,7 @@ $('packs').innerHTML = radios('pack', Object.entries(PACKS), (k, v) => `<span>${
 $('levels').innerHTML = radios('level', Object.entries(M.LEVELS), (k, v) => `<span>${v.name}</span>`);
 $('colors').innerHTML = radios('color', Object.entries(COLORS), (k, v) => `<span style="--c:${v[0]}"></span>`);
 for (const i of $('colors').querySelectorAll('input')) i.ariaLabel = i.value;
-let friends = null;
+let friends = null, install = null;
 const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 function home(note) {
   $('packs').style.setProperty('--at', Object.keys(PACKS).indexOf(saved.pack));
@@ -276,7 +277,7 @@ $('paused').onclick = resume;
 $('keys').onclick = () => { $('type').blur(); resume(); };   // some phones hide the keyboard without telling the page
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); friends.away(document.hidden); if (!document.hidden && view === 'home') home(); });
 for (const b of ['quit', 'keys', 'paused', 'wait-go', 'wait-invite']) $(b).addEventListener('pointerdown', e => e.preventDefault());
-const goHome = () => { race = shown = dared = null; if (isDare(location.hash)) history.replaceState(null, '', location.pathname); clearInterval(clockT); parked.clear(); hush(); $('type').blur(); show('home'); home(); };
+const goHome = () => { race = shown = dared = null; if (isDare(location.hash)) history.replaceState(null, '', location.pathname); clearInterval(clockT); parked.clear(); hush(); $('type').blur(); show('home'); home(); install?.settle(); };
 const leave = () => { if (!friends.inRoom()) return goHome(); const quit = race?.phase !== 'end'; race = null; $('type').blur(); friends.back(quit); };
 $('react').addEventListener('pointerdown', e => { e.preventDefault(); wake(); });
 $('quit').onclick = leave;
@@ -487,13 +488,15 @@ friends = createFriends({
 $('friends').hidden = !possible;
 $('friends').onclick = () => { wake(); friends.ask(null); };
 function invited() { // a link in somebody's shared daily result, in the language they raced
-  const pack = location.hash.match(/^#daily-([a-z]+)$/)?.[1]; if (!pack || view !== 'home') return;
+  const pack = location.hash.match(/^#daily-?([a-z]*)$/)?.[1]; if (pack == null || view !== 'home') return;
   history.replaceState(null, '', location.pathname); if (PACKS[pack]) { saved.pack = pack; $(`pack-${pack}`).checked = true; save(); }
   const done = todays()?.done; home(done ? 'You have done this one. Tap Daily race to see your result.' : 'Today everyone gets the same text. Tap Daily race to take your turn.'); $('daily').classList.toggle('call', !done);
 }
-const arrive = () => { if (challenged()) return null; invited(); const code = possible && codeFrom(location.hash); if (code && !friends.inRoom()) friends.ask(code); return code; };
+const arrive = () => { if (challenged()) return null; invited(); if (possible && location.hash === '#friends' && view === 'home') { history.replaceState(null, '', location.pathname); friends.ask(null); } const code = possible && codeFrom(location.hash); if (code && !friends.inRoom()) friends.ask(code); return code; };
 addEventListener('hashchange', arrive);
 let last = performance.now();
 function loop(now) { const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now; step(dt); requestAnimationFrame(loop); }
 paintSound(); home(); show('home');
+install = createInstall({ saved, save, touch, toast, view: () => view, installed() { toast('Raceboard is on your home screen.', 4000); sounds.win(); scene.confetti(); } });
+if (!navigator.onLine) toast('You are offline. You can still race alone.', 3500);
 if (arrive() && saved.name) friends.enter(codeFrom(location.hash)); requestAnimationFrame(loop);

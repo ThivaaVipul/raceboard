@@ -1,0 +1,28 @@
+// Keeps the whole game on the device, so it opens at once and racing alone works with no internet. Every published
+// version is stored complete, under its own name, so files of two versions are never mixed. The page decides when to
+// change over (see src/install.js), so nobody is interrupted.
+const VERSION = 'dev';   // the publishing workflow puts the commit here
+const CACHE = 'raceboard-' + VERSION;
+const FILES = [
+  './', 'style.css', 'logo.svg', 'manifest.webmanifest', 'icons/icon-192.png',
+  'src/app.js', 'src/config.js', 'src/daily.js', 'src/dare.js', 'src/friends.js', 'src/install.js', 'src/model.js', 'src/net.js', 'src/rooms.js', 'src/scene.js', 'src/sound.js', 'src/texts.js',
+  'fonts/atkinson-hyperlegible-latin-400.woff2', 'fonts/baloo-thambi-2-latin-600.woff2', 'fonts/baloo-thambi-2-latin-800.woff2', 'fonts/baloo-thambi-2-tamil-800.woff2',
+  'vendor/firebase-app.js', 'vendor/firebase-auth.js', 'vendor/firebase-database.js',
+];
+
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(cache => Promise.all(FILES.map(async f => {
+  const r = await fetch(`${f}?v=${VERSION}`, { cache: 'reload' });   // past every cache on the way
+  if (!r.ok) throw new Error(`${f}: ${r.status}`);
+  await cache.put(f, r);
+})))));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k.startsWith('raceboard-') && k !== CACHE) await caches.delete(k);   // other games share this address
+  await self.clients.claim();
+})()));
+self.addEventListener('message', e => { if (e.data === 'change over') self.skipWaiting(); });
+self.addEventListener('fetch', e => {
+  const url = new URL(e.request.url), scope = new URL(self.registration.scope);
+  if (e.request.method !== 'GET' || url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
+  const path = url.pathname.slice(scope.pathname.length), key = path === '' || path === 'index.html' ? './' : path;
+  if (FILES.includes(key)) e.respondWith(caches.open(CACHE).then(c => c.match(key)).then(r => r || fetch(e.request)));
+});

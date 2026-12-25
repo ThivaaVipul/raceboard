@@ -6,6 +6,11 @@
 <title>Raceboard typing race</title>
 <meta name="claude:search" content="Raceboard is a typing race game with Sri Lankan tuk-tuks. You type a short text in English, Tanglish or Singlish to drive a three-wheeler along a Colombo road against three computer drivers, on a phone or a laptop. It has a drawn seaside town by day and night, yellow keyboard-key buttons, and results with words a minute and accuracy. Similar to TypeRacer or a WPM speed test.">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<meta name="apple-mobile-web-app-title" content="Raceboard">
+<meta name="theme-color" content="#35bfd0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1440" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="style.css">
 <meta property="og:title" content="Raceboard, a tuk-tuk typing race">
 <meta property="og:description" content="Type in English, Tanglish or Singlish and race your three-wheeler down a Colombo road.">
@@ -41,6 +46,7 @@
       <fieldset><legend>Your tuk</legend><div id="colors"></div></fieldset>
       <button class="key big" id="start">Start race</button>
       <div id="more"><button class="key" id="daily" type="button">Daily race</button><button class="key" id="friends" type="button" hidden>Race friends</button></div>
+      <button id="install" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4.5-4.5L12 14l4.5-4.5M5 15v4.5h14V15"/></svg><span></span></button>
       <p id="note"></p>
     </form>
 
@@ -92,6 +98,13 @@
   </section>
   <button id="keys" type="button">Tap here to open your keyboard</button>
 </main>
+<dialog id="how" aria-labelledby="how-title">
+  <img src="logo.svg" alt="" width="64" height="64">
+  <h2 id="how-title">Put it on your phone</h2>
+  <ul class="android"><li>Open your browser's menu, the three dots.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li><li>Tap <b>Install</b> or <b>Add</b>.</li></ul>
+  <ul class="iphone"><li>Tap the <b>Share</b> button, the square with an arrow.</li><li>Tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>.</li></ul>
+  <button class="key big" type="button">Got it</button>
+</dialog>
 <div id="toast" role="status"></div>
 <div id="say" role="status"></div>
 <script type="module" src="src/app.js"></script>

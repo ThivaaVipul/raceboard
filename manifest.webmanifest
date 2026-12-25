@@ -1,0 +1,27 @@
+{
+  "id": "raceboard/",
+  "name": "Raceboard typing race",
+  "short_name": "Raceboard",
+  "description": "Type in English, Tanglish or Singlish and race your three-wheeler down a Colombo road, alone or with friends.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#35bfd0",
+  "theme_color": "#35bfd0",
+  "categories": ["games", "education"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Daily race", "url": "./#daily", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Race friends", "url": "./#friends", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ],
+  "screenshots": [
+    { "src": "icons/phone-home.jpg", "sizes": "780x1560", "type": "image/jpeg", "form_factor": "narrow", "label": "Choose a text, your rivals and your tuk" },
+    { "src": "icons/phone-daily.jpg", "sizes": "780x1560", "type": "image/jpeg", "form_factor": "narrow", "label": "The daily race" },
+    { "src": "icons/phone-challenge.jpg", "sizes": "780x1560", "type": "image/jpeg", "form_factor": "narrow", "label": "Challenge a friend to beat your time" }
+  ]
+}

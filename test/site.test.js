@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+
+const root = new URL('../', import.meta.url), read = f => readFileSync(new URL(f, root), 'utf8');
+test('the offline copy holds every file the game uses', () => {
+  const kept = [...read('sw.js').match(/FILES = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+  for (const f of kept) assert.ok(existsSync(new URL(f, root)), f + ' is not there');
+  for (const dir of ['src', 'fonts', 'vendor']) for (const f of readdirSync(new URL(dir, root))) if (!f.startsWith('LICENSE')) assert.ok(kept.includes(`${dir}/${f}`), `${dir}/${f} is missing in sw.js`);
+});
+test('the manifest names real files, and the site publishes what it needs', () => {
+  const m = JSON.parse(read('manifest.webmanifest')), copy = read('.github/workflows/site.yml').match(/cp -r (.*) site\//)[1].split(' ');
+  for (const { src } of [...m.icons, ...m.screenshots]) assert.ok(existsSync(new URL(src, root)), src);
+  for (const f of ['index.html', 'manifest.webmanifest', 'sw.js', 'icons', 'src', 'fonts', 'vendor', 'style.css', 'logo.svg']) assert.ok(copy.includes(f), f);
+});

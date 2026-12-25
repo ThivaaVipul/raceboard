@@ -29,6 +29,7 @@ export function createFriends(game) {
   $('join-back').onclick = () => { history.replaceState(null, '', location.pathname); game.home(); };
 
   async function enter(code, fresh) {
+    if (!navigator.onLine) { if (game.view() !== 'join') ask(fresh ? null : code); return game.toast('You are offline. Racing friends needs the internet.', 4000); }
     if (busy) return; busy = true; $('join-go').disabled = true; $('join-go').textContent = 'Opening the room';
     try {
       net ||= await import('./net.js');
