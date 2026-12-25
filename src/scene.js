@@ -1,30 +1,17 @@
-// Draws the road, the town and the tuks on one canvas. Units are "tuk units": a tuk is about 90 tall.
+// Draws the road and the tuks on one canvas, in one of the places from src/places.js. Units are "tuk units": a tuk is about 90 tall.
+import { PLACES, ROOF, box, colorsOf, dot, shop } from './places.js';
 export const COLORS = {
   red: ['#e0313a', '#a91c31'], yellow: ['#ffc91f', '#d89200'], green: ['#1fa86a', '#0f7450'],
   blue: ['#2f7de1', '#1c539f'], pink: ['#f0609e', '#b83873'],
 };
 // the horn, 24 by 24, for the buttons and the road alike
 export const HORN_PATH = 'M2.6 9.2h4.2L16 3.6a1.2 1.2 0 0 1 1.8 1v14.8a1.2 1.2 0 0 1-1.8 1L6.8 14.8H2.6A1.6 1.6 0 0 1 1 13.2v-2.4A1.6 1.6 0 0 1 2.6 9.2zM19.6 8.3a1 1 0 0 1 1.5-.6 5 5 0 0 1 0 8.6 1 1 0 0 1-1.5-.6zM4.4 16.2h3.2l1.3 3.9a1.2 1.2 0 0 1-1.1 1.6H6.7a1.2 1.2 0 0 1-1.1-.8z';
-const DAY = { sky: ['#35bfd0', '#d3f3df'], sun: '#fff3b8', cloud: '#ffffff', far: '#8fd3d3', far2: '#74c1c6', sea: ['#1ba0b1', '#0f8296'], glint: '#a5e8e4',
-  path: '#f1d9ae', kerb: '#fff7e6', road: '#3a3548', dash: '#fff7e6', shade: 'rgba(20,12,35,.32)', trunk: '#9a6a48', leaf: ['#2a9d62', '#1a7a50'], window: '#5b4a6b', ink: '#2b2338' };
-const NIGHT = { sky: ['#1b1440', '#c2577c'], sun: '#ffe9c2', cloud: '#6d3f78', far: '#5a3568', far2: '#46285a', sea: ['#3a2a63', '#2a1e4d'], glint: '#e68fa0',
-  path: '#5f4a68', kerb: '#a893b0', road: '#1f1b2a', dash: '#cfc3dc', shade: 'rgba(0,0,0,.45)', trunk: '#4b3148', leaf: ['#1f5a55', '#153f44'], window: '#ffd98a', ink: '#17112a' };
-const SHOPS = [
-  { w: 150, h: 112, wall: '#ff8a65', side: '#dd6547', sign: '#2b2338', text: 'Saman Stores', fg: '#ffcf24', awn: ['#fff7e6', '#e0313a'] },
-  { w: 130, h: 92, wall: '#ffd45c', side: '#e0ad2f', sign: '#a91c31', text: 'தேநீர் கடை', fg: '#fff7e6', awn: ['#fff7e6', '#1fa86a'] },
-  { w: 142, h: 124, wall: '#6cc7c0', side: '#469f9b', sign: '#fff7e6', text: 'Nila Textiles', fg: '#b83873', awn: ['#ffcf24', '#f0609e'] },
-  { w: 124, h: 96, wall: '#f7a8b8', side: '#d97f95', sign: '#1c539f', text: 'තේ කඩේ', fg: '#fff7e6', awn: ['#fff7e6', '#2f7de1'] },
-  { w: 156, h: 106, wall: '#fff0d0', side: '#e2c998', sign: '#0f7450', text: 'Kottu Corner', fg: '#ffcf24', awn: ['#fff7e6', '#ff8a65'] },
-];
-// one stretch of town, repeated: shop number, 'p' palm, 'l' lamp, or a gap
-const TOWN = [0, 1, 'l', 'p', 90, 'p', 160, 'l', 'p', 40, 2, 3, 4, 'l', 60, 'p', 120, 'p', 'p', 90, 'l'];
-
 const rand = (a, b) => a + Math.random() * (b - a);
 
 export class Scene {
   constructor(canvas) {
     this.cv = canvas; this.c = canvas.getContext('2d'); this.bits = []; this.cache = new Map();
-    this.time = 0; this.scroll = 0; this.night = false; this.calm = false; this.resize();
+    this.time = 0; this.scroll = 0; this.night = false; this.calm = false; this.place = 'colombo'; this.fade = 0; this.resize();
   }
   resize() {
     const r = this.cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
@@ -35,6 +22,12 @@ export class Scene {
     this.roadY = this.H - 128 * this.s; this.cache.clear();
   }
   setNight(n) { if (n !== this.night) { this.night = n; this.cache.clear(); } }
+  // Off to another place: the old picture melts into the new one, which starts near its landmark.
+  setPlace(place) {
+    if (place === this.place || !PLACES[place]) return;
+    if (this.W && !this.calm) { const o = this.old = document.createElement('canvas'); o.width = this.cv.width; o.height = this.cv.height; o.getContext('2d').drawImage(this.cv, 0, 0); this.fade = 1; }
+    this.place = place; this.cache.clear(); this.scroll = 0;
+  }
   laneY(l) { return this.H - (74 - l * 20) * this.s; }
   laneX(l) { return (3 - l) * 26 * this.s; }           // lanes slant, so nobody hides behind anybody
 
@@ -52,7 +45,7 @@ export class Scene {
   // tuks: [{lane, x, color, spin, tilt, hop, stall, rush, rev, me}]; finish: x of the line, or null;
   // start: { x, lit } where lit is how many of the three lamps are on, or 4 for green
   frame(dt, move, tuks, finish, start) {
-    const { c, W, H, s } = this, P = this.night ? NIGHT : DAY;
+    const { c, W, H, s } = this, here = PLACES[this.place], P = this.palette = colorsOf(this.place, this.night);
     this.time += dt; this.scroll += move;
     const far = this.calm ? 0 : this.scroll;
     c.setTransform(this.d, 0, 0, this.d, 0, 0);
@@ -69,31 +62,33 @@ export class Scene {
       c.beginPath(); c.ellipse(x, y, 44 * k, 11 * k, 0, 0, 7); c.ellipse(x - 12 * k, y - 9 * k, 20 * k, 14 * k, 0, 0, 7); c.ellipse(x + 14 * k, y - 6 * k, 16 * k, 10 * k, 0, 0, 7); c.fill();
     }
     c.globalAlpha = 1;
-    const sky = this.stamp('sky', 760, 170, o => skyline(o, P, this.night));
+    const sky = this.stamp('sky', 760, 170, o => here.far(o, P, this.night));
     for (let x = -mod(far * 0.07, 760 * s); x < W; x += 760 * s) this.put(sky, x, horizon + 1);
-    // sea
+    // the sea, or fields
     g = c.createLinearGradient(0, horizon, 0, this.roadY); g.addColorStop(0, P.sea[0]); g.addColorStop(1, P.sea[1]);
     c.fillStyle = g; c.fillRect(0, horizon, W, this.roadY - horizon);
+    if (here.near) { const o = this.stamp('near', 760, 46, o => here.near(o, P, this.night)); for (let x = -mod(far * 0.2, 760 * s); x < W; x += 760 * s) this.put(o, x, this.roadY); }
     c.fillStyle = P.glint;
-    for (let i = 0; i < 16; i++) {
+    if (here.sea) for (let i = 0; i < 16; i++) {
       const span = W + 60, x = mod(i * 97 - far * (0.12 + (i % 3) * 0.05), span) - 30, y = horizon + (4 + (i * 7) % 24) * s;
       c.globalAlpha = 0.35 + 0.35 * Math.sin(this.time * 1.6 + i); c.fillRect(x, y, (12 + (i * 5) % 18) * s, 1.6 * s);
     }
     c.globalAlpha = 1;
+    here.live?.(this, P, horizon, this.night, far);
     // pavement and town
     c.fillStyle = P.path; c.fillRect(0, this.roadY - 14 * s, W, 14 * s);
-    const lamps = []; let span = 0;
-    for (const t of TOWN) span += typeof t === 'number' && t < SHOPS.length ? SHOPS[t].w + 6 : t === 'p' ? 58 : t === 'l' ? 26 : t;
+    const lamps = [], wide = t => t.gap || (t === 'tree' ? here.tree.step : t === 'lamp' ? 26 : t === 'wall' || t === 'landmark' ? here[t].w : here.shops[t].w + (here.shops[t].roof ? 14 : 6));
+    const span = here.town.reduce((n, t) => n + wide(t), 0);
     for (let x0 = -mod(far * 0.55, span * s); x0 < W; x0 += span * s) {
       let x = x0;
-      for (const t of TOWN) {
-        if (t === 'p') { this.put(this.stamp('palm', 100, 135, o => palm(o, P)), x - 20 * s, this.roadY - 7 * s); x += 58 * s; }
-        else if (t === 'l') { lamps.push(x + 12 * s); x += 26 * s; }
-        else if (t < SHOPS.length) {
-          const b = SHOPS[t];
-          if (x < W && x + b.w * s > -20) this.put(this.stamp('shop' + t, b.w, b.h + 8, o => shop(o, b, P, this.night)), x, this.roadY - 8 * s);
-          x += (b.w + 6) * s;
-        } else x += t * s;
+      for (const t of here.town) {
+        const w = wide(t) * s, shown = x < W && x + w + 50 * s > 0, d = here[t];
+        if (t === 'lamp') lamps.push(x + 12 * s);
+        else if (!shown || t.gap) { /* nothing to see */ }
+        else if (t === 'tree') this.put(this.stamp('tree', d.w, d.h, o => d.draw(o, P)), x - 20 * s, this.roadY - 7 * s);
+        else if (d) this.put(this.stamp(t, d.w, d.h, o => d.draw(o, P, this.night)), x, this.roadY - 8 * s);
+        else { const b = here.shops[t], m = b.roof ? 12 : 0; this.put(this.stamp('shop' + t, b.w + m, b.h + 8 + (m && ROOF[b.roof]), o => shop(o, b, P, this.night)), x, this.roadY - 8 * s); }
+        x += w;
       }
     }
     // road
@@ -104,6 +99,7 @@ export class Scene {
       const y = this.roadY + yy * s; c.beginPath(); c.moveTo(x + 4 * s, y); c.lineTo(x + 46 * s, y); c.lineTo(x + 42 * s, y + 4 * s); c.lineTo(x, y + 4 * s); c.fill();
     }
     c.globalAlpha = 1;
+    if (here.rain) this.puddles(P);
     for (const x of lamps) lamp(c, x, this.roadY - 2 * s, s, P, this.night);
     const gate = start && start.x > -200 * s;
     if (gate) this.start(start, P, true);
@@ -122,8 +118,25 @@ export class Scene {
     }
     if (finish != null && finish < W + 200 * s && finish > -200 * s) this.finish(finish, P, false);
     if (gate) this.start(start, P, false);
+    if (here.rain && !this.calm) this.rain();
     for (const t of tuks) if (t.say) this.bubble(t);
     this.drawBits(dt);
+    if (this.fade > 0) { c.globalAlpha = Math.min(1, this.fade); c.drawImage(this.old, 0, 0, W, H); c.globalAlpha = 1; if ((this.fade -= dt * 2.2) <= 0) this.old = null; }
+  }
+  puddles(P) { // water on the road, holding a bit of sky
+    const { c, s, W } = this, span = W + 380 * s;
+    for (let i = 0; i < 4; i++) {
+      const x = mod(i * span / 4 + 60 * s - this.scroll, span) - 190 * s, y = this.roadY + [26, 61, 100, 48][i] * s, w = [54, 72, 60, 40][i] * s;
+      c.globalAlpha = 0.34; c.fillStyle = P.sky[1]; c.beginPath(); c.ellipse(x, y, w, 4.6 * s, 0, 0, 7); c.fill();
+      if (this.calm) continue;
+      const k = mod(this.time * 1.4 + i * 0.37, 1); c.globalAlpha = 0.6 * (1 - k); c.strokeStyle = '#fff'; c.lineWidth = 1.2; c.beginPath(); c.ellipse(x + (i % 2 ? 0.4 : -0.3) * w, y, k * 15 * s, k * 3.2 * s, 0, 0, 7); c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+  rain() { // thin, so the road stays easy to read
+    const { c, s, W, H, time } = this; c.strokeStyle = '#e8f3ff'; c.globalAlpha = this.night ? 0.2 : 0.36; c.lineWidth = 1.3 * s; c.beginPath();
+    for (let i = 0; i < 80; i++) { const fast = 520 + i * 7 % 5 * 70, y = mod(i * 0.6180 % 1 * (H + 40) + time * fast, H + 40) - 20, x = mod(i * 0.7549 % 1 * (W + 40) - time * fast * 0.22, W + 40) - 20, l = (13 + i % 4 * 3) * s; c.moveTo(x, y); c.lineTo(x - l * 0.22, y + l); }
+    c.stroke(); c.globalAlpha = 1;
   }
   // What a driver says, over their tuk. `say` is { what, age } with 'horn' or an emoji.
   bubble({ say: { what, age }, x, lane, hop = 0, color }) {
@@ -211,43 +224,6 @@ export class Scene {
 
 const HORN = new Path2D(HORN_PATH), spring = k => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
 const mod = (a, n) => ((a % n) + n) % n;
-function dot(c, x, y, r) { c.beginPath(); c.arc(x, y, Math.max(0, r), 0, 7); c.fill(); }
-function box(c, x, y, w, h, r, f) { c.fillStyle = f; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
-
-function skyline(c, P, night) {
-  const y = 170, b = (x, w, h, f) => { c.fillStyle = f; c.fillRect(x, y - h, w, h); c.fillStyle = P.far2; c.globalAlpha = 0.45; c.fillRect(x + w * 0.68, y - h, w * 0.32, h); c.globalAlpha = 1; };
-  for (const [x, w, h] of [[10, 44, 38], [60, 30, 62], [96, 56, 30], [262, 40, 48], [310, 24, 96], [340, 24, 96], [376, 60, 40], [470, 34, 70], [510, 70, 34], [600, 30, 54], [640, 50, 28], [700, 36, 46]]) b(x, w, h, P.far);
-  // the Lotus Tower
-  c.fillStyle = night ? '#8a5a94' : '#79c9b0'; c.beginPath(); c.moveTo(196, y); c.lineTo(203, y - 108); c.lineTo(213, y - 108); c.lineTo(220, y); c.fill();
-  c.fillStyle = night ? '#e27bb0' : '#c78ac2'; c.beginPath(); c.moveTo(203, y - 106); c.bezierCurveTo(184, y - 112, 180, y - 126, 190, y - 136); c.quadraticCurveTo(208, y - 126, 226, y - 136); c.bezierCurveTo(236, y - 126, 232, y - 112, 213, y - 106); c.fill();
-  c.fillStyle = night ? '#ffb3cf' : '#e0abd6'; c.beginPath(); c.moveTo(192, y - 134); c.quadraticCurveTo(208, y - 152, 224, y - 134); c.quadraticCurveTo(208, y - 126, 192, y - 134); c.fill();
-  c.fillStyle = P.far2; c.fillRect(207, y - 168, 2.4, 26);
-  if (night) { c.fillStyle = '#ffd98a'; for (let i = 0; i < 60; i++) { const [x, w, h] = [[60, 30, 62], [310, 24, 96], [340, 24, 96], [470, 34, 70], [600, 30, 54], [262, 40, 48]][i % 6]; c.globalAlpha = 0.7; c.fillRect(x + 3 + (i * 7) % (w - 6), y - h + 5 + (i * 11) % (h - 12), 2.2, 3); } c.globalAlpha = 1; }
-}
-function shop(c, b, P, night) {
-  const { w, h } = b, y = h + 8;
-  c.fillStyle = b.wall; c.fillRect(0, 8, w, h); c.fillStyle = b.side; c.fillRect(w * 0.86, 8, w * 0.14, h);
-  box(c, -2, 4, w + 4, 8, 2, b.side);
-  const top = 18, signH = 24;
-  box(c, 8, top, w - 16, signH, 4, b.sign);
-  c.fillStyle = b.fg; c.font = '800 15px "Baloo Thambi 2", "Noto Sans Sinhala", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.text, w / 2, top + signH / 2 + 1, w - 26);
-  const ay = top + signH + 6, open = ay + 12;
-  c.fillStyle = P.window; c.fillRect(12, open, w - 24, y - open - 4);
-  if (!night) { c.fillStyle = 'rgba(255,255,255,.13)'; c.beginPath(); c.moveTo(20, y - 4); c.lineTo(44, open); c.lineTo(62, open); c.lineTo(38, y - 4); c.fill(); }
-  // goods on the counter, and hanging bananas
-  const goods = ['#ff8a65', '#ffcf24', '#1fa86a', '#f0609e', '#6cc7c0'];
-  box(c, 12, y - 22, w - 24, 22, 2, b.side);
-  for (let x = 20, i = 0; x < w - 26; x += 13, i++) { c.fillStyle = goods[i % 5]; i % 2 ? dot(c, x + 4, y - 26, 4.6) : c.fillRect(x, y - 33, 8, 11); }
-  const n = 8, sw = (w - 8) / n;
-  for (let i = 0; i < n; i++) { c.fillStyle = b.awn[i % 2]; c.beginPath(); c.moveTo(4 + i * sw, ay); c.lineTo(4 + (i + 1) * sw, ay); c.lineTo(4 + (i + 1) * sw, ay + 13); c.arc(4 + (i + 0.5) * sw, ay + 13, sw / 2, 0, Math.PI); c.fill(); }
-}
-function palm(c, P) {
-  const y = 135; c.strokeStyle = P.trunk; c.lineCap = 'round'; c.lineWidth = 7; c.beginPath(); c.moveTo(44, y); c.quadraticCurveTo(40, y - 50, 54, 40); c.stroke();
-  for (const [i, [dx, dy, e]] of [[-46, 6, 1], [-34, -20, 1], [-26, 34, 1], [44, 4, 0], [30, -22, 0], [28, 34, 0], [2, -32, 0]].entries()) {
-    c.fillStyle = P.leaf[i % 2]; c.beginPath(); c.moveTo(54, 40); c.quadraticCurveTo(54 + dx * 0.5, 40 + dy - 20, 54 + dx, 40 + dy); c.quadraticCurveTo(54 + dx * 0.55, 40 + dy - 2, 54, 40); c.fill();
-  }
-  c.fillStyle = '#d8842e'; dot(c, 50, 45, 5); dot(c, 59, 46, 5); dot(c, 55, 51, 5);
-}
 function lamp(c, x, y, s, P, night) {
   c.fillStyle = P.ink; c.fillRect(x, y - 104 * s, 3 * s, 104 * s); c.fillRect(x, y - 104 * s, 20 * s, 3 * s);
   c.fillStyle = night ? '#fff0c0' : '#fff7e6'; c.fillRect(x + 12 * s, y - 101 * s, 10 * s, 4 * s);

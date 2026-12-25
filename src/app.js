@@ -1,6 +1,7 @@
 import { PACKS } from './texts.js';
 import * as M from './model.js';
 import { Scene, COLORS } from './scene.js';
+import { LIST, PLACES, placeOf } from './places.js';
 import { sounds, setSound, wake } from './sound.js';
 import { createFriends, possible } from './friends.js';
 import * as D from './daily.js';
@@ -23,6 +24,7 @@ catch { /* private window: play without memory */ }
 if (!PACKS[saved.pack]) saved.pack = 'english';
 if (!M.LEVELS[saved.level]) saved.level = 'even';
 if (!COLORS[saved.color]) saved.color = 'red';
+if (!PLACES[saved.place]) saved.place = 'colombo';
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* as above */ } };
 const recent = () => touch ? saved.touch : saved.keys;
 
@@ -118,7 +120,7 @@ let shown = null, clockT;   // the daily result on the screen
 function beginDaily() {
   wake();
   const pack = saved.pack, n = today(), had = todays(), practice = !!had?.done, text = D.dailyText(pack, PACKS[pack].texts, n), free = others(saved.color);
-  launch({ text, color: saved.color, daily: { n, pack, practice }, news: practice ? 'Practice. Your daily result is safe.' : had?.tries ? `Daily race ${n}, try ${had.tries + 1}.` : `Daily race ${n}. Your first finish counts.`,
+  launch({ text, color: saved.color, daily: { n, pack, practice }, place: placeOf('daily', n), news: practice ? 'Practice. Your daily result is safe.' : had?.tries ? `Daily race ${n}, try ${had.tries + 1}.` : `Daily race ${n}. Your first finish counts.`,
     rivals: D.dailyRivals(pack, n, text.length).map((r, i) => ({ name: NAMES[i], color: free[i], ...r, time: r.times.at(-1) })) });
 }
 function countTry({ n, pack, practice }) {
@@ -160,7 +162,7 @@ function challenged() { // somebody opened such a link
   const d = readDare(location.hash, PACKS);
   if (!d) { history.replaceState(null, '', location.pathname); goHome(); toast('That challenge link is broken. Ask your friend to send it again.', 5000); return true; }
   const theirs = Object.keys(COLORS)[d.color] || 'red'; race = shown = null; clearInterval(clockT); parked.clear();
-  dared = { ...d, color: theirs === saved.color ? others(saved.color)[0] : theirs };
+  dared = { ...d, place: LIST[d.place] || LIST[0], color: theirs === saved.color ? others(saved.color)[0] : theirs };
   lined = { me: saved.color, others: [{ uid: 'ghost', name: d.name, color: dared.color, ready: true, ghost: true }] };
   $('dare-title').textContent = `${d.name} challenges you!`;
   $('dare-text').textContent = `Beat ${d.time.toFixed(1)} seconds, ${Math.round(d.wpm)} words a minute, in ${PACKS[d.pack].name}. Typed on a ${d.touch ? 'phone' : 'laptop'}.${saved.races ? '' : ' Type the words to drive your tuk.'}`;
@@ -170,13 +172,13 @@ function challenged() { // somebody opened such a link
 }
 function chase() {
   wake(); const d = dared; remember(d.text);
-  launch({ text: d.text, color: saved.color, dare: d, news: `${d.name} did this in ${d.time.toFixed(1)} seconds.`, rivals: [{ uid: 'ghost', ghost: true, name: d.name, color: d.color, wpm: d.wpm, times: d.times, time: d.times.at(-1) }] });
+  launch({ text: d.text, color: saved.color, dare: d, place: d.place, news: `${d.name} did this in ${d.time.toFixed(1)} seconds.`, rivals: [{ uid: 'ghost', ghost: true, name: d.name, color: d.color, wpm: d.wpm, times: d.times, time: d.times.at(-1) }] });
 }
 $('dare-go').onclick = chase; $('dare-back').onclick = () => goHome();
 function challenge() { // send your own run
   if (!saved.name) { $('who').hidden = false; $('who-name').focus(); $('who').scrollIntoView({ block: 'center' }); return; }
   const r = race, d = r.dare, mine = Math.round(M.speed(r.run.text.length, r.run.time)), gap = d && Math.abs(d.time - r.run.time).toFixed(1);
-  const url = location.origin + location.pathname + makeDare({ name: saved.name, color: Object.keys(COLORS).indexOf(r.color), touch, text: r.run.text, at: r.run.at });
+  const url = location.origin + location.pathname + makeDare({ name: saved.name, color: Object.keys(COLORS).indexOf(r.color), place: LIST.indexOf(r.place), touch, text: r.run.text, at: r.run.at });
   const text = !d ? `Can you beat my tuk? I did ${mine} words a minute on Raceboard.` : r.run.time < d.time ? `I beat your time by ${gap} seconds, ${d.name}! Your turn.` : `You are still ${gap} seconds ahead, ${d.name}. Here is my run.`;
   share(`${text}\n${url}`);
 }
@@ -189,9 +191,9 @@ const lane = (i, n) => n <= 3 ? 3 - n + i : i * 3 / n;     // you are always in 
 const settle = list => list.map((x, i) => ({ p: 0, goal: 0, from: 0, side: 0, spin: 0, x: parked.get(x.uid)?.x ?? null, time: Infinity, ...x, lane: lane(i, list.length) }));
 // Starts any race. `net` is there for a race with friends: { n, startAt, now }. `from` is how many letters a fair
 // race lets you skip. Your place on the road is always how much of your own text is done, so all start level.
-function launch({ news: first = '', text, from = 0, color, rivals, net = null, daily = null, dare = null, phase = 'count' }) {
+function launch({ news: first = '', place = saved.place, text, from = 0, color, rivals, net = null, daily = null, dare = null, phase = 'count' }) {
   shown = null; race = {
-    daily, dare,
+    daily, dare, place,
     run: M.createRun(text.slice(from)), from, len: text.length, net, color, rivals: settle(rivals), clock: -LEAD, stop: false, phase, shown: 9, p: 0, told: -9, typed: 0, v: 0, spin: 0, stall: 0, tilt: 0, hop: 0, hopV: 0, wpm: 0, ended: 0, warned: 0,
   };
   // words stay whole, letters are separate so each can react
@@ -204,7 +206,7 @@ function launch({ news: first = '', text, from = 0, color, rivals, net = null, d
   const fair = from ? `Fair race: your text is ${from} letters shorter.` : short.length ? `Fair race: ${say(short)} ${short.length > 1 ? 'have' : 'has'} a shorter text.` : '';
   if (first) { tell(first, 'low', fair ? 2300 : 4200); const r = race; if (fair) setTimeout(() => { if (race === r && r.phase !== 'end') tell(fair, 'low', 2600); }, 2300); }
   else if (fair) tell(fair, 'low', 4600);
-  else if (net) tell('Everyone is here. Get ready!', 'low', 3600);
+  else if (net) tell(`Everyone is here. Next stop: ${PLACES[place].name}!`, 'low', 3600);
   else if (!saved.races && phase !== 'wait') tell('Slipped? Just tap the right letter.', 'low', 6500);
   show('race');
   const open = document.activeElement === $('type');
@@ -361,6 +363,20 @@ function hud() {
   $('wpm').firstChild.textContent = Math.round(r.wpm);
   [...$('strip').children].forEach((el, i) => { const b = r.rivals[i], p = b ? b.p : Math.min(r.p, len); el.hidden = !!b?.gone; el.style.transform = `translateX(${p / len * w}px)`; });
 }
+// Where you are: your own choice, but one place for all in the daily race, in a challenge and in each race of a room.
+const where = () => view === 'lobby' ? friends.place() : race ? race.place : view === 'dare' ? dared.place : shown ? placeOf('daily', shown.n) : saved.place;
+let looked;
+function look() {
+  const place = where(); if (place === looked) return;
+  if (looked) scene.setPlace(place); else { scene.place = place; }
+  looked = place; $('town').lastChild.textContent = PLACES[place].name;
+}
+$('town').onclick = () => { // the next place
+  if (view !== 'home') return;
+  saved.place = LIST[(LIST.indexOf(saved.place) + 1) % LIST.length]; save(); wake(); sounds.pass(); hop(8); cruise = Math.max(cruise, 1.6);
+  $('town').ariaLabel = `Place: ${PLACES[saved.place].name}. Go to the next one`;
+};
+$('town').ariaLabel = `Place: ${PLACES[saved.place].name}. Go to the next one`;
 function step(dt) {
   const s = scene.s, tuks = []; let move = 0, line = null, gate = null;
   if (view === 'home' || view === 'join' || view === 'result' && !race) {
@@ -411,7 +427,7 @@ function step(dt) {
     if (b) { const age = (now - b.at) / 1000; if (age < 2.15) t.say = { what: b.what, age }; else bubbles.delete(t.uid); }
     if (hit < 0.66 && !scene.calm) t.hop = (t.hop || 0) + Math.abs(Math.sin(hit * Math.PI / 0.33)) * 20 * (1 - hit / 0.8);
   }
-  drawn = tuks; scene.frame(dt, move, tuks, line, gate);
+  look(); drawn = tuks; scene.frame(dt, move, tuks, line, gate);
 }
 // Friends on the starting line: they drive in when they join, hop when they are ready and drive off when they leave.
 function park(dt, x0, tuks) {
@@ -467,8 +483,8 @@ friends = createFriends({
     if (view !== 'race' || race.phase === 'wait') return false;
     tell(text, on ? 'good' : 'bad', 2000, !on); return true;
   },
-  wait(color) { wake(); lined.me = color || saved.color; launch({ text: '', color: lined.me, rivals: [], phase: 'wait' }); },
-  race(o) { remember(o.text); launch({ news: o.news, text: o.text, from: o.from, color: o.color, rivals: o.rivals, net: { n: o.n, startAt: o.startAt, now: o.now } }); },
+  wait(color) { wake(); lined.me = color || saved.color; launch({ text: '', color: lined.me, rivals: [], phase: 'wait', place: friends.place() }); },
+  race(o) { remember(o.text); launch({ news: o.news, place: o.place, text: o.text, from: o.from, color: o.color, rivals: o.rivals, net: { n: o.n, startAt: o.startAt, now: o.now } }); },
   rivals(list, n) {
     if (race?.net?.n !== n) return;
     for (const b of race.rivals) {

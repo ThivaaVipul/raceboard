@@ -31,6 +31,9 @@ h1 span{width:clamp(28px,9.2vw,44px);height:clamp(37px,10.5vw,52px);display:grid
 h1 span.down{transform:translateY(clamp(4px,1vw,8px));box-shadow:0 0 0 var(--key2);transition-duration:.05s}
 #brand p{width:max-content;margin:14px auto 0;padding:4px 14px 2px;border-radius:99px;background:var(--ink);color:var(--paint);font-size:16px}
 #sound{position:absolute;top:12px;right:12px}#sound path:not([fill]){display:none}#sound[aria-pressed=true] .on,#sound[aria-pressed=false] .off{display:block}
+#town{display:none;position:absolute;left:12px;bottom:10px;align-items:center;gap:6px;min-height:44px;padding:4px 14px 2px 10px;border:0;border-radius:99px;background:var(--ink);color:var(--paint);font-weight:800;transition:transform .22s var(--spring)}#town svg{width:20px;margin-top:-3px;fill:var(--key)}#town:active{transform:scale(.93)}
+body[data-view=home] #town::after{content:"";width:8px;height:8px;margin:-3px 2px 0 1px;border:solid var(--key);border-width:3px 3px 0 0;border-radius:1px;transform:rotate(45deg)}
+body:is([data-view=home],[data-view=lobby],[data-view=dare]) #town{display:flex}body:is([data-view=lobby],[data-view=dare]) #town{inset:12px auto auto 12px;pointer-events:none}
 #setup{display:grid;gap:10px}
 fieldset{border:0;padding:0;margin:0;display:grid;grid-template-columns:66px minmax(0,1fr);align-items:center}legend{float:left;padding:0;font-size:16px;color:var(--dim)}legend+*{grid-column:2}
 fieldset{position:relative}legend{position:absolute;top:50%;transform:translateY(-50%)}

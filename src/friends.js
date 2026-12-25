@@ -1,6 +1,7 @@
 // The friends' room: who is here, who is ready, and handing races over to the game in app.js.
 import { PACKS } from './texts.js';
 import { COLORS, HORN_PATH } from './scene.js';
+import { placeOf } from './places.js';
 import { pickText } from './model.js';
 import { config } from './config.js';
 import * as R from './rooms.js';
@@ -231,7 +232,7 @@ export function createFriends(game) {
   function go(race) {
     const r = room; r.waiting = false; r.racing = race.n;
     Object.assign(me, { race: race.n, p: race.grid[r.link.uid], ready: 0 }); delete me.t; r.link.push();
-    game.race({ news: cupNews(r), n: race.n, text: race.text, startAt: race.startAt, now: net.now, from: race.grid[r.link.uid], color: r.colors[r.link.uid],
+    game.race({ news: cupNews(r), place: placeOf(r.code, race.n), n: race.n, text: race.text, startAt: race.startAt, now: net.now, from: race.grid[r.link.uid], color: r.colors[r.link.uid],
       rivals: r.list.filter(p => p.uid !== r.link.uid && race.grid[p.uid] != null).map(p => ({ uid: p.uid, name: p.name, color: r.colors[p.uid], from: race.grid[p.uid] })) });
   }
 
@@ -306,6 +307,7 @@ export function createFriends(game) {
       if (!room?.waiting) return; me.ready = hidden ? 0 : room.n + 1; room.link.push(); if (!hidden) update();
     },
     inRoom: () => !!room,
+    place: () => placeOf(room.code, (room.n || 0) + 1),   // a tour: every race of a room is somewhere else, and the same for all
     progress(i) { // at most four small messages a second
       if (!room) return; me.p = i; clearTimeout(later);
       const gap = 250 - (performance.now() - sent), send = () => { sent = performance.now(); room?.link.push(); };
