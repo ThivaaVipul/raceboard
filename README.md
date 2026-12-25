@@ -46,6 +46,10 @@ To try friend rooms on your own computer, also run `npm run rooms`, which starts
 | `src/sound.js` | Small sounds, made in the browser |
 | `src/app.js` | Screens, typing and the race itself |
 
+## Friend rooms on your own Firebase
+
+`npm run setup:firebase` signs you in to Google and makes everything rooms need on the free plan: a project, a Realtime Database in Singapore with the rules from `database.rules.json`, sign-in without an account, and a web app. It writes the public settings into `src/config.js`. If it stops halfway, run it again and it carries on. Needs Node 20 or later.
+
 ## Hosting
 
 `.github/workflows/site.yml` tests every push and publishes `main` to GitHub Pages. Turn it on once under **Settings → Pages → Source: GitHub Actions**.
