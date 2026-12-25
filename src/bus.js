@@ -1,7 +1,7 @@
 // The private bus of Chase, and the signs along its road. Drawn in tuk units, with the front bumper at 0 and the wheels on 0.
 import { box, dot } from './places.js';
 
-export const LONG_BUS = 292;
+const LONG_BUS = 292;
 const HIGH = 152, poly = (c, color, ...p) => { c.fillStyle = color; c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.fill(); };
 const head = (c, x, y, hair = '#1d1626', skin = '#9a5b3c') => { c.fillStyle = skin; dot(c, x, y, 7.5); c.fillStyle = hair; c.beginPath(); c.arc(x - 0.8, y - 1.4, 7.9, Math.PI * 0.9, Math.PI * 1.95); c.fill(); };
 
@@ -37,9 +37,8 @@ export function bus(c, stamp, scale, t) {
   c.restore();
   for (const x of [-232, -58]) { c.fillStyle = '#17112a'; dot(c, x, -15, 16.500); c.fillStyle = '#cfc8da'; dot(c, x, -15, 9.500); c.strokeStyle = '#6f6880'; c.lineWidth = 2.2; c.beginPath(); for (let i = 0; i < 3; i++) { const a = spin + i * Math.PI / 3; c.moveTo(x - Math.cos(a) * 8.5, -15 - Math.sin(a) * 8.5); c.lineTo(x + Math.cos(a) * 8.5, -15 + Math.sin(a) * 8.5); } c.stroke(); c.fillStyle = '#e0313a'; dot(c, x, -15, 3); }
 }
-export const SHOUTS = ['Yamu yamu!', 'Right, right!', 'Side, side!', 'Po po po!', 'Hari hari, yamu!'];
-export function shout(c, x, y, text) {
-  c.font = '800 17px "Baloo Thambi 2", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const w = c.measureText(text).width + 20;
+export function shout(c, x, y, text, end) { // `end`: where the screen stops
+  c.font = '800 17px "Baloo Thambi 2", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const w = c.measureText(text).width + 20; x = Math.max(w / 2 + 6, Math.min(end - w / 2 - 6, x));
   c.save(); c.translate(x, y); box(c, -w / 2, -14, w, 28, 11, '#fff7e6'); poly(c, '#fff7e6', [-8, 12], [8, 12], [-3, 23]); c.fillStyle = '#2b2338'; c.fillText(text, 0, 1.5); c.restore(); return w;
 }
 // A sign at the side of the road. `flag` is a colour for somebody's mark; the others are green distance signs.

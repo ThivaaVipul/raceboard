@@ -1,7 +1,8 @@
 // Draws the road and the tuks on one canvas, in one of the places from src/places.js. Units are "tuk units": a tuk is about 90 tall.
 import { PLACES, ROOF, box, colorsOf, dot, shop } from './places.js';
 import { FEASTS, LONG, gift, santaHat, snowCap, sparkle } from './festive.js';
-import { bus, shout, sign } from './bus.js';
+import { shout, sign } from './bus.js';
+import { bananas } from './chasers.js';
 import { BODY, flag, glow, lights, paint, sticker } from './trim.js';
 export const COLORS = {
   red: ['#e0313a', '#a91c31'], yellow: ['#ffc91f', '#d89200'], green: ['#1fa86a', '#0f7450'],
@@ -14,7 +15,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 export class Scene {
   constructor(canvas) {
     this.cv = canvas; this.c = canvas.getContext('2d'); this.bits = []; this.cache = new Map();
-    this.time = 0; this.scroll = 0; this.night = false; this.calm = false; this.place = 'colombo'; this.fade = 0; this.zoom = this.zoomTo = 1; this.feast = this.show = null; this.signs = []; this.shake = 0; this.resize();
+    this.time = 0; this.scroll = 0; this.night = false; this.calm = false; this.place = 'colombo'; this.fade = 0; this.zoom = this.zoomTo = 1; this.feast = this.show = null; this.signs = []; this.rails = false; this.shake = 0; this.resize();
   }
   resize() {
     const r = this.cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
@@ -113,6 +114,7 @@ export class Scene {
       const y = this.roadY + yy * s; c.beginPath(); c.moveTo(x + 4 * s, y); c.lineTo(x + 46 * s, y); c.lineTo(x + 42 * s, y + 4 * s); c.lineTo(x, y + 4 * s); c.fill();
     }
     c.globalAlpha = 1;
+    if (this.rails) { const y = this.laneY(1); c.fillStyle = '#7a5a48'; for (let x = -mod(this.scroll, 26 * s); x < W; x += 26 * s) { c.beginPath(); c.moveTo(x + 5 * s, y - 7 * s); c.lineTo(x + 14 * s, y - 7 * s); c.lineTo(x + 10 * s, y + 8 * s); c.lineTo(x, y + 8 * s); c.fill(); } c.fillStyle = '#b9bccb'; c.fillRect(0, y - 4 * s, W, 2 * s); c.fillRect(0, y + 1.5 * s, W, 2.8 * s); }
     if (here.rain && !feast?.snow) this.puddles(P);
     for (const x of lamps) lamp(c, x, this.roadY - 2 * s, s, P, this.night);
     if (feast) for (const x of lamps) { const o = this.stamp('hang', 34, 48, feast.hang), a = this.calm ? 0 : Math.sin(this.time * 1.7 + x * 0.01) * 0.07; c.save(); c.translate(x + 17 * s, this.roadY - 99 * s); c.rotate(a); c.drawImage(o, -17 * s, 0, 34 * s, 48 * s); c.restore(); }
@@ -122,7 +124,7 @@ export class Scene {
     if (finish != null && finish < W + 200 * s && finish > -200 * s) this.finish(finish, P, true);
     for (const t of tuks) {
       const x = t.x + this.laneX(t.lane), y = this.laneY(t.lane);
-      if (t.bus) { this.bus(t, x, y, dt); continue; }
+      if (t.who) { this.chaser(t, x, y, dt); continue; }
       if (x < -120 * s || x > W + 120 * s) continue;
       if (!this.calm) {
         if (t.stall > 0 && Math.random() < dt * 22) this.puff(x - 54 * s, y - 16 * s, '#6f6880', 1.4);
@@ -141,11 +143,12 @@ export class Scene {
     if (this.show) { this.show.t += dt; feast.show(this, this.show.t, dt); if (this.show.t > LONG) this.show = null; }
     if (this.fade > 0) { c.globalAlpha = Math.min(1, this.fade); c.drawImage(this.old, 0, 0, W, H); c.globalAlpha = 1; if ((this.fade -= dt * 2.2) <= 0) this.old = null; }
   }
-  bus(t, x, y, dt) { // the one behind you in Chase; x is its front bumper
-    const { c, s, W } = this; if (x < -10 * s || x > W + 330 * s) return;
-    c.save(); c.translate(x, y); c.scale(s, s); bus(c, (w, h, draw) => this.stamp('bus', w, h, draw, true), s * this.d, { ...t, night: this.night, tick: this.calm ? 0.4 : this.time }); c.restore();
-    if (!this.calm && t.dust && Math.random() < dt * 60) this.puff(x - rand(20, 300) * s, y - rand(2, 16) * s, this.night ? '#8d7fa3' : '#e3d9cf', 2.2);
-    if (t.call) { c.save(); c.scale(s, s); shout(c, Math.max(74, x / s - 40), Math.max(y / s - 158, 52 / s + 14), t.call); c.restore(); }
+  chaser(t, x, y, dt) { // the one behind you in Chase; x is its nose
+    const { c, s, W } = this; const { who } = t; if (x < -10 * s || x > W + (who.long + 40) * s) return;
+    c.save(); c.translate(x, y); c.scale(s, s); who.draw(c, (w, h, draw) => this.stamp('chaser ' + who.name, w, h, draw, true), s * this.d, { ...t, night: this.night, tick: this.calm ? 0.4 : this.time }); c.restore();
+    if (!this.calm && t.dust && Math.random() < dt * 60) this.puff(x - rand(0.1, 1) * who.long * s, y - rand(2, 16) * s, this.night ? '#8d7fa3' : '#e3d9cf', 1.2 + who.shake);
+    if (!this.calm && t.dust && who.drops && Math.random() < dt * 14) this.bits.push({ what: who.drops, x: x - rand(0.1, 1) * who.long * s, y: y - rand(50, 110) * s, vx: rand(-60, 10) * s, vy: rand(-90, -20) * s, g: 220 * s, r: 20 * s, sway: rand(0, 6), life: 1.3, max: 1.3 });
+    if (t.call) { c.save(); c.scale(s, s); shout(c, x / s + who.mouth[0], Math.max(y / s + who.mouth[1], 52 / s + 14), t.call, W / s); c.restore(); }
   }
   puddles(P) { // water on the road, holding a bit of sky
     const { c, s, W } = this, span = W + 380 * s;
@@ -296,6 +299,7 @@ function tuk(c, t, P, night, time, tick) {
   c.fillStyle = '#2b2338'; c.beginPath(); c.moveTo(-59, -42); c.lineTo(-55, -74); c.quadraticCurveTo(-53, -86, -42, -87); c.lineTo(8, -88); c.quadraticCurveTo(18, -88, 23, -77); c.lineTo(-40, -76); c.lineTo(-43, -42); c.fill();
   c.fillStyle = col; c.beginPath(); c.moveTo(-54, -78); c.quadraticCurveTo(-51, -86, -42, -87); c.lineTo(8, -88); c.quadraticCurveTo(14, -88, 18, -83); c.lineTo(-54, -78); c.fill();
   if (t.snow) { c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(-51, -81); c.quadraticCurveTo(-52, -92, -39, -91); c.quadraticCurveTo(-28, -95, -16, -91.500); c.quadraticCurveTo(-4, -95, 7, -91.500); c.quadraticCurveTo(15, -91, 17, -84); c.quadraticCurveTo(11, -83, 8, -86); c.quadraticCurveTo(3, -81, -4, -85.500); c.quadraticCurveTo(-13, -80, -21, -85); c.quadraticCurveTo(-31, -79, -38, -84); c.quadraticCurveTo(-46, -78, -51, -81); c.fill(); }
+  if (t.cargo) { bananas(c, -34, -93, 1.1); bananas(c, -14, -92, 1); }
   c.strokeStyle = dark; c.lineWidth = 3; c.beginPath(); c.moveTo(20, -78); c.lineTo(43, -42); c.stroke();
   // the key on its side, the mark of every tuk here
   box(c, -44, -40, 15, 14, 3, '#d89200'); box(c, -44, -41.5, 15, 13, 3, '#fff7e6'); c.strokeStyle = '#2b2338'; c.lineWidth = 2; c.lineCap = 'butt'; c.beginPath(); c.moveTo(-38.8, -31); c.lineTo(-38.8, -38); c.lineTo(-36.4, -38); c.arc(-36.2, -36, 2, -Math.PI / 2, Math.PI / 2); c.lineTo(-38.8, -34); c.moveTo(-36.6, -34); c.lineTo(-34.2, -31); c.stroke();

@@ -1,4 +1,5 @@
 // The road trip's page: a map of the island with a stamp for every town, and the stamp that lands on the result.
+import { CHASERS } from './chasers.js';
 import { PLACES } from './places.js';
 import { drawTuk } from './scene.js';
 import { GOLD, ROUTE, golds, isOpen, newTrip, nextLeg, stamps } from './trip.js';
@@ -75,7 +76,7 @@ export function createJourney(game) {
     stamp(i, { now, had, opened, there }, place) { // on the result
       const town = name(i), next = nextLeg(saved.trip); $('stamp').hidden = false; $('stamp').className = !now ? 'none' : now === GOLD ? 'gold' : 'got'; $('stamp-art').innerHTML = `${stampArt(ROUTE[i].place)}<b>${town}</b>`;
       $('stamp-say').textContent = there ? 'You drove all the way from Colombo to Jaffna!' : !now ? had ? `Your ${town} stamp is safe.` : `${place === 3 ? 'So close! ' : ''}Come 2nd or better to get the ${town} stamp.` : had === GOLD ? `${town} was gold already.` : had ? now === GOLD ? `Your ${town} stamp is gold now!` : `You have the ${town} stamp. Win to turn it gold.` : now === GOLD ? `A gold stamp from ${town}!` : `You got the ${town} stamp!`;
-      $('stamp-more').textContent = !now && !had ? 'The rivals drive a little slower next time.' : opened && ['ella', 'nuwaraeliya', 'sigiriya', 'trincomalee'].includes(ROUTE[i].place) ? `${town} is now on your start screen too.` : !now || had || next === null ? '' : `Next stop: ${name(next)}.`;
+      $('stamp-more').textContent = !now && !had ? 'The rivals drive a little slower next time.' : opened && ['ella', 'nuwaraeliya', 'sigiriya', 'trincomalee'].includes(ROUTE[i].place) ? `${town} is now on your start screen, with ${CHASERS[ROUTE[i].place].name} to chase you.` : !now || had || next === null ? '' : `Next stop: ${name(next)}.`;
       if (now > had) setTimeout(() => { if (game.view() === 'result') game.sounds.thump(); }, game.calm() ? 0 : 620);
       return next;
     },

@@ -1,4 +1,5 @@
 // Small synthesised sounds, so there are no audio files to load.
+import { CRIES, cry } from './cries.js';
 let ac, on = true;
 export const setSound = v => { on = v; };
 export function wake() { // must run inside a tap, or phones keep the page silent
@@ -25,6 +26,7 @@ export const HORNS = {
 };
 // The bus behind you: three long trumpets on compressed air, much lower than any tuk.
 const BUS = { hits: [233, 294, 349], rings: [[470, 120, 0.7], [900, 180, 1], [1420, 240, 0.8], [2300, 380, 0.35]], blasts: [[0, 0.16], [0.22, 0.38], [0.44, 1.15]], sag: 0.05, loud: 1.15 };
+const TRAIN = { hits: [311, 370, 466], rings: [[620, 110, 0.9], [1110, 170, 1], [1850, 260, 0.6], [2900, 420, 0.25]], blasts: [[0, 0.32], [0.44, 1.35]], sag: 0.03, loud: 1 };
 export function hornWave(rate, { hits, rings, blasts, sag = 0.07 }) { // sag: how far the pitch drops while the button moves
   const out = new Float32Array(Math.ceil(rate * (blasts.at(-1)[1] + 0.08))), step = 2 * Math.PI / rate;
   const tones = rings.map(([f, dull, loud]) => { const r = Math.exp(-Math.PI * dull / rate); return { a: 2 * r * Math.cos(f * step), b: r * r, g: loud * Math.sin(f * step), y: 0, z: 0 }; });
@@ -42,18 +44,42 @@ export function hornWave(rate, { hits, rings, blasts, sag = 0.07 }) { // sag: ho
   return out.map(v => v / top);
 }
 const waves = {}, held = {};
-function honk(tuk, vol, passing = false) {
+function play(key, make, vol, passing = false) {
   if (!on || !ac || ac.state !== 'running') return;
-  if (!waves[tuk]) { const w = hornWave(ac.sampleRate, HORNS[tuk] || BUS); waves[tuk] = ac.createBuffer(1, w.length, ac.sampleRate); waves[tuk].copyToChannel(w, 0); }
-  held[tuk]?.gain.setTargetAtTime(0, ac.currentTime, 0.008);   // pressed again: start over instead of piling up
-  const o = ac.createBufferSource(), g = held[tuk] = ac.createGain(); o.buffer = waves[tuk]; g.gain.value = vol * (HORNS[tuk] || BUS).loud; if (passing) { o.playbackRate.value = 1.08; o.playbackRate.setTargetAtTime(0.8, ac.currentTime + 0.5, 0.16); g.gain.setTargetAtTime(0, ac.currentTime + 0.8, 0.22); } o.connect(g).connect(ac.destination); o.start();
+  if (!waves[key]) { const w = make(ac.sampleRate); waves[key] = ac.createBuffer(1, w.length, ac.sampleRate); waves[key].copyToChannel(w, 0); }
+  held[key]?.gain.setTargetAtTime(0, ac.currentTime, 0.008);   // pressed again: start over instead of piling up
+  const o = ac.createBufferSource(), g = held[key] = ac.createGain(); o.buffer = waves[key]; g.gain.value = vol; if (passing) { o.playbackRate.value = 1.08; o.playbackRate.setTargetAtTime(0.8, ac.currentTime + 0.5, 0.16); g.gain.setTargetAtTime(0, ac.currentTime + 0.8, 0.22); } o.connect(g).connect(ac.destination); o.start();
 }
-// The engine of the bus: a low growl that gets louder and higher the nearer it is. 0 is silence.
-let growl;
-export function engine(near) {
-  if (!ac || ac.state !== 'running') return; const v = on ? near : 0; if (!growl && !v) return;
-  if (!growl) { const g = ac.createGain(), f = ac.createBiquadFilter(); g.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 340; f.connect(g).connect(ac.destination); growl = { g, v: 0, o: [1, 1.51, 2.02].map(k => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 46 * k; o.connect(f); o.start(); return [o, k]; }) }; }
-  if (Math.abs(v - growl.v) < 0.03 && (v > 0 || !growl.v)) return; growl.v = v; growl.g.gain.setTargetAtTime(v ? 0.025 + v * 0.085 : 0, ac.currentTime, 0.12); for (const [o, k] of growl.o) o.frequency.setTargetAtTime((44 + v * 26) * k, ac.currentTime, 0.2);
+const honk = (tuk, vol) => play(tuk, rate => hornWave(rate, HORNS[tuk]), vol * HORNS[tuk].loud);
+// ---- the chasers, by town: what they call out, and what you hear while they are behind you
+const drum = (deep, v, wait) => deep ? (note(150, 0.2, 'sine', 0.24 * v, wait, 66), note(290, 0.07, 'triangle', 0.07 * v, wait, 150)) : (note(560, 0.05, 'triangle', 0.11 * v, wait, 340), note(1900, 0.02, 'square', 0.014 * v, wait));
+const BREAD = [659, 622, 659, 622, 659, 494, 587, 523, 440, 0, 0, 262, 330, 440, 494, 0, 0, 330, 415, 494, 523, 0, 0, 330];   // the start of Für Elise, which bread tuks really play
+const voice = (who, vol) => () => play(who, rate => cry(rate, CRIES[who]), vol);
+const CALLS = {
+  colombo: (loud, passing) => play('bus', rate => hornWave(rate, BUS), 0.2 * loud, passing), ella: (loud, passing) => play('train', rate => hornWave(rate, TRAIN), 0.2 * loud, passing),
+  galle: loud => honk('yellow', 0.15 * loud), kandy: loud => [1, 0, 0, 1, 0, 1, 0, 0, 1].forEach((d, i) => drum(d, loud, i * 0.085)),
+  jaffna: loud => voice('dogs', 0.2 * loud)(), nuwaraeliya: loud => voice('pony', 0.17 * loud)(), sigiriya: loud => voice('elephant', 0.2 * loud)(), trincomalee: loud => voice('deer', 0.19 * loud)(),
+};
+// growl: an engine, at how many beats a second. every: seconds from one step to the next, far away and close by.
+const STEPS = {
+  colombo: { growl: 46 },
+  ella: { growl: 38, every: [0.15, 0.1], step: (n, v, wait) => n % 4 < 2 && note(330, 0.035, 'square', 0.035 * v, wait, 170) },
+  galle: { every: [0.17, 0.17], step: (n, v, wait) => { const f = BREAD[n % BREAD.length]; if (f) { note(f * 2, 0.2, 'square', 0.04 * v, wait); note(f, 0.26, 'triangle', 0.16 * v, wait); } } },
+  kandy: { every: [0.17, 0.115], step: (n, v, wait) => { const x = 'D.ttD.t.D.ttDDt.'[n % 16]; if (x !== '.') drum(x === 'D', v, wait); } },
+  jaffna: { every: [0.085, 0.06], step: (n, v, wait) => { note(260, 0.03, 'triangle', 0.05 * v, wait, 120); if (n % 23 === 17) play('dogs', rate => cry(rate, CRIES.dogs), 0.07 * v); } },
+  nuwaraeliya: { every: [0.13, 0.095], step: (n, v, wait) => { if (n % 4 < 3) { note(760, 0.045, 'triangle', 0.13 * v, wait, 340); note(1700, 0.014, 'square', 0.018 * v, wait); } } },
+  sigiriya: { every: [0.44, 0.29], step: (n, v, wait) => { note(76, 0.26, 'sine', 0.3 * v, wait, 36); note(190, 0.1, 'triangle', 0.12 * v, wait, 84); } },
+  trincomalee: { every: [0.1, 0.075], step: (n, v, wait) => n % 6 < 4 && (note(470, 0.05, 'triangle', 0.17 * v, wait, 210), note(1500, 0.014, 'square', 0.016 * v, wait)) },
+};
+let growl, beat = null;
+// Called on every frame. `near`: 0 far away, 1 on your heels, null for silence.
+export function follow(who, near) {
+  if (!ac || ac.state !== 'running') return; const play = on && near != null ? STEPS[who] : null, v = play?.growl ? near : 0;
+  if (!growl && v) { const g = ac.createGain(), f = ac.createBiquadFilter(); g.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 340; f.connect(g).connect(ac.destination); growl = { g, v: 0, o: [1, 1.51, 2.02].map(k => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 46 * k; o.connect(f); o.start(); return [o, k]; }) }; }
+  if (growl && (Math.abs(v - growl.v) >= 0.03 || !v && growl.v)) { growl.v = v; growl.g.gain.setTargetAtTime(v ? 0.025 + v * 0.085 : 0, ac.currentTime, 0.12); if (v) for (const [o, k] of growl.o) o.frequency.setTargetAtTime((play.growl + v * 26) * k, ac.currentTime, 0.2); }
+  if (!play?.step) { beat = null; return; }
+  if (beat?.who !== who || beat.at < ac.currentTime - 0.3) beat = { who, n: 0, at: ac.currentTime + 0.05 };
+  while (beat.at < ac.currentTime + 0.12) { play.step(beat.n++, 0.35 + 0.65 * near, Math.max(0, beat.at - ac.currentTime)); beat.at += play.every[0] + (play.every[1] - play.every[0]) * near; }
 }
 const TUNE = [262, 294, 330, 392, 440, 523, 587, 659, 784, 880];
 // what plays when a present is opened: [seconds a beat, [pitch, beats]...]. For Christmas an old song, the others small tunes made for this.
@@ -74,8 +100,8 @@ export const sounds = {
   count: () => note(392, 0.14, 'square', 0.05),
   go: () => note(784, 0.34, 'square', 0.06),
   horn: (tuk, loud = 1) => honk(HORNS[tuk] ? tuk : 'red', 0.2 * loud),
-  bus: (loud = 1, passing = false) => honk('bus', 0.17 * loud, passing),
-  gear: () => { note(92, 0.22, 'sawtooth', 0.07, 0, 58); note(62, 0.42, 'sawtooth', 0.09, 0.2, 128); },   // the bus shifts up
+  call: (who, loud = 1, passing = false) => CALLS[who]?.(loud, passing),
+  gear: () => { note(92, 0.22, 'sawtooth', 0.07, 0, 58); note(62, 0.42, 'sawtooth', 0.09, 0.2, 128); },   // the chaser speeds up
   boost: () => { note(330, 0.3, 'triangle', 0.1, 0, 1320); note(1320, 0.16, 'square', 0.025, 0.2, 1760); },
   pop: (k = 1) => note(420 + 90 * k, 0.12, 'sine', 0.11, 0, 900 + 90 * k),
   join: () => [440, 659].forEach((f, i) => note(f, 0.13, 'triangle', 0.1, i * 0.09)),

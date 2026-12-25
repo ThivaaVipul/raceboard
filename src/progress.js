@@ -1,5 +1,7 @@
 // The page about you: your speed over time, a keyboard that shows which letters slip, and your best races.
 import { far } from './chase.js';
+import { CHASERS } from './chasers.js';
+import { ALL, PLACES } from './places.js';
 import { PACKS } from './texts.js';
 import { BOOK } from './trip.js';
 import { fingerprint } from './model.js';
@@ -24,11 +26,17 @@ export function createProgress(game) {
   function draw(fresh) {
     runs = runsOn(saved, game.touch); line = usualLine(runs);
     const n = runs.length, up = trend(runs), hard = hardLetters(saved.letters), rates = slipRates(saved.letters);
-    $('p-usual').textContent = n ? Math.round(line.at(-1)) : '–'; $('p-best').textContent = saved.best ? Math.round(Math.max(saved.best, ...runs.map(r => r.w))) : '–'; $('p-races').textContent = saved.races; $('p-chase-box').hidden = !saved.chase.best; $('p-chase').textContent = far(saved.chase.best);
+    $('p-usual').textContent = n ? Math.round(line.at(-1)) : '–'; $('p-best').textContent = saved.best ? Math.round(Math.max(saved.best, ...runs.map(r => r.w))) : '–'; $('p-races').textContent = saved.races;
     $('progress-say').textContent = !n ? 'Finish a race and your progress starts here.' : up == null ? n < 2 ? 'One more race and your line starts.' : 'Race a little more to see how much faster you get.'
       : up > 0 ? `You are ${up} words a minute faster than in your first races.` : up < 0 ? `Your last races were ${-up} words a minute slower than your first ones. It happens.` : 'You are as fast as in your first races.';
     $('speed-box').hidden = n < 2; $('letters-box').hidden = !Object.keys(saved.letters).length; $('best-box').hidden = !bestRuns(runs).length;
     if (n > 1) chart(fresh);
+    // ---- best chases, and the towns that the road trip still has to open
+    $('chase-box').hidden = !Object.keys(saved.chase.best).length;
+    $('chases').replaceChildren(...ALL.map(p => {
+      const open = game.reached().includes(p), best = saved.chase.best[p], b = el('button', { type: 'button', className: open ? '' : 'shut' }, el('i', { textContent: CHASERS[p].icon, ariaHidden: 'true' }), el('span', {}, PLACES[p].name, el('small', { textContent: best ? far(best) : open ? 'Not yet' : 'Road trip' })));
+      b.onclick = () => open ? game.chase(p) : game.trip(); return el('li', {}, b);
+    }));
     // ---- the keyboard
     $('heat').replaceChildren(...['qwertyuiop', 'asdfghjkl', 'zxcvbnm', ' '].map(row => el('div', {}, ...[...row].map(c => {
       const r = rates[c], k = el('button', { type: 'button', textContent: c === ' ' ? 'space' : c, className: r == null ? 'none' : r === 0 ? '' : Math.round(r) < 3 ? 'h1' : Math.round(r) < 7 ? 'h2' : 'h3' });

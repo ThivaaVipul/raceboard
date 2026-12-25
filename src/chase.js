@@ -41,14 +41,18 @@ export function* endless(texts, seen, random = Math.random) {
 // What the strip at the top leads to: your best, a friend's mark, or else the next 500 metres.
 export const nextGoal = (i, marks) => Math.min(...[...marks.filter(m => m > i), (Math.floor(i / 100) + 1) * 100]);
 
-export function firstChase(saved) { const c = saved.chase; saved.chase = { best: Number.isFinite(c?.best) && c.best > 0 ? c.best : 0, runs: Number.isFinite(c?.runs) ? c.runs : 0 }; }
-export function keepChase(saved, letters) { const before = saved.chase.best, best = letters > before; saved.chase.runs++; if (best) saved.chase.best = letters; return { before, best }; }
+// Every town keeps its own best. Before there was more than the bus, one number was kept: that one belongs to Colombo.
+export function firstChase(saved) {
+  const c = saved.chase, ok = n => Number.isFinite(n) && n > 0, had = typeof c?.best === 'number' ? { colombo: c.best } : c?.best && typeof c.best === 'object' ? c.best : {};
+  saved.chase = { best: Object.fromEntries(Object.entries(had).filter(([, n]) => ok(n))), runs: Number.isFinite(c?.runs) ? c.runs : 0 };
+}
+export function keepChase(saved, place, letters) { const before = saved.chase.best[place] || 0, best = letters > before; saved.chase.runs++; if (best) saved.chase.best[place] = letters; return { before, best }; }
 
-// "Get further than me": a link with who drove and how far. Their friend meets a bus of their own.
-export const makeChase = ({ name, color, look, letters }) => `#chase-${encodeURIComponent(name).replace(/[!'()*~._-]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase())}.${put(color, 1)}${put(codeOf(look), 2)}${put(letters, 3)}z`;
+// "Get further than me": a link with who drove, where (a number below 8, as `color` is) and how far.
+export const makeChase = ({ name, color, look, letters, place = 0 }) => `#chase-${encodeURIComponent(name).replace(/[!'()*~._-]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase())}.${put(color + place * 8, 1)}${put(codeOf(look), 2)}${put(letters, 3)}z`;
 export const isChase = hash => hash.startsWith('#chase-');
 export function readChase(hash) { // or null when it is cut short or made up
   const m = hash.match(/^#chase-([^.]+)\.([\w-])([\w-]{2})([\w-]{3})z$/); if (!m) return null;
   let name; try { name = cleanName(decodeURIComponent(m[1])); } catch { return null; }
-  const letters = get(m[4]); return name && letters > 0 ? { name, color: get(m[2]), look: lookOf(get(m[3])), letters } : null;
+  const letters = get(m[4]); return name && letters > 0 ? { name, color: get(m[2]) % 8, place: get(m[2]) >> 3, look: lookOf(get(m[3])), letters } : null;
 }
