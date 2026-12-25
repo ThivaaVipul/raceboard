@@ -19,7 +19,7 @@ export const PLAIN = [0, 0, 0, 0];
 
 const ASK = {
   races: n => `finish ${n} races`, wins: n => n === 1 ? 'win a race' : `win ${n} races`, clean: n => n === 1 ? 'finish a race without a slip' : `finish ${n} races without a slip`,
-  bests: n => `beat your own best speed ${n} times`, packs: () => 'win in English, in Tanglish and in Singlish', places: () => 'race in all four places',
+  bests: n => `beat your own best speed ${n} times`, packs: () => 'win in English, in Tanglish and in Singlish', places: () => 'race in four different places',
   streak: n => `do the daily race ${n} days in a row`, dailies: n => `do ${n} daily races`, friends: n => `race your friends ${n} times`,
   cups: () => 'win a tournament with friends', sent: () => 'send a friend a challenge', beaten: () => "beat a friend's challenge",
 };

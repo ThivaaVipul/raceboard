@@ -1,6 +1,7 @@
 // The places you can race through: their colours, buildings, trees and landmarks. Everything is drawn in "tuk units", with
 // its feet on the bottom edge. src/scene.js puts it on the road.
 import { fingerprint } from './model.js';
+import { STOPS } from './stops.js';
 
 export function dot(c, x, y, r) { c.beginPath(); c.arc(x, y, Math.max(0, r), 0, 7); c.fill(); }
 export function box(c, x, y, w, h, r, f) { c.fillStyle = f; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
@@ -56,7 +57,8 @@ export const PLACES = {
     day: { sky: ['#6c8fa8', '#d8e3dc'], sun: '#eef0e2', cloud: '#91a5b3', far: '#94b0a4', far2: '#789a8b', sea: ['#86bb62', '#5c984c'], glint: '#c1e09a', path: '#d9a878', road: '#34324a', leaf: ['#3f9258', '#2c7447'], trunk: '#54443f' },
     night: { sky: ['#14172f', '#5d5a80'], sun: '#8e8aa8', cloud: '#3b3c5a', far: '#3b3c5e', far2: '#2e3050', sea: ['#2f4a4a', '#22383c'], glint: '#557a68', path: '#5d4650', road: '#1a1826', leaf: ['#1f5248', '#153e3c'], trunk: '#2e2733' } },
 };
-export const LIST = Object.keys(PLACES);
+export const LIST = Object.keys(PLACES);          // open to everybody, and the ones a room and the daily race go to
+Object.assign(PLACES, STOPS); export const ALL = Object.keys(PLACES);   // the rest open up on the road trip
 export const colorsOf = (place, night) => ({ ...(night ? NIGHT : DAY), ...PLACES[place][night ? 'night' : 'day'] });
 // A tour: the next number is the next place, and the same words and number give everybody the same one.
 export const placeOf = (words, n) => LIST[(fingerprint(words) % 97 + n) % LIST.length];
@@ -116,7 +118,7 @@ function skyline(c, P, night) {
   c.fillStyle = P.far2; c.fillRect(207, y - 168, 2.4, 26);
   if (night) { c.fillStyle = '#ffd98a'; for (let i = 0; i < 60; i++) { const [x, w, h] = [[60, 30, 62], [310, 24, 96], [340, 24, 96], [470, 34, 70], [600, 30, 54], [262, 40, 48]][i % 6]; c.globalAlpha = 0.7; c.fillRect(x + 3 + (i * 7) % (w - 6), y - h + 5 + (i * 11) % (h - 12), 2.2, 3); } c.globalAlpha = 1; }
 }
-function palm(c, P) {
+export function palm(c, P) {
   const y = 135; c.strokeStyle = P.trunk; c.lineCap = 'round'; c.lineWidth = 7; c.beginPath(); c.moveTo(44, y); c.quadraticCurveTo(40, y - 50, 54, 40); c.stroke();
   for (const [i, [dx, dy, e]] of [[-46, 6, 1], [-34, -20, 1], [-26, 34, 1], [44, 4, 0], [30, -22, 0], [28, 34, 0], [2, -32, 0]].entries()) {
     c.fillStyle = P.leaf[i % 2]; c.beginPath(); c.moveTo(54, 40); c.quadraticCurveTo(54 + dx * 0.5, 40 + dy - 20, 54 + dx, 40 + dy); c.quadraticCurveTo(54 + dx * 0.55, 40 + dy - 2, 54, 40); c.fill();
@@ -125,12 +127,12 @@ function palm(c, P) {
 }
 
 // ---- Kandy: hills in the mist, tea, and the blue train
-function ridge(c, base, waves, color) { // a line of hills that joins up with itself
+export function ridge(c, base, waves, color) { // a line of hills that joins up with itself
   c.fillStyle = color; c.beginPath(); c.moveTo(0, 170);
   for (let x = 0; x <= 760; x += 8) c.lineTo(x, 170 - base - waves.reduce((t, [n, high, from]) => t + high * Math.sin(2 * Math.PI * n * x / 760 + from), 0));
   c.lineTo(760, 170); c.fill();
 }
-function mist(c, y, h, night) {
+export function mist(c, y, h, night) {
   const g = c.createLinearGradient(0, y, 0, y + h), k = night ? '190,160,215' : '255,255,250'; g.addColorStop(0, `rgba(${k},0)`); g.addColorStop(0.6, `rgba(${k},${night ? 0.16 : 0.5})`); g.addColorStop(1, `rgba(${k},0)`);
   c.fillStyle = g; c.fillRect(0, y, 760, h);
 }
@@ -142,7 +144,7 @@ function hills(c, P, night) {
     c.fillStyle = night ? '#ffd98a' : '#fff7e6'; c.fillRect(x, y, 13, 8); c.fillStyle = night ? '#6b3350' : '#c4604a'; c.beginPath(); c.moveTo(x - 3, y); c.lineTo(x + 6.5, y - 7); c.lineTo(x + 16, y); c.fill();
   }
 }
-function tea(c, P) { // rows of clipped bushes following the slope
+export function tea(c, P) { // rows of clipped bushes following the slope
   for (let r = 0; r < 5; r++) {
     const y = r => 15 + r * 8;
     for (let x = 0; x < 760; x += 10) {
@@ -163,7 +165,7 @@ function train(o, P, horizon, night) {
     }
   }), x, y + 1 * s);
 }
-function pine(c, P) {
+export function pine(c, P) {
   c.fillStyle = P.trunk; c.fillRect(30, 100, 6, 28);
   for (const [y, w, h, i] of [[106, 30, 38, 1], [82, 25, 36, 0], [58, 19, 32, 1], [36, 13, 28, 0]]) { c.fillStyle = P.leaf[i]; c.beginPath(); c.moveTo(33 - w, y); c.quadraticCurveTo(33, y + 7, 33 + w, y); c.lineTo(33, y - h); c.fill(); }
 }
@@ -188,7 +190,7 @@ function temple(c, P, night) { // white walls, a double roof with a gold tip, an
 }
 
 // ---- Galle: the fort, the lighthouse and the fishermen on their poles
-function stones(c, x, y, w, h, base, line) {
+export function stones(c, x, y, w, h, base, line) {
   c.fillStyle = base; c.fillRect(x, y, w, h); c.strokeStyle = line; c.lineWidth = 1.2; c.beginPath();
   for (let r = 0; r * 9 < h; r++) { c.moveTo(x, y + r * 9); c.lineTo(x + w, y + r * 9); for (let i = r % 2 ? 9 : 0; i < w; i += 18) { c.moveTo(x + i, y + r * 9); c.lineTo(x + i, Math.min(y + h, y + r * 9 + 9)); } } c.stroke();
 }

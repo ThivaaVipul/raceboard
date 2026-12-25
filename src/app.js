@@ -1,7 +1,7 @@
 import { PACKS } from './texts.js';
 import * as M from './model.js';
 import { Scene, COLORS } from './scene.js';
-import { LIST, PLACES, placeOf } from './places.js';
+import { ALL, LIST, PLACES, placeOf } from './places.js';
 import { sounds, setSound, wake } from './sound.js';
 import { createFriends, possible } from './friends.js';
 import * as D from './daily.js';
@@ -11,6 +11,8 @@ import { createProgress } from './progress.js';
 import { addRun, firstRuns } from './stats.js';
 import { createGarage } from './garage.js';
 import { codeOf, countRace, firstLook } from './look.js';
+import { createJourney } from './journey.js';
+import { BOOK, ROUTE, baseOf, finishLeg, firstTrip, textFor, tripRivals } from './trip.js';
 import { codeFrom, cleanName, along, say, isAre, packUsual, SAYS } from './rooms.js';
 
 const $ = id => document.getElementById(id);
@@ -25,11 +27,12 @@ const KEY = 'raceboard.v1', saved = { pack: 'english', level: 'even', color: 're
 try { // the second key is from before the game was renamed
   Object.assign(saved, JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('takatuk.v1') || '{}')); } 
 catch { /* private window: play without memory */ }
-firstRuns(saved); firstLook(saved);
+firstRuns(saved); firstLook(saved); firstTrip(saved);
 if (!PACKS[saved.pack]) saved.pack = 'english';
 if (!M.LEVELS[saved.level]) saved.level = 'even';
 if (!COLORS[saved.color]) saved.color = 'red';
-if (!PLACES[saved.place]) saved.place = 'colombo';
+const reached = () => ALL.filter(p => LIST.includes(p) || saved.toured.includes(p));   // the road trip opens the other four
+if (!reached().includes(saved.place)) saved.place = 'colombo';
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* as above */ } };
 const recent = () => touch ? saved.touch : saved.keys;
 
@@ -120,6 +123,12 @@ function begin(text, news) {
     return { name: NAMES[i], color: free[i], wpm, times, time: times.at(-1) };
   }) });
 }
+// ---- the road trip: one town, against rivals that belong to it
+function beginLeg(i) {
+  wake(); const text = textFor(saved.pack, i, saved.seen), base = baseOf(saved.trip, touch, M.usualSpeed(recent(), touch), recent().length), free = others(saved.color), got = saved.trip.got[i]; remember(text); save();
+  launch({ text, color: saved.color, leg: i, place: ROUTE[i].place, news: !saved.races ? '' : got ? `Win to ${got > 1 ? 'keep up with your gold stamp' : 'turn your stamp gold'}.` : `Town ${i + 1} of ${ROUTE.length}. Come 2nd or better for the stamp.`,
+    rivals: tripRivals(saved.trip, i, base, text.length).map((r, k) => ({ name: NAMES[k], color: free[k], ...r })) });
+}
 // ---- the daily race: the first finish counts, and every start before it is a try
 const today = () => D.dayOf(new Date());
 const todays = (pack = saved.pack) => saved.daily[pack]?.n === today() ? saved.daily[pack] : null;
@@ -152,7 +161,7 @@ function showDaily(rec, fresh) {
   const line = () => { $('streak').textContent = `${streak > 1 ? `${streak} days in a row.` : 'Come back tomorrow to start a streak.'} ${rec.n === today() ? `Next text in ${D.untilNext(new Date())}.` : 'A new text is ready.'}`; };
   line(); clearInterval(clockT); clockT = setInterval(line, 20000);
   $('again').textContent = 'Share result'; $('again').disabled = false; $('same').textContent = 'Practise it'; $('change').textContent = 'Back';
-  if (!fresh) { garage.clear(); show('result'); $('headline').focus({ preventScroll: true }); return; }
+  if (!fresh) { garage.clear(); journey.clear(); show('result'); $('headline').focus({ preventScroll: true }); return; }
   if (!quick) { const r = race; [...rec.words].forEach((w, i) => setTimeout(() => { if (race === r && shown === rec) w === '0' ? sounds.key(i) : sounds.pop(-2); }, 500 + i * 70)); }
 }
 async function share(text) {
@@ -166,7 +175,7 @@ const others = c => Object.keys(COLORS).filter(x => x !== c);
 let dared = null;
 function challenged() { // somebody opened such a link
   if (!isDare(location.hash) || friends.inRoom() || view === 'race') return false;
-  const d = readDare(location.hash, PACKS);
+  const d = readDare(location.hash, BOOK);
   if (!d) { history.replaceState(null, '', location.pathname); goHome(); toast('That challenge link is broken. Ask your friend to send it again.', 5000); return true; }
   const theirs = Object.keys(COLORS)[d.color] || 'red'; race = shown = null; clearInterval(clockT); parked.clear();
   dared = { ...d, place: LIST[d.place] || LIST[0], color: theirs === saved.color ? others(saved.color)[0] : theirs };
@@ -185,7 +194,7 @@ $('dare-go').onclick = chase; $('dare-back').onclick = () => goHome();
 function challenge() { // send your own run
   if (!saved.name) { $('who').hidden = false; $('who-name').focus(); $('who').scrollIntoView({ block: 'center' }); return; }
   const r = race, d = r.dare, mine = Math.round(M.speed(r.run.text.length, r.run.time)), gap = d && Math.abs(d.time - r.run.time).toFixed(1);
-  const url = location.origin + location.pathname + makeDare({ name: saved.name, color: Object.keys(COLORS).indexOf(r.color), look: saved.look, place: LIST.indexOf(r.place), touch, text: r.run.text, at: r.run.at });
+  const url = location.origin + location.pathname + makeDare({ name: saved.name, color: Object.keys(COLORS).indexOf(r.color), look: saved.look, place: Math.max(0, LIST.indexOf(r.place)), touch, text: r.run.text, at: r.run.at });
   const text = !d ? `Can you beat my tuk? I did ${mine} words a minute on Raceboard.` : r.run.time < d.time ? `I beat your time by ${gap} seconds, ${d.name}! Your turn.` : `You are still ${gap} seconds ahead, ${d.name}. Here is my run.`;
   share(`${text}\n${url}`); saved.tally.sent++; save(); garage.award();
 }
@@ -198,9 +207,9 @@ const lane = (i, n) => n <= 3 ? 3 - n + i : i * 3 / n;     // you are always in 
 const settle = list => list.map((x, i) => ({ p: 0, goal: 0, from: 0, side: 0, spin: 0, x: parked.get(x.uid)?.x ?? null, time: Infinity, ...x, lane: lane(i, list.length) }));
 // Starts any race. `net` is there for a race with friends: { n, startAt, now }. `from` is how many letters a fair
 // race lets you skip. Your place on the road is always how much of your own text is done, so all start level.
-function launch({ news: first = '', place = saved.place, text, from = 0, color, rivals, net = null, daily = null, dare = null, phase = 'count' }) {
+function launch({ news: first = '', place = saved.place, text, from = 0, color, rivals, net = null, daily = null, dare = null, leg = null, phase = 'count' }) {
   shown = null; race = {
-    daily, dare, place,
+    daily, dare, leg, place,
     run: M.createRun(text.slice(from)), from, len: text.length, net, color, rivals: settle(rivals), clock: -LEAD, stop: false, phase, shown: 9, p: 0, told: -9, typed: 0, v: 0, spin: 0, stall: 0, tilt: 0, hop: 0, hopV: 0, wpm: 0, ended: 0, warned: 0,
   };
   // words stay whole, letters are separate so each can react
@@ -287,7 +296,8 @@ $('keys').onclick = () => { $('type').blur(); resume(); };   // some phones hide
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); friends.away(document.hidden); if (!document.hidden && view === 'home') home(); });
 for (const b of ['quit', 'keys', 'paused', 'wait-go', 'wait-invite']) $(b).addEventListener('pointerdown', e => e.preventDefault());
 const goHome = () => { race = shown = dared = null; if (isDare(location.hash)) history.replaceState(null, '', location.pathname); clearInterval(clockT); parked.clear(); hush(); $('type').blur(); show('home'); home(); install?.settle(); };
-const leave = () => { if (!friends.inRoom()) return goHome(); const quit = race?.phase !== 'end'; race = null; $('type').blur(); friends.back(quit); };
+const toMap = () => { race = shown = null; hush(); $('type').blur(); journey.open(); };
+const leave = () => { if (view === 'race' && race?.leg != null) return toMap(); if (!friends.inRoom()) return goHome(); const quit = race?.phase !== 'end'; race = null; $('type').blur(); friends.back(quit); };
 $('react').addEventListener('pointerdown', e => { e.preventDefault(); wake(); });
 $('quit').onclick = leave;
 addEventListener('keydown', e => {
@@ -298,7 +308,7 @@ addEventListener('keydown', e => {
   } else if (view === 'home') {
     if (/^[a-z]$/i.test(e.key)) { tapCap(e.key.toLowerCase()); sounds.key(e.key.charCodeAt(0) % 9); cruise = Math.min(3, cruise + 0.5); }
     if (e.key === 'Enter' && !e.target.closest('button')) { e.preventDefault(); begin(); }
-  } else if (view === 'progress' || view === 'garage') { if (e.key === 'Escape') goHome(); }
+  } else if (view === 'progress' || view === 'garage' || view === 'trip') { if (e.key === 'Escape') goHome(); else if (view === 'trip' && e.key === 'Enter' && !e.target.closest('button')) { e.preventDefault(); $('trip-go').click(); } }
   else if (view === 'result' && e.key === 'Enter' && !e.target.closest('button,input') && performance.now() - (race?.ended || 0) > 600) { e.preventDefault(); $('again').click(); }
 });
 
@@ -329,7 +339,7 @@ function dareKeys(on, back) { // the third small button: copy the result, or cha
 function results() {
   const r = race, mine = table(true), list = recent(), before = list.length ? M.usualSpeed(list, touch) : 0, best = saved.best;
   list.push(mine); if (list.length > 5) list.shift(); saved.races++; saved.best = Math.max(best, mine); addRun(saved, r.run, { now: Date.now(), touch, place: standing(), of: 1 + r.rivals.filter(b => !b.gone || b.time < Infinity).length });
-  countRace(saved, { won: standing() === 1 && r.rivals.some(b => !b.gone), clean: !r.run.missed.size, best: best && mine > best, friends: r.net && r.rivals.some(b => !b.gone || b.time < Infinity), beaten: r.dare && standing() === 1, pack: Object.keys(PACKS).find(k => PACKS[k].texts.some(t => t.endsWith(r.run.text))), place: r.place }); save(); garage.clear();
+  countRace(saved, { won: standing() === 1 && r.rivals.some(b => !b.gone), clean: !r.run.missed.size, best: best && mine > best, friends: r.net && r.rivals.some(b => !b.gone || b.time < Infinity), beaten: r.dare && standing() === 1, pack: Object.keys(BOOK).find(k => BOOK[k].texts.some(t => t.endsWith(r.run.text))), place: r.place }); const leg = r.leg == null ? null : finishLeg(saved, r.leg, standing()); save(); garage.clear(); journey.clear();
   $('r-acc').textContent = M.accuracy(r.run) + '%'; $('r-time').textContent = r.run.time.toFixed(1);
   const slips = M.missedLetters(r.run), diff = Math.round(mine - before), say = [];
   if (r.daily?.practice) say.push(`Practice: your daily result stays at ${Math.round(saved.daily[r.daily.pack].wpm)}.`);
@@ -342,6 +352,11 @@ function results() {
   race.ended = performance.now(); $('type').blur(); $('again').disabled = false; $('cup').hidden = true; $('result').classList.remove('podium', 'daily'); $('who').hidden = true; dareKeys(!r.net && !r.daily, !!r.dare); r.won = standing() === 1; $('again').textContent = r.net ? 'Ready for the next race' : r.dare ? r.won ? 'Send my time back' : 'Try again' : r.daily ? 'Practise again' : 'Race again'; $('same').textContent = r.dare ? r.won ? 'Try again' : 'Send my time' : r.daily ? 'Daily result' : 'Same text'; $('change').textContent = r.net ? 'Back to the room' : 'Change race'; hush(); show('result'); friends.result(); $('headline').focus({ preventScroll: true });
   $('say').textContent = `${$('headline').textContent}. ${Math.round(mine)} words a minute.`;
   if (r.daily && !r.daily.practice) showDaily(keepDaily(r, mine), true);
+  if (leg) {
+    const next = journey.stamp(r.leg, leg, standing()); r.passed = leg.now > 0; $('again').textContent = !r.passed ? 'Try again' : next === null ? 'See the map' : `Drive on to ${journey.name(next)}`; $('same').textContent = r.passed ? 'Race again' : 'See the map'; $('change').textContent = 'Leave trip';
+    if (leg.there) { const party = () => { if (race === r && view === 'result') scene.confetti(); }; setTimeout(() => { if (race === r) sounds.cup(); party(); }, 1100); if (!scene.calm) setTimeout(party, 2000); }
+    $('say').textContent += ` ${$('stamp-say').textContent}`;
+  }
   if (!garage.award() && garage.almost()) $('advice').textContent += ' ' + garage.almost();
   const t0 = performance.now(), up = () => { const k = scene.calm ? 1 : Math.min(1, (performance.now() - t0) / 700); $('r-speed').textContent = Math.round(mine * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(up); }; up();
 }
@@ -359,8 +374,8 @@ function podium(list, uid, of) {
   const r = race, party = () => { if (race === r && view === 'result') scene.confetti(); };
   if (scene.calm) sounds.cup(); else { setTimeout(() => { if (race === r) sounds.cup(); party(); }, 1000); if (n === 0) { setTimeout(party, 1700); setTimeout(party, 2500); } }
 }
-$('again').onclick = () => shown ? share(dailyShare(shown)) : race?.dare ? race.won ? challenge() : chase() : race?.daily ? beginDaily() : race?.net ? friends.ready() : begin();
-$('same').onclick = () => { if (shown) return beginDaily(); if (race.dare) return race.won ? chase() : challenge(); if (!race.daily) return begin(race.run.text); const had = todays(race.daily.pack); had?.done ? showDaily(had, false) : goHome(); };
+$('again').onclick = () => shown ? share(dailyShare(shown)) : race?.dare ? race.won ? challenge() : chase() : race?.daily ? beginDaily() : race?.net ? friends.ready() : race?.leg != null ? race.passed ? toMap() : beginLeg(race.leg) : begin();
+$('same').onclick = () => { if (shown) return beginDaily(); if (race.dare) return race.won ? chase() : challenge(); if (race.leg != null) return race.passed ? beginLeg(race.leg) : toMap(); if (!race.daily) return begin(race.run.text); const had = todays(race.daily.pack); had?.done ? showDaily(had, false) : goHome(); };
 $('change').onclick = leave;
 async function copy(text) { try { await navigator.clipboard.writeText(text); toast('Copied. Paste it in a chat.'); } catch { toast(text, 7000); } }
 $('copy').onclick = () => shown || race.net || race.daily ? copy(shown ? dailyShare(shown) : race.share) : challenge();
@@ -375,7 +390,7 @@ function hud() {
   [...$('strip').children].forEach((el, i) => { const b = r.rivals[i], p = b ? b.p : Math.min(r.p, len); el.hidden = !!b?.gone; el.style.transform = `translateX(${p / len * w}px)`; });
 }
 // Where you are: your own choice, but one place for all in the daily race, in a challenge and in each race of a room.
-const where = () => view === 'lobby' ? friends.place() : race ? race.place : view === 'dare' ? dared.place : shown ? placeOf('daily', shown.n) : saved.place;
+const where = () => view === 'lobby' ? friends.place() : race ? race.place : view === 'trip' ? journey.place() : view === 'dare' ? dared.place : shown ? placeOf('daily', shown.n) : saved.place;
 let looked;
 function look() {
   const place = where(); if (place === looked) return;
@@ -384,13 +399,13 @@ function look() {
 }
 $('town').onclick = () => { // the next place
   if (view !== 'home') return;
-  saved.place = LIST[(LIST.indexOf(saved.place) + 1) % LIST.length]; save(); wake(); sounds.pass(); hop(8); cruise = Math.max(cruise, 1.6);
+  const open = reached(); saved.place = open[(open.indexOf(saved.place) + 1) % open.length]; save(); wake(); sounds.pass(); hop(8); cruise = Math.max(cruise, 1.6);
   $('town').ariaLabel = `Place: ${PLACES[saved.place].name}. Go to the next one`;
 };
 $('town').ariaLabel = `Place: ${PLACES[saved.place].name}. Go to the next one`;
 function step(dt) {
   const s = scene.s, tuks = []; let move = 0, line = null, gate = null;
-  if (view === 'home' || view === 'join' || view === 'progress' || view === 'garage' || view === 'result' && !race) {
+  if (view === 'home' || view === 'join' || view === 'progress' || view === 'garage' || view === 'trip' || view === 'result' && !race) {
     cruise = Math.max(0, cruise - dt); move = scene.calm ? 0 : (70 + cruise * 90) * s * dt;
     homeV -= 900 * dt; homeHop = Math.max(0, homeHop + homeV * dt); if (!homeHop) homeV = 0;
     race0.spin += move / s / 12; tuks.push({ lane: 2, x: scene.W / 2 - 26 * s, color: saved.color, look: garage.look(), spin: race0.spin, hop: homeHop, tilt: -cruise * 0.02, rush: cruise > 1, me: false });
@@ -513,6 +528,7 @@ friends = createFriends({
   },
 });
 createProgress({ saved, touch, show, wake, begin, home: goHome, view: () => view });
+const journey = createJourney({ saved, save, wake, sounds, show, share, race: beginLeg, home: () => goHome(), view: () => view, calm: () => scene.calm });
 $('friends').hidden = !possible;
 $('friends').onclick = () => { wake(); friends.ask(null); };
 function invited() { // a link in somebody's shared daily result, in the language they raced
@@ -520,7 +536,7 @@ function invited() { // a link in somebody's shared daily result, in the languag
   history.replaceState(null, '', location.pathname); if (PACKS[pack]) { saved.pack = pack; $(`pack-${pack}`).checked = true; save(); }
   const done = todays()?.done; home(done ? 'You have done this one. Tap Daily race to see your result.' : 'Today everyone gets the same text. Tap Daily race to take your turn.'); $('daily').classList.toggle('call', !done);
 }
-const arrive = () => { if (challenged()) return null; invited(); if (possible && location.hash === '#friends' && view === 'home') { history.replaceState(null, '', location.pathname); friends.ask(null); } const code = possible && codeFrom(location.hash); if (code && !friends.inRoom()) friends.ask(code); return code; };
+const arrive = () => { if (challenged()) return null; invited(); if (location.hash === '#trip' && view === 'home') { history.replaceState(null, '', location.pathname); journey.open(); } if (possible && location.hash === '#friends' && view === 'home') { history.replaceState(null, '', location.pathname); friends.ask(null); } const code = possible && codeFrom(location.hash); if (code && !friends.inRoom()) friends.ask(code); return code; };
 addEventListener('hashchange', arrive);
 let last = performance.now();
 function loop(now) { const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now; step(dt); requestAnimationFrame(loop); }

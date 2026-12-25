@@ -47,7 +47,7 @@
       <fieldset><legend>Rivals</legend><div class="seg" id="levels"></div></fieldset>
       <fieldset><legend>Your tuk</legend><div id="colors"></div></fieldset>
       <button class="key big" id="start">Start race</button>
-      <div id="more"><button class="key" id="daily" type="button">Daily race</button><button class="key" id="friends" type="button" hidden>Race friends</button></div>
+      <div id="more"><button class="key" id="daily" type="button">Daily race</button><button class="key" id="road-trip" type="button">Road trip</button><button class="key" id="friends" type="button" hidden>Race friends</button></div>
       <div id="extra"><button class="soft" id="progress" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3.5L20 6M15 6h5v5"/></svg><span>My progress</span></button><button class="soft" id="install" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4.5-4.5L12 14l4.5-4.5M5 15v4.5h14V15"/></svg><span></span></button></div>
       <p id="note"></p>
     </form>
@@ -73,6 +73,14 @@
       <div id="trims"></div>
       <p id="trim-say" role="status"></p>
       <button class="key big" id="garage-done" type="button">Done</button>
+    </div>
+
+    <div id="trip">
+      <h2 id="trip-title" tabindex="-1">Road trip <small id="trip-count"></small></h2>
+      <div id="map"></div>
+      <div id="trip-side"><p id="trip-say" role="status"></p>
+      <button class="key big" id="trip-go" type="button"></button>
+      <div id="trip-more"><button class="key" id="trip-share" type="button" hidden>Share</button><button class="key" id="trip-new" type="button" hidden>New trip</button><button class="key" id="trip-back" type="button">Back</button></div></div>
     </div>
 
     <div id="stats">
@@ -111,6 +119,7 @@
       <ul id="podium"></ul>
       <p id="rest" hidden></p>
       <dl><div><dt>words a minute</dt><dd id="r-speed"></dd></div><div><dt>right first time</dt><dd id="r-acc"></dd></div><div><dt>seconds</dt><dd id="r-time"></dd></div></dl>
+      <div id="stamp" hidden><div id="stamp-art" aria-hidden="true"></div><p><b id="stamp-say"></b><small id="stamp-more"></small></p></div>
       <ul id="won" hidden></ul>
       <div id="day"><div id="words" role="img"></div><ul id="week" aria-hidden="true"></ul><p id="streak"></p></div>
       <ol id="order"></ol>

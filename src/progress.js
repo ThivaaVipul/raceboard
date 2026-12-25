@@ -1,12 +1,13 @@
 // The page about you: your speed over time, a keyboard that shows which letters slip, and your best races.
 import { PACKS } from './texts.js';
+import { BOOK } from './trip.js';
 import { fingerprint } from './model.js';
 import { bestRuns, hardLetters, practiceText, runsOn, scaleFor, slipRates, trend, usualLine } from './stats.js';
 
 const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
 const el = (tag, set = {}, ...kids) => { const e = document.createElement(tag); Object.assign(e, set); e.append(...kids); return e; };
 const svg = (tag, set) => { const e = document.createElementNS(NS, tag); for (const k in set) e.setAttribute(k, set[k]); return e; };
-const texts = new Map(Object.entries(PACKS).flatMap(([pack, p]) => p.texts.map(text => [fingerprint(text), { pack, text }])));
+const texts = new Map(Object.entries(BOOK).flatMap(([pack, p]) => p.texts.map(text => [fingerprint(text), { pack, text }])));
 const say = c => c === ' ' ? 'space' : c, and = list => list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0];
 function day(t) {
   if (!t) return 'Earlier'; const d = new Date(t * 1000), at = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()), ago = Math.round((at(new Date()) - at(d)) / 864e5);
