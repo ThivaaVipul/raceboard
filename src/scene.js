@@ -116,7 +116,7 @@ export class Scene {
         else if (t.rev && Math.random() < dt * 12) this.puff(x - 54 * s, y - 10 * s, this.night ? '#8d7fa3' : '#d9d2e3', 0.7);
         else if (t.rush && Math.random() < dt * 26) this.puff(x - 54 * s, y - 10 * s, this.night ? '#ffb45c' : '#fff7e6', 0.8);
       }
-      c.save(); c.translate(x, y); c.scale(s, s);
+      c.save(); c.translate(x, y); c.scale(s, s); if (t.ghost) c.globalAlpha = 0.78;
       tuk(c, t, P, this.night, this.time);
       c.restore();
     }

@@ -23,7 +23,7 @@ export function readInput(prev, next) {
   return { chars: '', filled: true };
 }
 
-export const createRun = text => ({ text, i: 0, missed: new Map(), streak: 0, bestStreak: 0, time: 0 });
+export const createRun = text => ({ text, i: 0, missed: new Map(), streak: 0, bestStreak: 0, time: 0, at: [] });   // at: when each letter was typed
 
 // One tapped letter. A wrong one never moves you and never needs deleting: type the right one and go on.
 export function press(run, ch, now) {
@@ -37,7 +37,7 @@ export function press(run, ch, now) {
   }
   if (!run.missed.has(run.i)) run.bestStreak = Math.max(run.bestStreak, ++run.streak);
   run.i++;
-  run.time = now;
+  run.time = now; run.at.push(now);
   if (run.i === run.text.length) return 'done';
   return ch === ' ' ? 'word' : 'hit';
 }
@@ -80,6 +80,9 @@ export const usualSpeed = (recent, touch) =>
   recent.length ? recent.reduce((x, y) => x + y, 0) / recent.length : touch ? 26 : 36;
 
 export const ordinal = n => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
+
+// The same words always give the same number.
+export function fingerprint(words) { let a = 2166136261; for (const c of words) a = Math.imul(a ^ c.charCodeAt(0), 16777619); return a >>> 0; }
 
 export function pickText(texts, seen, random = Math.random) {
   const fresh = texts.filter(t => !seen.includes(t));

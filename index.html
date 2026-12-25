@@ -52,6 +52,13 @@
       <button class="key" id="join-back" type="button">Race alone</button>
     </form>
 
+    <div id="dare">
+      <h2 id="dare-title"></h2>
+      <p id="dare-text"></p>
+      <button class="key big" id="dare-go" type="button"></button>
+      <button class="key" id="dare-back" type="button">Not now</button>
+    </div>
+
     <div id="lobby">
       <ul id="people"></ul>
       <p id="room-note" role="status"></p>
@@ -79,6 +86,7 @@
       <p id="advice"></p>
       <div id="cup" hidden><h3 id="cup-title" role="status"></h3><ul id="cup-list"></ul></div>
       <p id="waiting" role="status" hidden></p>
+      <form id="who" hidden><label for="who-name">Your name, so your friend knows who to beat</label><input id="who-name" type="text" maxlength="14" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="send"><button class="key">Send</button></form>
       <div id="next"><button class="key big" id="again" type="button">Race again</button><button class="key" id="same" type="button">Same text</button><button class="key" id="change" type="button">Change race</button><button class="key" id="copy" type="button">Copy result</button></div>
     </div>
   </section>

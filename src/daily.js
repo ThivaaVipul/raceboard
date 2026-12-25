@@ -1,13 +1,13 @@
 // The daily race: one text and three rivals a day, the same for everyone, worked out from the date alone, so it needs
 // no server. No page code in here, so all of it can be tested in Node.
-import { driverTimes, ordinal } from './model.js';
+import { driverTimes, fingerprint, ordinal } from './model.js';
 
 // Day 1 is 25 December 2026, by the player's own calendar.
 export const dayOf = d => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 11, 25)) / 864e5) + 1;
 
 // The same words always give the same row of numbers.
 export function seeded(words) {
-  let a = 2166136261; for (const c of words) a = Math.imul(a ^ c.charCodeAt(0), 16777619);
+  let a = fingerprint(words);
   return () => { a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
 function shuffle(list, random) {

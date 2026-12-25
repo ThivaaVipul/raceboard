@@ -4,7 +4,8 @@ import { Scene, COLORS } from './scene.js';
 import { sounds, setSound, wake } from './sound.js';
 import { createFriends, possible } from './friends.js';
 import * as D from './daily.js';
-import { codeFrom, along, say, isAre, SAYS } from './rooms.js';
+import { isDare, makeDare, readDare } from './dare.js';
+import { codeFrom, cleanName, along, say, isAre, SAYS } from './rooms.js';
 
 const $ = id => document.getElementById(id);
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -100,13 +101,13 @@ if (!scene.calm) caps.forEach((c, i) => setTimeout(() => { c.classList.add('down
 const remember = text => { saved.seen = [...saved.seen.filter(t => t !== text), text].slice(-30); };   // so texts do not come back soon
 function begin(text) {
   wake();
-  const others = Object.keys(COLORS).filter(c => c !== saved.color);
+  const free = others(saved.color);
   text ||= M.pickText(PACKS[saved.pack].texts.filter(t => t !== D.dailyText(saved.pack, PACKS[saved.pack].texts, today())), saved.seen);   // the daily stays a surprise
   remember(text);
   const pace = M.rivalSpeeds(saved.level, M.usualSpeed(recent(), touch)), first = Math.floor(Math.random() * 3);
   launch({ text, color: saved.color, rivals: [0, 1, 2].map(i => {
     const wpm = pace[(i + first) % 3], times = M.driverTimes(text.length, wpm);
-    return { name: NAMES[i], color: others[i], wpm, times, time: times.at(-1) };
+    return { name: NAMES[i], color: free[i], wpm, times, time: times.at(-1) };
   }) });
 }
 // ---- the daily race: the first finish counts, and every start before it is a try
@@ -115,9 +116,9 @@ const todays = (pack = saved.pack) => saved.daily[pack]?.n === today() ? saved.d
 let shown = null, clockT;   // the daily result on the screen
 function beginDaily() {
   wake();
-  const pack = saved.pack, n = today(), had = todays(), practice = !!had?.done, text = D.dailyText(pack, PACKS[pack].texts, n), others = Object.keys(COLORS).filter(c => c !== saved.color);
+  const pack = saved.pack, n = today(), had = todays(), practice = !!had?.done, text = D.dailyText(pack, PACKS[pack].texts, n), free = others(saved.color);
   launch({ text, color: saved.color, daily: { n, pack, practice }, news: practice ? 'Practice. Your daily result is safe.' : had?.tries ? `Daily race ${n}, try ${had.tries + 1}.` : `Daily race ${n}. Your first finish counts.`,
-    rivals: D.dailyRivals(pack, n, text.length).map((r, i) => ({ name: NAMES[i], color: others[i], ...r, time: r.times.at(-1) })) });
+    rivals: D.dailyRivals(pack, n, text.length).map((r, i) => ({ name: NAMES[i], color: free[i], ...r, time: r.times.at(-1) })) });
 }
 function countTry({ n, pack, practice }) {
   if (practice) return; const had = saved.daily[pack]?.n === n ? saved.daily[pack] : { n, tries: 0 };
@@ -131,7 +132,7 @@ function keepDaily(r, wpm) {
 const dailyShare = r => D.shareText(r, PACKS[r.pack].name, D.streakOf(saved.days, r.n), `${location.origin}${location.pathname}#daily-${r.pack}`);
 function showDaily(rec, fresh) {
   shown = rec; const quick = !fresh || scene.calm, streak = D.streakOf(saved.days, rec.n);
-  $('result').classList.remove('podium'); $('result').classList.add('daily'); $('cup').hidden = $('waiting').hidden = true;
+  $('result').classList.remove('podium'); $('result').classList.add('daily'); dareKeys(false, false); $('who').hidden = true; $('cup').hidden = $('waiting').hidden = true;
   $('headline').textContent = rec.place === 1 ? 'You won today!' : `You came ${M.ordinal(rec.place)} today`;
   $('gap').textContent = `Daily race ${rec.n} in ${PACKS[rec.pack].name}${rec.tries > 1 ? `, on try ${rec.tries}` : ''}.`;
   $('r-acc').textContent = rec.acc + '%'; $('r-time').textContent = rec.time.toFixed(1); if (!fresh) $('r-speed').textContent = Math.round(rec.wpm);
@@ -144,20 +145,52 @@ function showDaily(rec, fresh) {
   if (!fresh) { show('result'); $('headline').focus({ preventScroll: true }); return; }
   if (!quick) { const r = race; [...rec.words].forEach((w, i) => setTimeout(() => { if (race === r && shown === rec) w === '0' ? sounds.key(i) : sounds.pop(-2); }, 500 + i * 70)); }
 }
-async function shareDaily() {
-  const text = dailyShare(shown);
+async function share(text) {
   if (touch && navigator.share) { try { await navigator.share({ text }); } catch { /* closed the share sheet */ } return; }
   copy(text);
 }
 $('daily').onclick = () => { const had = todays(); wake(); had?.done ? showDaily(had, false) : beginDaily(); };
 
+// ---- beat my time: a link that carries a whole race, to chase whenever you like
+const others = c => Object.keys(COLORS).filter(x => x !== c);
+let dared = null;
+function challenged() { // somebody opened such a link
+  if (!isDare(location.hash) || friends.inRoom() || view === 'race') return false;
+  const d = readDare(location.hash, PACKS);
+  if (!d) { history.replaceState(null, '', location.pathname); goHome(); toast('That challenge link is broken. Ask your friend to send it again.', 5000); return true; }
+  const theirs = Object.keys(COLORS)[d.color] || 'red'; race = shown = null; clearInterval(clockT); parked.clear();
+  dared = { ...d, color: theirs === saved.color ? others(saved.color)[0] : theirs };
+  lined = { me: saved.color, others: [{ uid: 'ghost', name: d.name, color: dared.color, ready: true, ghost: true }] };
+  $('dare-title').textContent = `${d.name} challenges you!`;
+  $('dare-text').textContent = `Beat ${d.time.toFixed(1)} seconds, ${Math.round(d.wpm)} words a minute, in ${PACKS[d.pack].name}. Typed on a ${d.touch ? 'phone' : 'laptop'}.${saved.races ? '' : ' Type the words to drive your tuk.'}`;
+  $('dare-go').textContent = `Race ${d.name}`; show('dare'); $('dare-go').focus({ preventScroll: true });
+  const at = dared; setTimeout(() => { if (dared === at && view === 'dare') { bubbles.set('ghost', { what: 'horn', at: performance.now() }); sounds.horn(); } }, scene.calm ? 0 : 1100);
+  return true;
+}
+function chase() {
+  wake(); const d = dared; remember(d.text);
+  launch({ text: d.text, color: saved.color, dare: d, news: `${d.name} did this in ${d.time.toFixed(1)} seconds.`, rivals: [{ uid: 'ghost', ghost: true, name: d.name, color: d.color, wpm: d.wpm, times: d.times, time: d.times.at(-1) }] });
+}
+$('dare-go').onclick = chase; $('dare-back').onclick = () => goHome();
+function challenge() { // send your own run
+  if (!saved.name) { $('who').hidden = false; $('who-name').focus(); $('who').scrollIntoView({ block: 'center' }); return; }
+  const r = race, d = r.dare, mine = Math.round(M.speed(r.run.text.length, r.run.time)), gap = d && Math.abs(d.time - r.run.time).toFixed(1);
+  const url = location.origin + location.pathname + makeDare({ name: saved.name, color: Object.keys(COLORS).indexOf(r.color), touch, text: r.run.text, at: r.run.at });
+  const text = !d ? `Can you beat my tuk? I did ${mine} words a minute on Raceboard.` : r.run.time < d.time ? `I beat your time by ${gap} seconds, ${d.name}! Your turn.` : `You are still ${gap} seconds ahead, ${d.name}. Here is my run.`;
+  share(`${text}\n${url}`);
+}
+$('who').addEventListener('submit', e => {
+  e.preventDefault(); const name = cleanName($('who-name').value); if (!name) return $('who-name').focus();
+  saved.name = name; save(); $('who').hidden = true; challenge();
+});
+
 const lane = (i, n) => n <= 3 ? 3 - n + i : i * 3 / n;     // you are always in the lane nearest to the eye
 const settle = list => list.map((x, i) => ({ p: 0, goal: 0, from: 0, side: 0, spin: 0, x: parked.get(x.uid)?.x ?? null, time: Infinity, ...x, lane: lane(i, list.length) }));
 // Starts any race. `net` is there for a race with friends: { n, startAt, now }. `from` is how many letters a fair
 // race lets you skip. Your place on the road is always how much of your own text is done, so all start level.
-function launch({ news: first = '', text, from = 0, color, rivals, net = null, daily = null, phase = 'count' }) {
+function launch({ news: first = '', text, from = 0, color, rivals, net = null, daily = null, dare = null, phase = 'count' }) {
   shown = null; race = {
-    daily,
+    daily, dare,
     run: M.createRun(text.slice(from)), from, len: text.length, net, color, rivals: settle(rivals), clock: -LEAD, stop: false, phase, shown: 9, p: 0, told: -9, typed: 0, v: 0, spin: 0, stall: 0, tilt: 0, hop: 0, hopV: 0, wpm: 0, ended: 0, warned: 0,
   };
   // words stay whole, letters are separate so each can react
@@ -243,7 +276,7 @@ $('paused').onclick = resume;
 $('keys').onclick = () => { $('type').blur(); resume(); };   // some phones hide the keyboard without telling the page
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); friends.away(document.hidden); if (!document.hidden && view === 'home') home(); });
 for (const b of ['quit', 'keys', 'paused', 'wait-go', 'wait-invite']) $(b).addEventListener('pointerdown', e => e.preventDefault());
-const goHome = () => { race = shown = null; clearInterval(clockT); parked.clear(); hush(); $('type').blur(); show('home'); home(); };
+const goHome = () => { race = shown = dared = null; if (isDare(location.hash)) history.replaceState(null, '', location.pathname); clearInterval(clockT); parked.clear(); hush(); $('type').blur(); show('home'); home(); };
 const leave = () => { if (!friends.inRoom()) return goHome(); const quit = race?.phase !== 'end'; race = null; $('type').blur(); friends.back(quit); };
 $('react').addEventListener('pointerdown', e => { e.preventDefault(); wake(); });
 $('quit').onclick = leave;
@@ -255,7 +288,7 @@ addEventListener('keydown', e => {
   } else if (view === 'home') {
     if (/^[a-z]$/i.test(e.key)) { tapCap(e.key.toLowerCase()); sounds.key(e.key.charCodeAt(0) % 9); cruise = Math.min(3, cruise + 0.5); }
     if (e.key === 'Enter' && !e.target.closest('button')) { e.preventDefault(); begin(); }
-  } else if (view === 'result' && e.key === 'Enter' && !e.target.closest('button') && performance.now() - (race?.ended || 0) > 600) { e.preventDefault(); $('again').click(); }
+  } else if (view === 'result' && e.key === 'Enter' && !e.target.closest('button,input') && performance.now() - (race?.ended || 0) > 600) { e.preventDefault(); $('again').click(); }
 });
 
 const mine = r => along(r.run.i, 0, r.run.text.length) * r.len;   // in letters of the whole road
@@ -279,6 +312,9 @@ function table(first) { // the order across the line; in a room it fills in as f
   r.share = `Raceboard: I came ${M.ordinal(n)} of ${all.length} in a tuk race, ${Math.round(mine)} words a minute, ${M.accuracy(r.run)}% right first time.`;
   return mine;
 }
+function dareKeys(on, back) { // the third small button: copy the result, or challenge a friend with it
+  $('copy').classList.toggle('dare', on); $('copy').textContent = on ? 'Challenge' : 'Copy result'; $('copy').ariaLabel = on ? 'Challenge a friend to beat your time' : 'Copy result'; $('copy').hidden = back;
+}
 function results() {
   const r = race, mine = table(true), list = recent(), before = list.length ? M.usualSpeed(list, touch) : 0, best = saved.best;
   list.push(mine); if (list.length > 5) list.shift(); saved.races++; saved.best = Math.max(best, mine); save();
@@ -291,7 +327,7 @@ function results() {
   else say.push(r.net ? 'Your speed is saved for fair races.' : 'Rivals will now match your own speed.');
   say.push(slips.length ? `You slipped on: ${slips.join(', ')}.` : 'Not one slip.');
   $('advice').textContent = say.join(' ');
-  race.ended = performance.now(); $('type').blur(); $('again').disabled = false; $('cup').hidden = true; $('result').classList.remove('podium', 'daily'); $('again').textContent = r.net ? 'Ready for the next race' : r.daily ? 'Practise again' : 'Race again'; $('same').textContent = r.daily ? 'Daily result' : 'Same text'; $('change').textContent = r.net ? 'Back to the room' : 'Change race'; hush(); show('result'); friends.result(); $('headline').focus({ preventScroll: true });
+  race.ended = performance.now(); $('type').blur(); $('again').disabled = false; $('cup').hidden = true; $('result').classList.remove('podium', 'daily'); $('who').hidden = true; dareKeys(!r.net && !r.daily, !!r.dare); r.won = standing() === 1; $('again').textContent = r.net ? 'Ready for the next race' : r.dare ? r.won ? 'Send my time back' : 'Try again' : r.daily ? 'Practise again' : 'Race again'; $('same').textContent = r.dare ? r.won ? 'Try again' : 'Send my time' : r.daily ? 'Daily result' : 'Same text'; $('change').textContent = r.net ? 'Back to the room' : 'Change race'; hush(); show('result'); friends.result(); $('headline').focus({ preventScroll: true });
   $('say').textContent = `${$('headline').textContent}. ${Math.round(mine)} words a minute.`;
   if (r.daily && !r.daily.practice) showDaily(keepDaily(r, mine), true);
   const t0 = performance.now(), up = () => { const k = scene.calm ? 1 : Math.min(1, (performance.now() - t0) / 700); $('r-speed').textContent = Math.round(mine * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(up); }; up();
@@ -309,11 +345,11 @@ function podium(list, uid, of) {
   const r = race, party = () => { if (race === r && view === 'result') scene.confetti(); };
   if (scene.calm) sounds.cup(); else { setTimeout(() => { if (race === r) sounds.cup(); party(); }, 1000); if (n === 0) { setTimeout(party, 1700); setTimeout(party, 2500); } }
 }
-$('again').onclick = () => shown ? shareDaily() : race?.daily ? beginDaily() : race?.net ? friends.ready() : begin();
-$('same').onclick = () => { if (shown) return beginDaily(); if (!race.daily) return begin(race.run.text); const had = todays(race.daily.pack); had?.done ? showDaily(had, false) : goHome(); };
+$('again').onclick = () => shown ? share(dailyShare(shown)) : race?.dare ? race.won ? challenge() : chase() : race?.daily ? beginDaily() : race?.net ? friends.ready() : begin();
+$('same').onclick = () => { if (shown) return beginDaily(); if (race.dare) return race.won ? chase() : challenge(); if (!race.daily) return begin(race.run.text); const had = todays(race.daily.pack); had?.done ? showDaily(had, false) : goHome(); };
 $('change').onclick = leave;
 async function copy(text) { try { await navigator.clipboard.writeText(text); toast('Copied. Paste it in a chat.'); } catch { toast(text, 7000); } }
-$('copy').onclick = () => copy(shown ? dailyShare(shown) : race.share);
+$('copy').onclick = () => shown || race.net || race.daily ? copy(shown ? dailyShare(shown) : race.share) : challenge();
 let toastT; function toast(s, ms = 2600) { $('toast').textContent = s; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), ms); }
 
 // ---- every frame
@@ -330,7 +366,7 @@ function step(dt) {
     cruise = Math.max(0, cruise - dt); move = scene.calm ? 0 : (70 + cruise * 90) * s * dt;
     homeV -= 900 * dt; homeHop = Math.max(0, homeHop + homeV * dt); if (!homeHop) homeV = 0;
     race0.spin += move / s / 12; tuks.push({ lane: 2, x: scene.W / 2 - 26 * s, color: saved.color, spin: race0.spin, hop: homeHop, tilt: -cruise * 0.02, rush: cruise > 1, me: false });
-  } else if (view === 'lobby' || race.phase === 'wait') { // lined up on the grid
+  } else if (view === 'lobby' || view === 'dare' || race.phase === 'wait') { // lined up on the grid
     const x0 = meX(); gate = { x: x0 + 76 * s, lit: 0 };
     if (race) { race.hopV -= 700 * dt; race.hop = Math.max(0, race.hop + race.hopV * dt); if (!race.hop) race.hopV = 0; }
     park(dt, x0, tuks);
@@ -363,7 +399,7 @@ function step(dt) {
       if (spot >= 0 && r.phase === 'end' && b.time > r.run.time) x = Math.min(x, x0 - (62 + 38 * home.filter(o => o.time > r.run.time).indexOf(b)) * s);   // came in after you
       else if (spot >= 0) x = Math.max(x, line + (110 + (r.rivals.length - 1 - spot) * 34) * s); else if (r.p > len - 14) x = Math.min(x, line - 66 * s);
       b.x = b.x == null || view === 'result' && spot < 0 ? x : b.x + (x - b.x) * Math.min(1, dt * 9);
-      if (!b.gone) tuks.push({ uid: b.uid, lane: b.lane, x: b.x, color: b.color, name: r.net && b.name, spin: b.spin, rev: r.phase === 'count' && r.clock > -1, tilt: scene.calm ? 0 : -Math.min(0.06, (b.v || 0) * 0.008) });
+      if (!b.gone) tuks.push({ uid: b.uid, ghost: b.ghost, lane: b.lane, x: b.x, color: b.color, name: (r.net || r.dare) && b.name, spin: b.spin, rev: r.phase === 'count' && r.clock > -1, tilt: scene.calm ? 0 : -Math.min(0.06, (b.v || 0) * 0.008) });
     }
     tuks.push({ uid: r.net && 'me', lane: 3, x: x0, color: r.color, spin: r.spin, tilt: r.tilt, hop: r.hop, stall: r.stall, rush: r.run.streak > 24 && r.phase === 'go', rev: r.phase === 'count' && r.clock > -1, me: true });
     if (view === 'race') { hud(); if (r.phase === 'go' && !r.stop) watch(); }
@@ -390,7 +426,7 @@ function park(dt, x0, tuks) {
     if (lined.others.includes(q.o)) { q.x += (x0 - q.x) * (1 - Math.exp(-dt * 3.6)); q.lane += (q.to - q.lane) * Math.min(1, dt * 6); }
     else { q.v += 700 * s * dt; q.x += q.v * dt; if (scene.calm || q.x > scene.W + 120 * s) { parked.delete(uid); continue; } }
     q.spin += (q.x - old) / s / 12; q.hopV -= 700 * dt; q.hop = Math.max(0, q.hop + q.hopV * dt); if (!q.hop) q.hopV = 0;
-    tuks.push({ uid, lane: q.lane, x: q.x, color: q.o.color, name: q.o.name, ready: q.ready, spin: q.spin, hop: q.hop, tilt: scene.calm ? 0 : -Math.min(0.08, (q.x - old) / s * 0.012) });
+    tuks.push({ uid, ghost: q.o.ghost, lane: q.lane, x: q.x, color: q.o.color, name: q.o.name, ready: q.ready, spin: q.spin, hop: q.hop, tilt: scene.calm ? 0 : -Math.min(0.08, (q.x - old) / s * 0.012) });
   }
   tuks.sort((a, b) => a.lane - b.lane);
 }
@@ -455,7 +491,7 @@ function invited() { // a link in somebody's shared daily result, in the languag
   history.replaceState(null, '', location.pathname); if (PACKS[pack]) { saved.pack = pack; $(`pack-${pack}`).checked = true; save(); }
   const done = todays()?.done; home(done ? 'You have done this one. Tap Daily race to see your result.' : 'Today everyone gets the same text. Tap Daily race to take your turn.'); $('daily').classList.toggle('call', !done);
 }
-const arrive = () => { invited(); const code = possible && codeFrom(location.hash); if (code && !friends.inRoom()) friends.ask(code); return code; };
+const arrive = () => { if (challenged()) return null; invited(); const code = possible && codeFrom(location.hash); if (code && !friends.inRoom()) friends.ask(code); return code; };
 addEventListener('hashchange', arrive);
 let last = performance.now();
 function loop(now) { const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now; step(dt); requestAnimationFrame(loop); }
