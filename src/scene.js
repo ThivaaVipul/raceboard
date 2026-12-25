@@ -1,5 +1,6 @@
 // Draws the road and the tuks on one canvas, in one of the places from src/places.js. Units are "tuk units": a tuk is about 90 tall.
 import { PLACES, ROOF, box, colorsOf, dot, shop } from './places.js';
+import { FEASTS, LONG, gift, santaHat, snowCap, sparkle } from './festive.js';
 import { BODY, flag, glow, lights, paint, sticker } from './trim.js';
 export const COLORS = {
   red: ['#e0313a', '#a91c31'], yellow: ['#ffc91f', '#d89200'], green: ['#1fa86a', '#0f7450'],
@@ -12,7 +13,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 export class Scene {
   constructor(canvas) {
     this.cv = canvas; this.c = canvas.getContext('2d'); this.bits = []; this.cache = new Map();
-    this.time = 0; this.scroll = 0; this.night = false; this.calm = false; this.place = 'colombo'; this.fade = 0; this.zoom = this.zoomTo = 1; this.resize();
+    this.time = 0; this.scroll = 0; this.night = false; this.calm = false; this.place = 'colombo'; this.fade = 0; this.zoom = this.zoomTo = 1; this.feast = this.show = null; this.resize();
   }
   resize() {
     const r = this.cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
@@ -29,15 +30,19 @@ export class Scene {
     if (this.W && !this.calm) { const o = this.old = document.createElement('canvas'); o.width = this.cv.width; o.height = this.cv.height; o.getContext('2d').drawImage(this.cv, 0, 0); this.fade = 1; }
     this.place = place; this.cache.clear(); this.scroll = 0;
   }
+  // A festival dresses the road: { id, year } or null. treat() starts its show.
+  setFeast(day) { if (day?.id === this.feast?.id) return; this.feast = day && { ...FEASTS[day.id], ...day }; this.show = null; this.cache.clear(); }
+  treat() { if (!this.feast || this.calm || this.show) return false; this.show = { t: 0, dropped: -1 }; return true; }
+  tuk(t) { tuk(this.c, t, { shade: 'rgba(0,0,0,0)' }, false, this.time, this.time); }
   laneY(l) { return this.H - (74 - l * 20) * this.s; }
   laneX(l) { return (3 - l) * 26 * this.s; }           // lanes slant, so nobody hides behind anybody
 
   // Shops and palms are drawn once and then stamped, which keeps cheap phones smooth.
-  stamp(key, w, h, draw) {
+  stamp(key, w, h, draw, outside = false) {
     let o = this.cache.get(key); const k = this.s * this.d;
     if (!o) {
       o = document.createElement('canvas'); o.width = Math.ceil(w * k); o.height = Math.ceil(h * k);
-      const c = o.getContext('2d'); c.scale(k, k); draw(c); this.cache.set(key, o);
+      const c = o.getContext('2d'); c.scale(k, k); draw(c); if (outside && this.feast?.snow) snowCap(o, k); this.cache.set(key, o);
     }
     return o;
   }
@@ -46,7 +51,8 @@ export class Scene {
   // tuks: [{lane, x, color, spin, tilt, hop, stall, rush, rev, me}]; finish: x of the line, or null;
   // start: { x, lit } where lit is how many of the three lamps are on, or 4 for green
   frame(dt, move, tuks, finish, start) {
-    const { c, W, H, s } = this, here = PLACES[this.place], P = this.palette = colorsOf(this.place, this.night);
+    const { c, W, H, s } = this, here = PLACES[this.place], feast = this.feast, P = this.palette = colorsOf(this.place, this.night);
+    if (feast?.snow) { P.path = this.night ? '#a9a6cf' : '#eef4fb'; P.kerb = this.night ? '#c9c6e6' : '#ffffff'; }
     this.time += dt; this.scroll += move;
     const far = this.calm ? 0 : this.scroll;
     // up close, in the garage: everything grows around the middle of your tuk
@@ -77,23 +83,27 @@ export class Scene {
       c.globalAlpha = 0.35 + 0.35 * Math.sin(this.time * 1.6 + i); c.fillRect(x, y, (12 + (i * 5) % 18) * s, 1.6 * s);
     }
     c.globalAlpha = 1;
-    here.live?.(this, P, horizon, this.night, far);
+    here.live?.(this, P, horizon, this.night, far); feast?.back?.(this, horizon);
     // pavement and town
     c.fillStyle = P.path; c.fillRect(0, this.roadY - 14 * s, W, 14 * s);
     const lamps = [], wide = t => t.gap || (t === 'tree' ? here.tree.step : t === 'lamp' ? 26 : t === 'wall' || t === 'landmark' ? here[t].w : here.shops[t].w + (here.shops[t].roof ? 14 : 6));
     const span = here.town.reduce((n, t) => n + wide(t), 0);
     for (let x0 = -mod(far * 0.55, span * s); x0 < W; x0 += span * s) {
-      let x = x0;
+      let x = x0, guests = 0;
       for (const t of here.town) {
         const w = wide(t) * s, shown = x < W && x + w + 50 * s > 0, d = here[t];
         if (t === 'lamp') lamps.push(x + 12 * s);
-        else if (!shown || t.gap) { /* nothing to see */ }
-        else if (t === 'tree') this.put(this.stamp('tree', d.w, d.h, o => d.draw(o, P)), x - 20 * s, this.roadY - 7 * s);
-        else if (d) this.put(this.stamp(t, d.w, d.h, o => d.draw(o, P, this.night)), x, this.roadY - 8 * s);
-        else { const b = here.shops[t], m = b.roof ? 12 : 0; this.put(this.stamp('shop' + t, b.w + m, b.h + 8 + (m && ROOF[b.roof]), o => shop(o, b, P, this.night)), x, this.roadY - 8 * s); }
+        else if (t.gap) { // room for a guest, on a festival
+          const all = feast?.guests || [], g = [0, 1].map(i => all[(guests + i) % 2]).find(q => q && q[0] + 8 <= t.gap); if (g) guests = all.indexOf(g) + 1;
+          if (g && shown) this.put(this.stamp('guest' + all.indexOf(g), g[0], g[1], o => g[2](o, P, this.night, 0, feast.year)), x + (t.gap - g[0]) / 2 * s, this.roadY - 5 * s);
+        } else if (!shown) { /* nothing to see */ }
+        else if (t === 'tree') this.put(this.stamp('tree', d.w, d.h, o => d.draw(o, P), true), x - 20 * s, this.roadY - 7 * s);
+        else if (d) this.put(this.stamp(t, d.w, d.h, o => d.draw(o, P, this.night), true), x, this.roadY - 8 * s);
+        else { const b = here.shops[t], m = b.roof ? 12 : 0; this.put(this.stamp('shop' + t, b.w + m, b.h + 8 + (m && ROOF[b.roof]), o => shop(o, b, P, this.night), true), x, this.roadY - 8 * s); }
         x += w;
       }
     }
+    if (feast) { const on = this.calm ? 0 : Math.floor(this.time * 1.6) % 2, o = this.stamp('string' + on, 180, 40, q => feast.string(q, P, this.night, on)); for (let x = -mod(far * 0.55, 180 * s); x < W; x += 180 * s) this.put(o, x, this.roadY - 82 * s); }
     // road
     c.fillStyle = P.kerb; c.fillRect(0, this.roadY - 1, W, 5 * s);
     c.fillStyle = P.road; c.fillRect(0, this.roadY + 4 * s - 1, W, H);
@@ -102,8 +112,9 @@ export class Scene {
       const y = this.roadY + yy * s; c.beginPath(); c.moveTo(x + 4 * s, y); c.lineTo(x + 46 * s, y); c.lineTo(x + 42 * s, y + 4 * s); c.lineTo(x, y + 4 * s); c.fill();
     }
     c.globalAlpha = 1;
-    if (here.rain) this.puddles(P);
+    if (here.rain && !feast?.snow) this.puddles(P);
     for (const x of lamps) lamp(c, x, this.roadY - 2 * s, s, P, this.night);
+    if (feast) for (const x of lamps) { const o = this.stamp('hang', 34, 48, feast.hang), a = this.calm ? 0 : Math.sin(this.time * 1.7 + x * 0.01) * 0.07; c.save(); c.translate(x + 17 * s, this.roadY - 99 * s); c.rotate(a); c.drawImage(o, -17 * s, 0, 34 * s, 48 * s); c.restore(); }
     const gate = start && start.x > -200 * s;
     if (gate) this.start(start, P, true);
     if (finish != null && finish < W + 200 * s && finish > -200 * s) this.finish(finish, P, true);
@@ -116,14 +127,15 @@ export class Scene {
         else if (t.rush && Math.random() < dt * 26) this.puff(x - 54 * s, y - 10 * s, this.night ? '#ffb45c' : '#fff7e6', 0.8);
       }
       c.save(); c.translate(x, y); c.scale(s, s); if (t.ghost) c.globalAlpha = t.ghost === 'me' ? 0.5 : 0.78;
-      tuk(c, t, P, this.night, this.time, this.calm ? 0.4 : this.time);
+      t.hat = feast?.hat; t.snow = feast?.snow; tuk(c, t, P, this.night, this.time, this.calm ? 0.4 : this.time);
       c.restore();
     }
     if (finish != null && finish < W + 200 * s && finish > -200 * s) this.finish(finish, P, false);
     if (gate) this.start(start, P, false);
-    if (here.rain && !this.calm) this.rain();
+    if (feast?.air) feast.air(this); else if (here.rain && !this.calm) this.rain();
     for (const t of tuks) if (t.say) this.bubble(t);
-    this.drawBits(dt);
+    this.drawBits(dt, move);
+    if (this.show) { this.show.t += dt; feast.show(this, this.show.t, dt); if (this.show.t > LONG) this.show = null; }
     if (this.fade > 0) { c.globalAlpha = Math.min(1, this.fade); c.drawImage(this.old, 0, 0, W, H); c.globalAlpha = 1; if ((this.fade -= dt * 2.2) <= 0) this.old = null; }
   }
   puddles(P) { // water on the road, holding a bit of sky
@@ -211,13 +223,20 @@ export class Scene {
     const cols = ['#ffcf24', '#e0313a', '#fff7e6', '#1fa86a', '#f0609e', '#2f7de1'];
     for (let i = 0; i < 130; i++) this.bits.push({ x: rand(0, this.W), y: rand(-this.H * 0.5, 0), vx: rand(-30, 30), vy: rand(60, 170), g: 40, r: rand(3, 6), spin: rand(2, 9), life: 3.4, max: 3.4, color: cols[i % 6] });
   }
-  drawBits(dt) {
+  drawBits(dt, move = 0) {
     const c = this.c;
     this.bits = this.bits.filter(b => (b.life -= dt) > 0);
     for (const b of this.bits) {
       b.x += b.vx * dt; b.y += b.vy * dt; if (b.g) b.vy += b.g * dt; if (b.grow) b.r += b.grow * dt;
       c.globalAlpha = Math.min(1, b.life / b.max * (b.spin ? 3 : 0.8)); c.fillStyle = b.color;
-      if (b.what) { c.globalAlpha = Math.min(1, b.life * 2); c.font = `${b.r}px "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif`; c.textAlign = 'center'; c.fillText(b.what, b.x + Math.sin(b.life * 5 + b.sway) * 6, b.y); }
+      if (b.gift != null && b.y >= b.floor && b.vy > 0) { b.y = b.floor; if (b.vy > 60) b.vy *= -0.32; else { b.vx = b.vy = b.g = 0; b.still = true; } }
+      if (b.still) b.x -= move;
+      if (b.gift != null) { c.globalAlpha = Math.min(1, b.life * 3); gift(c, b); }
+      else if (b.spark) { // a firework: quick at first, then hanging in the air, with a tail
+        const slow = 1 - 2.6 * dt; b.vx *= slow; b.vy *= slow; c.globalAlpha = Math.min(1, b.life * 1.7); c.strokeStyle = b.color; c.lineWidth = b.r; c.lineCap = 'round'; c.beginPath(); c.moveTo(b.x - b.vx * 0.07, b.y - b.vy * 0.07); c.lineTo(b.x, b.y); c.stroke();
+      }
+      else if (b.star) { c.globalAlpha = Math.min(1, b.life); sparkle(c, b); }
+      else if (b.what) { c.globalAlpha = Math.min(1, b.life * 2); c.font = `${b.r}px "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif`; c.textAlign = 'center'; c.fillText(b.what, b.x + Math.sin(b.life * 5 + b.sway) * 6, b.y); }
       else if (b.spin) { c.save(); c.translate(b.x, b.y); c.rotate(b.life * b.spin); c.fillRect(-b.r, -b.r / 2 * Math.abs(Math.sin(b.life * b.spin)), b.r * 2, b.r * Math.abs(Math.sin(b.life * b.spin)) + 1); c.restore(); }
       else dot(c, b.x, b.y, b.r);
     }
@@ -256,6 +275,7 @@ function tuk(c, t, P, night, time, tick) {
   c.strokeStyle = '#9a5b3c'; c.lineWidth = 4.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(3, -48); c.lineTo(14, -42); c.lineTo(26, -45); c.stroke();
   c.fillStyle = '#9a5b3c'; dot(c, 1, -64, 8.6); c.fillStyle = '#1d1626'; c.beginPath(); c.arc(0, -65.5, 9, Math.PI * 0.86, Math.PI * 1.92); c.quadraticCurveTo(2, -67, -8, -61); c.fill();
   dot(c, 5.4, -64, 1.2); c.strokeStyle = '#1d1626'; c.lineWidth = 1.3; c.beginPath(); t.stall > 0 ? c.arc(5, -57.6, 2.2, Math.PI * 1.1, Math.PI * 1.9) : c.arc(4.4, -61, 2.8, 0.2, Math.PI * 0.75); c.stroke();
+  if (t.hat) santaHat(c, t.beard);
   c.strokeStyle = '#cfc8da'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(26, -47); c.lineTo(34, -32); c.stroke();
   // windscreen
   c.fillStyle = 'rgba(200,244,246,.45)'; c.beginPath(); c.moveTo(19, -78); c.lineTo(42, -42); c.lineTo(31, -42); c.lineTo(12, -78); c.fill();
@@ -266,6 +286,7 @@ function tuk(c, t, P, night, time, tick) {
   // canopy
   c.fillStyle = '#2b2338'; c.beginPath(); c.moveTo(-59, -42); c.lineTo(-55, -74); c.quadraticCurveTo(-53, -86, -42, -87); c.lineTo(8, -88); c.quadraticCurveTo(18, -88, 23, -77); c.lineTo(-40, -76); c.lineTo(-43, -42); c.fill();
   c.fillStyle = col; c.beginPath(); c.moveTo(-54, -78); c.quadraticCurveTo(-51, -86, -42, -87); c.lineTo(8, -88); c.quadraticCurveTo(14, -88, 18, -83); c.lineTo(-54, -78); c.fill();
+  if (t.snow) { c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(-51, -81); c.quadraticCurveTo(-52, -92, -39, -91); c.quadraticCurveTo(-28, -95, -16, -91.500); c.quadraticCurveTo(-4, -95, 7, -91.500); c.quadraticCurveTo(15, -91, 17, -84); c.quadraticCurveTo(11, -83, 8, -86); c.quadraticCurveTo(3, -81, -4, -85.500); c.quadraticCurveTo(-13, -80, -21, -85); c.quadraticCurveTo(-31, -79, -38, -84); c.quadraticCurveTo(-46, -78, -51, -81); c.fill(); }
   c.strokeStyle = dark; c.lineWidth = 3; c.beginPath(); c.moveTo(20, -78); c.lineTo(43, -42); c.stroke();
   // the key on its side, the mark of every tuk here
   box(c, -44, -40, 15, 14, 3, '#d89200'); box(c, -44, -41.5, 15, 13, 3, '#fff7e6'); c.strokeStyle = '#2b2338'; c.lineWidth = 2; c.lineCap = 'butt'; c.beginPath(); c.moveTo(-38.8, -31); c.lineTo(-38.8, -38); c.lineTo(-36.4, -38); c.arc(-36.2, -36, 2, -Math.PI / 2, Math.PI / 2); c.lineTo(-38.8, -34); c.moveTo(-36.6, -34); c.lineTo(-34.2, -31); c.stroke();

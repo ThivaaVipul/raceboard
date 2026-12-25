@@ -12,6 +12,7 @@ import { addRun, firstRuns } from './stats.js';
 import { createGarage } from './garage.js';
 import { codeOf, countRace, firstLook } from './look.js';
 import { aheadBy, bestOf, firstGhosts, keepRun } from './ghost.js';
+import { FESTIVALS, festivalOn } from './festivals.js';
 import { createJourney } from './journey.js';
 import { BOOK, ROUTE, baseOf, finishLeg, firstTrip, textFor, tripRivals } from './trip.js';
 import { codeFrom, cleanName, along, say, isAre, packUsual, SAYS } from './rooms.js';
@@ -82,6 +83,19 @@ for (const i of $('colors').querySelectorAll('input')) i.ariaLabel = i.value;
 let friends = null, install = null;
 const garage = createGarage({ saved, save, wake, sounds, show, home: () => goHome(), view: () => view,
   hop: v => { if (race) { if (!scene.calm) race.hopV = v * 15; } else hop(v); }, sparkle: () => scene.sparks(3, race ? meX() : scene.W / 2, 16) });
+// ---- festivals: the road dresses up by itself. A link with #fest-vesak and so on shows one early, for as long as the page is open.
+let early = null;
+function dress() {
+  const day = early || festivalOn(new Date()), f = day && FESTIVALS[day.id]; scene.setFeast(day); $('present').hidden = !day; $('brand').lastElementChild.textContent = f ? f.hello : 'Type fast. Drive faster.';
+  if (day) { $('present').ariaLabel = `Open your ${f.name} present`; $('present').classList.toggle('new', saved.opened !== `${day.id}-${day.year}`); }
+}
+scene.boom = () => sounds.boom();
+$('present').onclick = () => {
+  const day = scene.feast; if (!day || scene.show) return; wake(); if (!early) { saved.opened = `${day.id}-${day.year}`; save(); } $('present').classList.remove('new'); sounds.carol(day.id); hop(12);
+  const hello = () => { document.body.removeAttribute('data-show'); if (view === 'home') toast(FESTIVALS[day.id].all, 6500); };
+  if (scene.treat()) { document.body.setAttribute('data-show', ''); setTimeout(hello, 5600); } else hello();
+};
+function lookAhead() { const id = location.hash.match(/^#fest-([a-z]+)$/)?.[1]; if (!FESTIVALS[id]) return; history.replaceState(null, '', location.pathname); early = { id, year: new Date().getFullYear() + 1 }; dress(); }
 const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 function home(note) {
   $('packs').style.setProperty('--at', Object.keys(PACKS).indexOf(saved.pack));
@@ -89,7 +103,7 @@ function home(note) {
   const usual = Math.round(M.usualSpeed(recent(), touch));
   $('note').textContent = note || (saved.races ? `Your usual is ${usual} words a minute, your best is ${Math.round(saved.best)}.` : 'Type the words to drive. The first race learns your speed.');
   const done = !!todays()?.done; $('daily').classList.toggle('done', done); $('daily').classList.remove('call');
-  $('daily').ariaLabel = done ? 'Daily race, done. See your result' : 'Daily race'; garage.paint();
+  $('daily').ariaLabel = done ? 'Daily race, done. See your result' : 'Daily race'; garage.paint(); dress();
 }
 $('setup').addEventListener('change', e => {
   saved[e.target.name] = e.target.value; save(); wake(); e.target.name === 'color' ? sounds.horn(saved.color) : sounds.key(4);
@@ -325,7 +339,7 @@ function finish() {
   if (r.net) friends.finished(r.len, r.run.time);
   const n = standing(); hud(); n === 1 ? sounds.win() : sounds.end();
   tell(r.self ? n === 1 ? 'New best!' : 'Your best was faster.' : n === 1 ? 'You win!' : `You finished ${M.ordinal(n)}!`, 'good', 2500);
-  if (n === 1) scene.confetti();
+  if (n === 1) { scene.confetti(); scene.treat(); }
   setTimeout(() => { if (race === r) results(); }, 1500);
 }
 function table(first) { // the order across the line; in a room it fills in as friends finish
@@ -548,7 +562,7 @@ function invited() { // a link in somebody's shared daily result, in the languag
   history.replaceState(null, '', location.pathname); if (PACKS[pack]) { saved.pack = pack; $(`pack-${pack}`).checked = true; save(); }
   const done = todays()?.done; home(done ? 'You have done this one. Tap Daily race to see your result.' : 'Today everyone gets the same text. Tap Daily race to take your turn.'); $('daily').classList.toggle('call', !done);
 }
-const arrive = () => { if (challenged()) return null; invited(); if (location.hash === '#trip' && view === 'home') { history.replaceState(null, '', location.pathname); journey.open(); } if (possible && location.hash === '#friends' && view === 'home') { history.replaceState(null, '', location.pathname); friends.ask(null); } const code = possible && codeFrom(location.hash); if (code && !friends.inRoom()) friends.ask(code); return code; };
+const arrive = () => { lookAhead(); if (challenged()) return null; invited(); if (location.hash === '#trip' && view === 'home') { history.replaceState(null, '', location.pathname); journey.open(); } if (possible && location.hash === '#friends' && view === 'home') { history.replaceState(null, '', location.pathname); friends.ask(null); } const code = possible && codeFrom(location.hash); if (code && !friends.inRoom()) friends.ask(code); return code; };
 addEventListener('hashchange', arrive);
 let last = performance.now();
 function loop(now) { const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now; step(dt); requestAnimationFrame(loop); }

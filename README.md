@@ -22,6 +22,7 @@
 - **My progress.** Your speed over time, a keyboard that shows which letters slip, a race to practise them, and your best races to try again. It stays on your device.
 - **Honk.** Every tuk colour has its own horn, from the plain peep-peep to an old rubber bulb. Tap a friend's tuk to honk at them, or send everyone a 😂 🔥 😭 👏. Nobody hears it while they are typing.
 - **On your phone.** Tap **Get the app** for an icon on the home screen, no browser bars, and racing alone without internet. New versions arrive by themselves, between races. Brave on Android can only make a shortcut that opens in the browser; Chrome installs the full app.
+- **Festivals.** The road dresses up by itself for Christmas, New Year, Thai Pongal, the Sinhala and Tamil New Year, Vesak, Deepavali and Eid. Tap the present on the start screen, or win a race, for a surprise. To see one early, add `#fest-christmas`, `#fest-newyear`, `#fest-pongal`, `#fest-april`, `#fest-vesak`, `#fest-deepavali` or `#fest-eid` to the address.
 - **Day and night.** The road follows your device's light or dark theme, and movement calms down for people who ask their device for less motion.
 
 Swipes, suggestions and pasted words do not count, so every letter is tapped.
@@ -55,6 +56,8 @@ To try friend rooms on your own computer, also run `npm run rooms`, which starts
 | `src/scene.js` | Draws the road and the tuks on a canvas |
 | `src/places.js` | The four places open to everybody: colours, buildings, trees and landmarks, all drawn in code |
 | `src/stops.js` | The four places of the road trip, drawn the same way |
+| `src/festivals.js` | Which festival it is today, with the moon worked out for Vesak, Deepavali and Eid. No page code, fully tested |
+| `src/festive.js` | Draws the festivals: decorations, roadside guests and the surprises |
 | `src/trip.js` | The road trip's route, texts, rivals and stamps. No page code, fully tested |
 | `src/journey.js` | The road trip's map and the stamp on the result |
 | `src/stats.js` | What your races add up to. No page code, fully tested |

@@ -47,6 +47,17 @@ function honk(tuk, vol) {
   const o = ac.createBufferSource(), g = held[tuk] = ac.createGain(); o.buffer = waves[tuk]; g.gain.value = vol * HORNS[tuk].loud; o.connect(g).connect(ac.destination); o.start();
 }
 const TUNE = [262, 294, 330, 392, 440, 523, 587, 659, 784, 880];
+// what plays when a present is opened: [seconds a beat, [pitch, beats]...]. For Christmas an old song, the others small tunes made for this.
+const E = 659, D = 587, C = 523, F = 698, G = 784, A = 880, LOW = 392;
+const CAROLS = {
+  christmas: [0.21, [[E, 1], [E, 1], [E, 2], [E, 1], [E, 1], [E, 2], [E, 1], [G, 1], [C, 1.5], [D, 0.5], [E, 4], [F, 1], [F, 1], [F, 1.5], [F, 0.5], [F, 1], [E, 1], [E, 1], [E, 0.5], [E, 0.5], [G, 1], [G, 1], [F, 1], [D, 1], [C, 4]]],
+  newyear: [0.17, [[C, 1], [E, 1], [G, 1], [C * 2, 2], [G, 1], [C * 2, 4]]],
+  pongal: [0.17, [[C, 1], [D, 1], [E, 2], [G, 1], [E, 1], [G, 2], [A, 1], [G, 1], [E, 1], [D, 1], [C, 4]]],
+  april: [0.15, [[LOW, 1], [LOW, 1], [C, 2], [LOW, 1], [LOW, 1], [C, 2], [E, 1], [D, 1], [C, 1], [D, 1], [E, 4]]],
+  vesak: [0.42, [[C, 1], [E, 1], [G, 2], [E, 1], [D, 1], [C, 3]]],
+  deepavali: [0.17, [[E, 1], [G, 1], [A, 2], [G, 1], [A, 1], [C * 2, 2], [A, 1], [G, 1], [E, 4]]],
+  eid: [0.32, [[E, 1], [F, 1], [G, 2], [F, 1], [E, 1], [D, 1], [E, 3]]],
+};
 export const sounds = {
   key: streak => note(TUNE[Math.min(9, streak % 18 > 9 ? 18 - streak % 18 : streak % 18)], 0.09, 'triangle', 0.09),
   word: () => note(196, 0.05, 'square', 0.03),
@@ -61,6 +72,8 @@ export const sounds = {
   passed: () => note(440, 0.14, 'triangle', 0.05, 0, 294),
   win: () => [523, 659, 784, 1047].forEach((f, i) => note(f, 0.26, 'triangle', 0.13, i * 0.11)),
   cup: () => [523, 523, 523, 659, 784, 659, 784, 1047].forEach((f, i) => note(f, i === 7 ? 0.7 : 0.17, 'triangle', 0.13, [0, 0.12, 0.24, 0.36, 0.52, 0.7, 0.82, 0.98][i])),
+  boom: () => { note(150, 0.24, 'sine', 0.13, 0, 46); note(1900, 0.13, 'sawtooth', 0.016, 0.04, 500); },   // a firework far away
+  carol: id => { const [beat, tune] = CAROLS[id] || CAROLS.eid; let at = 0; for (const [n, len] of tune) { if (n) { note(n, beat * len * 0.95, 'triangle', 0.12, at); note(n * 2, beat * len * 0.6, 'sine', 0.045, at); } at += beat * len; } },
   thump: () => { note(120, 0.16, 'square', 0.12, 0, 48); note(880, 0.22, 'triangle', 0.06, 0.09, 1175); },   // a rubber stamp
   end: () => [392, 523].forEach((f, i) => note(f, 0.22, 'triangle', 0.11, i * 0.13)),
 };
