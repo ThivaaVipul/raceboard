@@ -4,6 +4,7 @@ import { COLORS, HORN_PATH } from './scene.js';
 import { placeOf } from './places.js';
 import { pickText } from './model.js';
 import { config } from './config.js';
+import { lookOf } from './look.js';
 import * as R from './rooms.js';
 
 const $ = id => document.getElementById(id);
@@ -212,7 +213,7 @@ export function createFriends(game) {
     $('waiting').hidden = !ready.length; $('waiting').textContent = ready.length ? `${R.isAre(ready)} waiting for you.` : '';
     $('again').classList.toggle('call', !!ready.length);
   }
-  const others = () => room.list.filter(p => p.uid !== room.link.uid).map(p => ({ uid: p.uid, name: p.name, color: room.colors[p.uid], ready: p.ready === room.n + 1 }));
+  const others = () => room.list.filter(p => p.uid !== room.link.uid).map(p => ({ uid: p.uid, name: p.name, color: room.colors[p.uid], look: lookOf(p.look), ready: p.ready === room.n + 1 }));
   const settings = () => ({ pack: PACKS[room.state.set?.pack] ? room.state.set.pack : 'english', fair: room.state.set?.fair === true });
 
   function start(force) {
@@ -233,7 +234,7 @@ export function createFriends(game) {
     const r = room; r.waiting = false; r.racing = race.n;
     Object.assign(me, { race: race.n, p: race.grid[r.link.uid], ready: 0 }); delete me.t; r.link.push();
     game.race({ news: cupNews(r), place: placeOf(r.code, race.n), n: race.n, text: race.text, startAt: race.startAt, now: net.now, from: race.grid[r.link.uid], color: r.colors[r.link.uid],
-      rivals: r.list.filter(p => p.uid !== r.link.uid && race.grid[p.uid] != null).map(p => ({ uid: p.uid, name: p.name, color: r.colors[p.uid], from: race.grid[p.uid] })) });
+      rivals: r.list.filter(p => p.uid !== r.link.uid && race.grid[p.uid] != null).map(p => ({ uid: p.uid, name: p.name, color: r.colors[p.uid], look: lookOf(p.look), from: race.grid[p.uid] })) });
   }
 
   // ---- the room screen

@@ -10,15 +10,17 @@ const ends = text => [...text].flatMap((c, i) => c === ' ' ? [i] : []);   // whe
 
 // `at` is when each letter was typed, `color` a number below 8, `place` one below 4. The z at the end is there because some apps leave the
 // last sign out of a link when it is not a letter.
-export function makeDare({ name, color, place = 0, touch, text, at }) {
-  const total = Math.round(at.at(-1) * 1000), who = encodeURIComponent(name).replace(/[!'()*~._-]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+// What the tuk wears hides in four kinds of space behind the name. Copies of the game from before that trim them off.
+const BLANKS = ' \t\n\v\f\r';
+export function makeDare({ name, color, look = [], place = 0, touch, text, at }) {
+  const total = Math.round(at.at(-1) * 1000), who = encodeURIComponent(name + (look.some(Boolean) ? look.map(n => BLANKS[n]).join('') : '')).replace(/[!'()*~._-]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
   return `#beat-${who}.${put(fingerprint(text) % 2 ** 24, 4)}${put(color + (touch ? 8 : 0) + place * 16, 1)}${put(total, 4)}${ends(text).map(i => put(Math.min(4095, Math.round(at[i] * 1000 / total * 4095)), 2)).join('')}z`;
 }
 export const isDare = hash => hash.startsWith('#beat-');
 // Gives back the race, or null when a link is cut short, made up, or about a text that is no longer here.
 export function readDare(hash, packs) {
   const m = hash.match(/^#beat-([^.]+)\.([\w-]{4})([\w-])([\w-]{4})((?:[\w-]{2})*)z$/); if (!m) return null;
-  let name; try { name = cleanName(decodeURIComponent(m[1])); } catch { return null; }
+  let name, look; try { const who = decodeURIComponent(m[1]); name = cleanName(who); look = [...who.match(/[ \t\n\v\f\r]{4}$/)?.[0] || '    '].map(c => BLANKS.indexOf(c)); } catch { return null; }
   for (const [pack, { texts }] of Object.entries(packs)) {
     const text = texts.find(t => put(fingerprint(t) % 2 ** 24, 4) === m[2]); if (!text) continue;
     const stops = ends(text), time = get(m[4]) / 1000, car = get(m[3]), wpm = speed(text.length, time);
@@ -28,7 +30,7 @@ export function readDare(hash, packs) {
       const start = t; for (let i = from + 1; i <= to; i++) times.push(start + (end - start) * (i - from) / (to - from)); from = to; t = end;
     });
     if (times.some((x, i) => x < (times[i - 1] ?? 0))) return null;
-    return { name, pack, text, color: car % 8, touch: car % 16 > 7, place: Math.floor(car / 16), time, wpm, times: times.map((x, i) => x + i * 1e-6), };
+    return { name, look, pack, text, color: car % 8, touch: car % 16 > 7, place: Math.floor(car / 16), time, wpm, times: times.map((x, i) => x + i * 1e-6), };
   }
   return null;
 }

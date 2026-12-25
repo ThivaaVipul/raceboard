@@ -16,6 +16,7 @@
 - **Beat my time.** After a race, tap **Challenge** to send a friend a link. They race your tuk just as you drove it, whenever they like, and can send their own run back.
 - **Race friends.** Make a room, send the link, and up to five people race the same text live, on phones and laptops together. Everyone starts on the same line. Turn on **Fair race** and slower typers get a shorter text, so a beginner can beat a fast friend.
 - **Tournaments.** Choose 3, 5 or 7 races in the room. Each race gives 10, 7, 5, 3 and 1 points in finishing order, and the last one ends at a podium. Level on points, the faster in the last race wins.
+- **My tuk.** Paint, lights, flags and stickers to earn by racing often and cleanly, never by being fast. Friends see them in a room, and in your challenge links.
 - **My progress.** Your speed over time, a keyboard that shows which letters slip, a race to practise them, and your best races to try again. It stays on your device.
 - **Honk.** Every tuk colour has its own horn, from the plain peep-peep to an old rubber bulb. Tap a friend's tuk to honk at them, or send everyone a 😂 🔥 😭 👏. Nobody hears it while they are typing.
 - **On your phone.** Tap **Get the app** for an icon on the home screen, no browser bars, and racing alone without internet. New versions arrive by themselves, between races. Brave on Android can only make a shortcut that opens in the browser; Chrome installs the full app.
@@ -29,7 +30,7 @@ Racing alone uses no server, account or tracking. Your speeds, slips and choices
 
 A challenge link holds the name you typed, your tuk's colour, the place, which text it was and when you finished each word. It is all in the link itself, so only people you send it to can see it.
 
-A friend room uses Google's Firebase to pass messages between players: the name you type, your tuk's colour, your usual speed, how far along the text you are, your wins and points, and your latest honk or reaction. Anyone with the room's link can see these. Your entry is removed when you leave or close the page. Nothing you type is sent, only how many letters you have done.
+A friend room uses Google's Firebase to pass messages between players: the name you type, your tuk's colour and decorations, your usual speed, how far along the text you are, your wins and points, and your latest honk or reaction. Anyone with the room's link can see these. Your entry is removed when you leave or close the page. Nothing you type is sent, only how many letters you have done.
 
 ## Run it
 
@@ -51,6 +52,9 @@ To try friend rooms on your own computer, also run `npm run rooms`, which starts
 | `src/scene.js` | Draws the road and the tuks on a canvas |
 | `src/places.js` | The four places: colours, buildings, trees and landmarks, all drawn in code |
 | `src/stats.js` | What your races add up to. No page code, fully tested |
+| `src/look.js` | What a tuk can wear and how it is earned. No page code, fully tested |
+| `src/trim.js` | Draws what a tuk wears |
+| `src/garage.js` | The page where you dress your tuk |
 | `src/progress.js` | The page about your progress |
 | `src/rooms.js` | The rules of a friend room. No page or network code, fully tested |
 | `src/friends.js` | The room's screens and turns |

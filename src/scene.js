@@ -1,5 +1,6 @@
 // Draws the road and the tuks on one canvas, in one of the places from src/places.js. Units are "tuk units": a tuk is about 90 tall.
 import { PLACES, ROOF, box, colorsOf, dot, shop } from './places.js';
+import { BODY, flag, glow, lights, paint, sticker } from './trim.js';
 export const COLORS = {
   red: ['#e0313a', '#a91c31'], yellow: ['#ffc91f', '#d89200'], green: ['#1fa86a', '#0f7450'],
   blue: ['#2f7de1', '#1c539f'], pink: ['#f0609e', '#b83873'],
@@ -11,7 +12,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 export class Scene {
   constructor(canvas) {
     this.cv = canvas; this.c = canvas.getContext('2d'); this.bits = []; this.cache = new Map();
-    this.time = 0; this.scroll = 0; this.night = false; this.calm = false; this.place = 'colombo'; this.fade = 0; this.resize();
+    this.time = 0; this.scroll = 0; this.night = false; this.calm = false; this.place = 'colombo'; this.fade = 0; this.zoom = this.zoomTo = 1; this.resize();
   }
   resize() {
     const r = this.cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
@@ -48,7 +49,9 @@ export class Scene {
     const { c, W, H, s } = this, here = PLACES[this.place], P = this.palette = colorsOf(this.place, this.night);
     this.time += dt; this.scroll += move;
     const far = this.calm ? 0 : this.scroll;
-    c.setTransform(this.d, 0, 0, this.d, 0, 0);
+    // up close, in the garage: everything grows around the middle of your tuk
+    this.zoom = this.calm ? this.zoomTo : this.zoom + (this.zoomTo - this.zoom) * (1 - Math.exp(-dt * 7));
+    const z = this.d * this.zoom; c.setTransform(z, 0, 0, z, W / 2 * (this.d - z), (H - 80 * s) * (this.d - z));
     const horizon = this.roadY - 44 * s;
     let g = c.createLinearGradient(0, 0, 0, horizon); g.addColorStop(0, P.sky[0]); g.addColorStop(1, P.sky[1]);
     c.fillStyle = g; c.fillRect(0, 0, W, horizon + 1);
@@ -113,7 +116,7 @@ export class Scene {
         else if (t.rush && Math.random() < dt * 26) this.puff(x - 54 * s, y - 10 * s, this.night ? '#ffb45c' : '#fff7e6', 0.8);
       }
       c.save(); c.translate(x, y); c.scale(s, s); if (t.ghost) c.globalAlpha = 0.78;
-      tuk(c, t, P, this.night, this.time);
+      tuk(c, t, P, this.night, this.time, this.calm ? 0.4 : this.time);
       c.restore();
     }
     if (finish != null && finish < W + 200 * s && finish > -200 * s) this.finish(finish, P, false);
@@ -235,13 +238,16 @@ function wheel(c, x, y, r, spin) {
   c.beginPath(); for (let i = 0; i < 3; i++) { const a = spin + i * Math.PI / 3; c.moveTo(x - Math.cos(a) * r * 0.5, y - Math.sin(a) * r * 0.5); c.lineTo(x + Math.cos(a) * r * 0.5, y + Math.sin(a) * r * 0.5); } c.stroke();
   c.fillStyle = '#fff'; dot(c, x, y, r * 0.18);
 }
-function tuk(c, t, P, night, time) {
-  const [col, dark] = COLORS[t.color], jig = t.stall > 0 ? Math.sin(time * 60) * 1.6 : Math.sin(time * (t.rev ? 48 : 26) + t.lane) * (t.rev ? 1.2 : 0.5);
+export const drawTuk = (c, t) => tuk(c, t, { shade: 'rgba(20,12,35,.3)' }, false, 0, 0.4);   // one standing still, for the buttons
+function tuk(c, t, P, night, time, tick) {
+  const [col, dark] = COLORS[t.color], jig = t.still ? 0 : t.stall > 0 ? Math.sin(time * 60) * 1.6 : Math.sin(time * (t.rev ? 48 : 26) + t.lane) * (t.rev ? 1.2 : 0.5);
   c.fillStyle = P.shade; c.beginPath(); c.ellipse(2, 1, 64 - (t.hop || 0) * 0.5, 6, 0, 0, 7); c.fill();
+  glow(c, t.look, tick);
   if (night) { const g = c.createLinearGradient(56, 0, 210, 0); g.addColorStop(0, 'rgba(255,236,170,.6)'); g.addColorStop(1, 'rgba(255,236,170,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(56, -34); c.lineTo(210, -52); c.lineTo(210, 8); c.lineTo(56, -26); c.fill(); }
   c.translate(0, -(t.hop || 0));
   wheel(c, -34, -12, 12, t.spin); wheel(c, 43, -12, 12, t.spin);
   c.save(); c.translate(-34, -12); c.rotate(t.tilt || 0); c.translate(34, 12 + jig);
+  flag(c, t.look, tick);
   // cabin inside
   c.fillStyle = '#2b2338'; c.beginPath(); c.moveTo(-50, -40); c.lineTo(-46, -78); c.lineTo(17, -78); c.lineTo(38, -40); c.fill();
   // back seat, driver
@@ -254,7 +260,7 @@ function tuk(c, t, P, night, time) {
   // windscreen
   c.fillStyle = 'rgba(200,244,246,.45)'; c.beginPath(); c.moveTo(19, -78); c.lineTo(42, -42); c.lineTo(31, -42); c.lineTo(12, -78); c.fill();
   // body
-  c.fillStyle = col; c.beginPath(); c.moveTo(-58, -16); c.lineTo(-58, -42); c.lineTo(-24, -42); c.quadraticCurveTo(-20, -42, -19, -36); c.lineTo(-17, -22); c.lineTo(16, -22); c.lineTo(20, -42); c.lineTo(43, -42); c.quadraticCurveTo(60, -38, 61, -20); c.quadraticCurveTo(61, -15, 56, -15); c.quadraticCurveTo(54, -27, 43, -27); c.quadraticCurveTo(31, -27, 29, -10); c.lineTo(-19, -10); c.quadraticCurveTo(-21, -27, -34, -27); c.quadraticCurveTo(-46, -27, -48, -13); c.lineTo(-54, -13); c.quadraticCurveTo(-58, -13, -58, -16); c.fill();
+  c.fillStyle = col; c.fill(BODY); paint(c, t.look, t.color);
   c.fillStyle = dark; c.beginPath(); c.moveTo(-19, -10); c.lineTo(29, -10); c.lineTo(30, -16); c.lineTo(-19.5, -16); c.fill(); c.fillRect(-58, -30, 9, 15);
   c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(-56, -40.5, 32, 2.2); c.fillRect(22, -40.5, 21, 2.2);
   // canopy
@@ -263,6 +269,7 @@ function tuk(c, t, P, night, time) {
   c.strokeStyle = dark; c.lineWidth = 3; c.beginPath(); c.moveTo(20, -78); c.lineTo(43, -42); c.stroke();
   // the key on its side, the mark of every tuk here
   box(c, -44, -40, 15, 14, 3, '#d89200'); box(c, -44, -41.5, 15, 13, 3, '#fff7e6'); c.strokeStyle = '#2b2338'; c.lineWidth = 2; c.lineCap = 'butt'; c.beginPath(); c.moveTo(-38.8, -31); c.lineTo(-38.8, -38); c.lineTo(-36.4, -38); c.arc(-36.2, -36, 2, -Math.PI / 2, Math.PI / 2); c.lineTo(-38.8, -34); c.moveTo(-36.6, -34); c.lineTo(-34.2, -31); c.stroke();
+  sticker(c, t.look); lights(c, t.look, tick, night);
   // lamps
   c.fillStyle = '#fff3b8'; dot(c, 55, -31, 5); c.strokeStyle = '#cfc8da'; c.lineWidth = 1.6; c.beginPath(); c.arc(55, -31, 5, 0, 7); c.stroke();
   box(c, -60, -28, 4, 7, 1, t.stall > 0 || night ? '#ff5a4e' : '#a91c31');

@@ -9,7 +9,7 @@ export const codeFrom = hash => /^#[a-z]{6}$/.test(hash) ? hash.slice(1) : null;
 export const cleanName = s => s.replace(/\s+/g, ' ').trim().slice(0, 14).trim();
 
 // Everybody works this out alone from the same list, so it must not depend on who is asking.
-export const inOrder = players => Object.entries(players || {}).map(([uid, p]) => ({ uid, ...p, ...unpack(p.wins), joined: Math.floor(p.joined), say: unpackSay(p.joined) })).sort((a, b) => a.joined - b.joined || (a.uid < b.uid ? -1 : 1));
+export const inOrder = players => Object.entries(players || {}).map(([uid, p]) => ({ uid, ...p, ...unpack(p.wins), ...unpackUsual(p.usual), joined: Math.floor(p.joined), say: unpackSay(p.joined) })).sort((a, b) => a.joined - b.joined || (a.uid < b.uid ? -1 : 1));
 export function colorsFor(list, all) { // first come, first served; the rest get a free colour
   const got = {}, free = new Set(all), later = [];
   for (const p of list) free.has(p.color) ? (got[p.uid] = p.color, free.delete(p.color)) : later.push(p);
@@ -58,6 +58,12 @@ export function pointsOf(p, cup, n) { // points from an older tournament are not
 export const pointsFor = (t, times) => t == null ? 0 : POINTS[times.filter(x => x < t).length] ?? 0;
 // Most points first. Level on points: whoever was faster in the latest race.
 export const standings = list => [...list].sort((a, b) => b.points - a.points || (a.t ?? Infinity) - (b.t ?? Infinity) || (a.uid < b.uid ? -1 : 1));
+
+// What a tuk wears travels far behind the point of `usual`, a speed with one decimal: again no change to the rules.
+export const packUsual = (speed, look) => speed == null ? null : Math.round(Math.min(399, speed) * 10) / 10 + look / 1e7;
+export function unpackUsual(x) {
+  if (typeof x !== 'number') return { look: 0 }; const n = Math.round(x * 1e7), look = n % 1e6; return { usual: (n - look) / 1e7, look };
+}
 
 // ---- the horn and reactions
 export const SAYS = ['', 'horn', '😂', '🔥', '😭', '👏'];

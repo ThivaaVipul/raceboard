@@ -34,6 +34,7 @@
       <button id="quit" class="round" type="button" aria-label="Leave the race"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </div>
     <button id="town" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7.5 7.5 0 0 0-7.5 7.5C4.5 15 12 22 12 22s7.5-7 7.5-12.5A7.5 7.5 0 0 0 12 2zm0 10.3a2.8 2.8 0 1 1 0-5.6 2.8 2.8 0 0 1 0 5.6z"/></svg><span></span></button>
+    <button id="garage-go" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.500 2.300a2 2 0 0 1 1.300 2.900c-1.500 2.900-4 6-7 8.700l-3.100-3.100c2.700-3 5.800-5.500 8.800-8.500zM10.200 12.200l2.700 2.700c.7 4-2.600 6.900-10.400 6.400 2.500-1.300 2.500-3.200 3-5.200.6-2.300 2.600-3.900 4.700-3.900z"/></svg><span>My tuk</span></button>
     <p id="tip" role="status"></p>
     <div id="count" aria-hidden="true"></div>
     <button id="paused" type="button" hidden><b>Paused</b><span>Tap to carry on</span></button>
@@ -64,6 +65,14 @@
       <p id="dare-text"></p>
       <button class="key big" id="dare-go" type="button"></button>
       <button class="key" id="dare-back" type="button">Not now</button>
+    </div>
+
+    <div id="garage">
+      <h2 id="garage-title" tabindex="-1">My tuk <small id="garage-count"></small></h2>
+      <div class="seg" id="slots" role="radiogroup" aria-label="What to change"></div>
+      <div id="trims"></div>
+      <p id="trim-say" role="status"></p>
+      <button class="key big" id="garage-done" type="button">Done</button>
     </div>
 
     <div id="stats">
@@ -102,6 +111,7 @@
       <ul id="podium"></ul>
       <p id="rest" hidden></p>
       <dl><div><dt>words a minute</dt><dd id="r-speed"></dd></div><div><dt>right first time</dt><dd id="r-acc"></dd></div><div><dt>seconds</dt><dd id="r-time"></dd></div></dl>
+      <ul id="won" hidden></ul>
       <div id="day"><div id="words" role="img"></div><ul id="week" aria-hidden="true"></ul><p id="streak"></p></div>
       <ol id="order"></ol>
       <p id="advice"></p>
