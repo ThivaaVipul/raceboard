@@ -1,4 +1,4 @@
-// Your best run of every text, kept letter by letter so you can race it again. No page code in here, so all of it can be
+// Your best run of every text, kept word by word so you can race it again. No page code in here, so all of it can be
 // tested in Node. A run is stored the way a challenge link holds it: small, and checked when it is read.
 import { makeDare, readDare } from './dare.js';
 import { fingerprint, speed } from './model.js';
