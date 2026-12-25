@@ -5,7 +5,7 @@ const VERSION = 'dev';   // the publishing workflow puts the commit here
 const CACHE = 'raceboard-' + VERSION;
 const FILES = [
   './', 'style.css', 'logo.svg', 'manifest.webmanifest', 'icons/icon-192.png',
-  'src/app.js', 'src/config.js', 'src/daily.js', 'src/dare.js', 'src/festivals.js', 'src/festive.js', 'src/friends.js', 'src/garage.js', 'src/ghost.js', 'src/install.js', 'src/journey.js', 'src/look.js', 'src/model.js', 'src/net.js', 'src/places.js', 'src/progress.js', 'src/rooms.js', 'src/scene.js', 'src/sound.js', 'src/stats.js', 'src/stops.js', 'src/texts.js', 'src/trip.js', 'src/trim.js',
+  'src/app.js', 'src/bus.js', 'src/chase.js', 'src/config.js', 'src/daily.js', 'src/dare.js', 'src/festivals.js', 'src/festive.js', 'src/friends.js', 'src/garage.js', 'src/ghost.js', 'src/install.js', 'src/journey.js', 'src/look.js', 'src/model.js', 'src/net.js', 'src/places.js', 'src/progress.js', 'src/rooms.js', 'src/scene.js', 'src/sound.js', 'src/stats.js', 'src/stops.js', 'src/texts.js', 'src/trip.js', 'src/trim.js',
   'fonts/atkinson-hyperlegible-latin-400.woff2', 'fonts/baloo-thambi-2-latin-600.woff2', 'fonts/baloo-thambi-2-latin-800.woff2', 'fonts/baloo-thambi-2-tamil-800.woff2',
   'vendor/firebase-app.js', 'vendor/firebase-auth.js', 'vendor/firebase-database.js',
 ];

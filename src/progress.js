@@ -1,4 +1,5 @@
 // The page about you: your speed over time, a keyboard that shows which letters slip, and your best races.
+import { far } from './chase.js';
 import { PACKS } from './texts.js';
 import { BOOK } from './trip.js';
 import { fingerprint } from './model.js';
@@ -23,7 +24,7 @@ export function createProgress(game) {
   function draw(fresh) {
     runs = runsOn(saved, game.touch); line = usualLine(runs);
     const n = runs.length, up = trend(runs), hard = hardLetters(saved.letters), rates = slipRates(saved.letters);
-    $('p-usual').textContent = n ? Math.round(line.at(-1)) : '–'; $('p-best').textContent = saved.best ? Math.round(Math.max(saved.best, ...runs.map(r => r.w))) : '–'; $('p-races').textContent = saved.races;
+    $('p-usual').textContent = n ? Math.round(line.at(-1)) : '–'; $('p-best').textContent = saved.best ? Math.round(Math.max(saved.best, ...runs.map(r => r.w))) : '–'; $('p-races').textContent = saved.races; $('p-chase-box').hidden = !saved.chase.best; $('p-chase').textContent = far(saved.chase.best);
     $('progress-say').textContent = !n ? 'Finish a race and your progress starts here.' : up == null ? n < 2 ? 'One more race and your line starts.' : 'Race a little more to see how much faster you get.'
       : up > 0 ? `You are ${up} words a minute faster than in your first races.` : up < 0 ? `Your last races were ${-up} words a minute slower than your first ones. It happens.` : 'You are as fast as in your first races.';
     $('speed-box').hidden = n < 2; $('letters-box').hidden = !Object.keys(saved.letters).length; $('best-box').hidden = !bestRuns(runs).length;

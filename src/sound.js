@@ -23,6 +23,8 @@ export const HORNS = {
   blue: { hits: [540], rings: [[540, 200, 0.12], [1700, 300, 0.12], [3300, 380, 1], [4300, 520, 0.3]], blasts: [[0, 0.06], [0.11, 0.17], [0.22, 0.28], [0.33, 0.5]], loud: 1 },   // in a hurry: pip-pip-pip-peep
   pink: { hits: [440], rings: [[620, 260, 0.5], [1320, 300, 1], [2300, 420, 0.7], [3300, 600, 0.25]], blasts: [[0, 0.11], [0.12, 0.23, 1.26], [0.24, 0.35, 1.5], [0.36, 0.47, 1.26], [0.48, 0.74, 1.68]], loud: 1 },   // a musical horn, like on the long-distance buses
 };
+// The bus behind you: three long trumpets on compressed air, much lower than any tuk.
+const BUS = { hits: [233, 294, 349], rings: [[470, 120, 0.7], [900, 180, 1], [1420, 240, 0.8], [2300, 380, 0.35]], blasts: [[0, 0.16], [0.22, 0.38], [0.44, 1.15]], sag: 0.05, loud: 1.15 };
 export function hornWave(rate, { hits, rings, blasts, sag = 0.07 }) { // sag: how far the pitch drops while the button moves
   const out = new Float32Array(Math.ceil(rate * (blasts.at(-1)[1] + 0.08))), step = 2 * Math.PI / rate;
   const tones = rings.map(([f, dull, loud]) => { const r = Math.exp(-Math.PI * dull / rate); return { a: 2 * r * Math.cos(f * step), b: r * r, g: loud * Math.sin(f * step), y: 0, z: 0 }; });
@@ -40,11 +42,18 @@ export function hornWave(rate, { hits, rings, blasts, sag = 0.07 }) { // sag: ho
   return out.map(v => v / top);
 }
 const waves = {}, held = {};
-function honk(tuk, vol) {
+function honk(tuk, vol, passing = false) {
   if (!on || !ac || ac.state !== 'running') return;
-  if (!waves[tuk]) { const w = hornWave(ac.sampleRate, HORNS[tuk]); waves[tuk] = ac.createBuffer(1, w.length, ac.sampleRate); waves[tuk].copyToChannel(w, 0); }
+  if (!waves[tuk]) { const w = hornWave(ac.sampleRate, HORNS[tuk] || BUS); waves[tuk] = ac.createBuffer(1, w.length, ac.sampleRate); waves[tuk].copyToChannel(w, 0); }
   held[tuk]?.gain.setTargetAtTime(0, ac.currentTime, 0.008);   // pressed again: start over instead of piling up
-  const o = ac.createBufferSource(), g = held[tuk] = ac.createGain(); o.buffer = waves[tuk]; g.gain.value = vol * HORNS[tuk].loud; o.connect(g).connect(ac.destination); o.start();
+  const o = ac.createBufferSource(), g = held[tuk] = ac.createGain(); o.buffer = waves[tuk]; g.gain.value = vol * (HORNS[tuk] || BUS).loud; if (passing) { o.playbackRate.value = 1.08; o.playbackRate.setTargetAtTime(0.8, ac.currentTime + 0.5, 0.16); g.gain.setTargetAtTime(0, ac.currentTime + 0.8, 0.22); } o.connect(g).connect(ac.destination); o.start();
+}
+// The engine of the bus: a low growl that gets louder and higher the nearer it is. 0 is silence.
+let growl;
+export function engine(near) {
+  if (!ac || ac.state !== 'running') return; const v = on ? near : 0; if (!growl && !v) return;
+  if (!growl) { const g = ac.createGain(), f = ac.createBiquadFilter(); g.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 340; f.connect(g).connect(ac.destination); growl = { g, v: 0, o: [1, 1.51, 2.02].map(k => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 46 * k; o.connect(f); o.start(); return [o, k]; }) }; }
+  if (Math.abs(v - growl.v) < 0.03 && (v > 0 || !growl.v)) return; growl.v = v; growl.g.gain.setTargetAtTime(v ? 0.025 + v * 0.085 : 0, ac.currentTime, 0.12); for (const [o, k] of growl.o) o.frequency.setTargetAtTime((44 + v * 26) * k, ac.currentTime, 0.2);
 }
 const TUNE = [262, 294, 330, 392, 440, 523, 587, 659, 784, 880];
 // what plays when a present is opened: [seconds a beat, [pitch, beats]...]. For Christmas an old song, the others small tunes made for this.
@@ -65,6 +74,9 @@ export const sounds = {
   count: () => note(392, 0.14, 'square', 0.05),
   go: () => note(784, 0.34, 'square', 0.06),
   horn: (tuk, loud = 1) => honk(HORNS[tuk] ? tuk : 'red', 0.2 * loud),
+  bus: (loud = 1, passing = false) => honk('bus', 0.17 * loud, passing),
+  gear: () => { note(92, 0.22, 'sawtooth', 0.07, 0, 58); note(62, 0.42, 'sawtooth', 0.09, 0.2, 128); },   // the bus shifts up
+  boost: () => { note(330, 0.3, 'triangle', 0.1, 0, 1320); note(1320, 0.16, 'square', 0.025, 0.2, 1760); },
   pop: (k = 1) => note(420 + 90 * k, 0.12, 'sine', 0.11, 0, 900 + 90 * k),
   join: () => [440, 659].forEach((f, i) => note(f, 0.13, 'triangle', 0.1, i * 0.09)),
   gone: () => [440, 294].forEach((f, i) => note(f, 0.15, 'triangle', 0.07, i * 0.1)),

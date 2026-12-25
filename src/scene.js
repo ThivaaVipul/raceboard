@@ -1,6 +1,7 @@
 // Draws the road and the tuks on one canvas, in one of the places from src/places.js. Units are "tuk units": a tuk is about 90 tall.
 import { PLACES, ROOF, box, colorsOf, dot, shop } from './places.js';
 import { FEASTS, LONG, gift, santaHat, snowCap, sparkle } from './festive.js';
+import { bus, shout, sign } from './bus.js';
 import { BODY, flag, glow, lights, paint, sticker } from './trim.js';
 export const COLORS = {
   red: ['#e0313a', '#a91c31'], yellow: ['#ffc91f', '#d89200'], green: ['#1fa86a', '#0f7450'],
@@ -13,7 +14,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 export class Scene {
   constructor(canvas) {
     this.cv = canvas; this.c = canvas.getContext('2d'); this.bits = []; this.cache = new Map();
-    this.time = 0; this.scroll = 0; this.night = false; this.calm = false; this.place = 'colombo'; this.fade = 0; this.zoom = this.zoomTo = 1; this.feast = this.show = null; this.resize();
+    this.time = 0; this.scroll = 0; this.night = false; this.calm = false; this.place = 'colombo'; this.fade = 0; this.zoom = this.zoomTo = 1; this.feast = this.show = null; this.signs = []; this.shake = 0; this.resize();
   }
   resize() {
     const r = this.cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
@@ -57,7 +58,7 @@ export class Scene {
     const far = this.calm ? 0 : this.scroll;
     // up close, in the garage: everything grows around the middle of your tuk
     this.zoom = this.calm ? this.zoomTo : this.zoom + (this.zoomTo - this.zoom) * (1 - Math.exp(-dt * 7));
-    const z = this.d * this.zoom; c.setTransform(z, 0, 0, z, W / 2 * (this.d - z), (H - 80 * s) * (this.d - z));
+    const z = this.d * this.zoom; const jolt = this.calm ? 0 : this.shake * s * this.d; c.setTransform(z, 0, 0, z, W / 2 * (this.d - z) + Math.sin(this.time * 47) * jolt, (H - 80 * s) * (this.d - z) + Math.sin(this.time * 61) * jolt);
     const horizon = this.roadY - 44 * s;
     let g = c.createLinearGradient(0, 0, 0, horizon); g.addColorStop(0, P.sky[0]); g.addColorStop(1, P.sky[1]);
     c.fillStyle = g; c.fillRect(0, 0, W, horizon + 1);
@@ -115,11 +116,13 @@ export class Scene {
     if (here.rain && !feast?.snow) this.puddles(P);
     for (const x of lamps) lamp(c, x, this.roadY - 2 * s, s, P, this.night);
     if (feast) for (const x of lamps) { const o = this.stamp('hang', 34, 48, feast.hang), a = this.calm ? 0 : Math.sin(this.time * 1.7 + x * 0.01) * 0.07; c.save(); c.translate(x + 17 * s, this.roadY - 99 * s); c.rotate(a); c.drawImage(o, -17 * s, 0, 34 * s, 48 * s); c.restore(); }
+    for (const m of this.signs) if (m.x > -90 * s && m.x < W + 90 * s) { c.save(); c.translate(m.x, this.roadY + 3 * s); c.scale(s, s); sign(c, m, P.ink); c.restore(); }
     const gate = start && start.x > -200 * s;
     if (gate) this.start(start, P, true);
     if (finish != null && finish < W + 200 * s && finish > -200 * s) this.finish(finish, P, true);
     for (const t of tuks) {
       const x = t.x + this.laneX(t.lane), y = this.laneY(t.lane);
+      if (t.bus) { this.bus(t, x, y, dt); continue; }
       if (x < -120 * s || x > W + 120 * s) continue;
       if (!this.calm) {
         if (t.stall > 0 && Math.random() < dt * 22) this.puff(x - 54 * s, y - 16 * s, '#6f6880', 1.4);
@@ -137,6 +140,12 @@ export class Scene {
     this.drawBits(dt, move);
     if (this.show) { this.show.t += dt; feast.show(this, this.show.t, dt); if (this.show.t > LONG) this.show = null; }
     if (this.fade > 0) { c.globalAlpha = Math.min(1, this.fade); c.drawImage(this.old, 0, 0, W, H); c.globalAlpha = 1; if ((this.fade -= dt * 2.2) <= 0) this.old = null; }
+  }
+  bus(t, x, y, dt) { // the one behind you in Chase; x is its front bumper
+    const { c, s, W } = this; if (x < -10 * s || x > W + 330 * s) return;
+    c.save(); c.translate(x, y); c.scale(s, s); bus(c, (w, h, draw) => this.stamp('bus', w, h, draw, true), s * this.d, { ...t, night: this.night, tick: this.calm ? 0.4 : this.time }); c.restore();
+    if (!this.calm && t.dust && Math.random() < dt * 60) this.puff(x - rand(20, 300) * s, y - rand(2, 16) * s, this.night ? '#8d7fa3' : '#e3d9cf', 2.2);
+    if (t.call) { c.save(); c.scale(s, s); shout(c, Math.max(74, x / s - 40), Math.max(y / s - 158, 52 / s + 14), t.call); c.restore(); }
   }
   puddles(P) { // water on the road, holding a bit of sky
     const { c, s, W } = this, span = W + 380 * s;

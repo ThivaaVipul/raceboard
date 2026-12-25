@@ -7,8 +7,11 @@ export const LETTERS = 'abcdefghijklmnopqrstuvwxyz ';
 // One finished race. `t` is when, in seconds; a race from before this was kept has a speed only.
 export function addRun(saved, run, { now, touch, place, of }) {
   saved.runs = [...saved.runs, { t: Math.round(now / 1000), w: Math.round(speed(run.text.length, run.time) * 10) / 10, a: accuracy(run), f: fingerprint(run.text), p: place, of, d: touch ? 1 : 0 }].slice(-KEEP);
+  addLetters(saved, run.text, run.missed);
+}
+export function addLetters(saved, text, missed) {
   const all = saved.letters;
-  [...run.text].forEach((c, i) => { const l = all[c] ||= [0, 0]; l[0]++; if (run.missed.has(i)) l[1]++; });
+  [...text].forEach((c, i) => { const l = all[c] ||= [0, 0]; l[0]++; if (missed.has(i)) l[1]++; });
   for (const l of Object.values(all)) if (l[0] > 300) { l[0] /= 2; l[1] /= 2; }   // old slips fade, so getting better shows
 }
 // Somebody who played before: their last few speeds are the start of the line.

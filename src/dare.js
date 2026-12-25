@@ -4,8 +4,8 @@ import { fingerprint, speed } from './model.js';
 import { cleanName } from './rooms.js';
 
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-const put = (n, size) => { let s = ''; for (let i = 0; i < size; i++) { s = ABC[n % 64] + s; n = Math.floor(n / 64); } return s; };
-const get = s => [...s].reduce((n, c) => n * 64 + ABC.indexOf(c), 0);
+export const put = (n, size) => { let s = ''; for (let i = 0; i < size; i++) { s = ABC[n % 64] + s; n = Math.floor(n / 64); } return s; };
+export const get = s => [...s].reduce((n, c) => n * 64 + ABC.indexOf(c), 0);
 const ends = text => [...text].flatMap((c, i) => c === ' ' ? [i] : []);   // where each word but the last is over
 
 // `at` is when each letter was typed, `color` a number below 8, `place` one below 4. The z at the end is there because some apps leave the
