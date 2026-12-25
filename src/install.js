@@ -13,7 +13,8 @@ export function createInstall(game) {
   addEventListener('appinstalled', () => { offer = null; game.saved.installed = true; game.save(); paint(); game.installed(); });
   $('install').lastChild.textContent = game.touch ? 'Put it on your phone' : 'Install on this computer';
   $('install').onclick = async () => {
-    if (!offer) { $('how').classList.toggle('apple', apple); return $('how').showModal(); }
+    if (!offer) { $('how').className = apple ? 'apple' : navigator.brave ? 'in-brave' : '';   // Brave on Android cannot install web apps (brave-browser issue 7357)
+      return $('how').showModal(); }
     const o = offer; offer = null; const { outcome } = await o.prompt();
     if (outcome === 'accepted') game.toast('Installing. Look for the tuk on your home screen.', 4000);
     paint();

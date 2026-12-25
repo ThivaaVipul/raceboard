@@ -16,7 +16,7 @@
 - **Race friends.** Make a room, send the link, and up to five people race the same text live, on phones and laptops together. Everyone starts on the same line. Turn on **Fair race** and slower typers get a shorter text, so a beginner can beat a fast friend.
 - **Tournaments.** Choose 3, 5 or 7 races in the room. Each race gives 10, 7, 5, 3 and 1 points in finishing order, and the last one ends at a podium. Level on points, the faster in the last race wins.
 - **Honk.** Tap a friend's tuk to honk at them, or send everyone a 😂 🔥 😭 👏. Nobody hears it while they are typing.
-- **On your phone.** Tap **Put it on your phone** for an icon on the home screen, no browser bars, and racing alone without internet. New versions arrive by themselves, between races.
+- **On your phone.** Tap **Put it on your phone** for an icon on the home screen, no browser bars, and racing alone without internet. New versions arrive by themselves, between races. Brave on Android can only make a shortcut that opens in the browser; Chrome installs the full app.
 - **Day and night.** The road follows your device's light or dark theme, and movement calms down for people who ask their device for less motion.
 
 Swipes, suggestions and pasted words do not count, so every letter is tapped.
