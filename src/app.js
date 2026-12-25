@@ -7,6 +7,8 @@ import { createFriends, possible } from './friends.js';
 import * as D from './daily.js';
 import { isDare, makeDare, readDare } from './dare.js';
 import { createInstall } from './install.js';
+import { createProgress } from './progress.js';
+import { addRun, firstRuns } from './stats.js';
 import { codeFrom, cleanName, along, say, isAre, SAYS } from './rooms.js';
 
 const $ = id => document.getElementById(id);
@@ -21,6 +23,7 @@ const KEY = 'raceboard.v1', saved = { pack: 'english', level: 'even', color: 're
 try { // the second key is from before the game was renamed
   Object.assign(saved, JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('takatuk.v1') || '{}')); } 
 catch { /* private window: play without memory */ }
+firstRuns(saved);
 if (!PACKS[saved.pack]) saved.pack = 'english';
 if (!M.LEVELS[saved.level]) saved.level = 'even';
 if (!COLORS[saved.color]) saved.color = 'red';
@@ -102,13 +105,13 @@ if (!scene.calm) caps.forEach((c, i) => setTimeout(() => { c.classList.add('down
 
 // ---- a race
 const remember = text => { saved.seen = [...saved.seen.filter(t => t !== text), text].slice(-30); };   // so texts do not come back soon
-function begin(text) {
+function begin(text, news) {
   wake();
   const free = others(saved.color);
   text ||= M.pickText(PACKS[saved.pack].texts.filter(t => t !== D.dailyText(saved.pack, PACKS[saved.pack].texts, today())), saved.seen);   // the daily stays a surprise
   remember(text);
   const pace = M.rivalSpeeds(saved.level, M.usualSpeed(recent(), touch)), first = Math.floor(Math.random() * 3);
-  launch({ text, color: saved.color, rivals: [0, 1, 2].map(i => {
+  launch({ text, news, color: saved.color, rivals: [0, 1, 2].map(i => {
     const wpm = pace[(i + first) % 3], times = M.driverTimes(text.length, wpm);
     return { name: NAMES[i], color: free[i], wpm, times, time: times.at(-1) };
   }) });
@@ -291,7 +294,8 @@ addEventListener('keydown', e => {
   } else if (view === 'home') {
     if (/^[a-z]$/i.test(e.key)) { tapCap(e.key.toLowerCase()); sounds.key(e.key.charCodeAt(0) % 9); cruise = Math.min(3, cruise + 0.5); }
     if (e.key === 'Enter' && !e.target.closest('button')) { e.preventDefault(); begin(); }
-  } else if (view === 'result' && e.key === 'Enter' && !e.target.closest('button,input') && performance.now() - (race?.ended || 0) > 600) { e.preventDefault(); $('again').click(); }
+  } else if (view === 'progress') { if (e.key === 'Escape') goHome(); }
+  else if (view === 'result' && e.key === 'Enter' && !e.target.closest('button,input') && performance.now() - (race?.ended || 0) > 600) { e.preventDefault(); $('again').click(); }
 });
 
 const mine = r => along(r.run.i, 0, r.run.text.length) * r.len;   // in letters of the whole road
@@ -320,7 +324,7 @@ function dareKeys(on, back) { // the third small button: copy the result, or cha
 }
 function results() {
   const r = race, mine = table(true), list = recent(), before = list.length ? M.usualSpeed(list, touch) : 0, best = saved.best;
-  list.push(mine); if (list.length > 5) list.shift(); saved.races++; saved.best = Math.max(best, mine); save();
+  list.push(mine); if (list.length > 5) list.shift(); saved.races++; saved.best = Math.max(best, mine); addRun(saved, r.run, { now: Date.now(), touch, place: standing(), of: 1 + r.rivals.filter(b => !b.gone || b.time < Infinity).length }); save();
   $('r-acc').textContent = M.accuracy(r.run) + '%'; $('r-time').textContent = r.run.time.toFixed(1);
   const slips = M.missedLetters(r.run), diff = Math.round(mine - before), say = [];
   if (r.daily?.practice) say.push(`Practice: your daily result stays at ${Math.round(saved.daily[r.daily.pack].wpm)}.`);
@@ -379,7 +383,7 @@ $('town').onclick = () => { // the next place
 $('town').ariaLabel = `Place: ${PLACES[saved.place].name}. Go to the next one`;
 function step(dt) {
   const s = scene.s, tuks = []; let move = 0, line = null, gate = null;
-  if (view === 'home' || view === 'join' || view === 'result' && !race) {
+  if (view === 'home' || view === 'join' || view === 'progress' || view === 'result' && !race) {
     cruise = Math.max(0, cruise - dt); move = scene.calm ? 0 : (70 + cruise * 90) * s * dt;
     homeV -= 900 * dt; homeHop = Math.max(0, homeHop + homeV * dt); if (!homeHop) homeV = 0;
     race0.spin += move / s / 12; tuks.push({ lane: 2, x: scene.W / 2 - 26 * s, color: saved.color, spin: race0.spin, hop: homeHop, tilt: -cruise * 0.02, rush: cruise > 1, me: false });
@@ -501,6 +505,7 @@ friends = createFriends({
     if (view === 'result' && !race.podium) table(false);
   },
 });
+createProgress({ saved, touch, show, wake, begin, home: goHome, view: () => view });
 $('friends').hidden = !possible;
 $('friends').onclick = () => { wake(); friends.ask(null); };
 function invited() { // a link in somebody's shared daily result, in the language they raced

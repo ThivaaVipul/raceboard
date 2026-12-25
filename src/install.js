@@ -11,7 +11,7 @@ export function createInstall(game) {
   function paint() { $('install').hidden = asApp() || window !== top || (offer ? false : !game.touch || game.saved.installed); }
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; game.saved.installed = false; paint(); });
   addEventListener('appinstalled', () => { offer = null; game.saved.installed = true; game.save(); paint(); game.installed(); });
-  $('install').lastChild.textContent = game.touch ? 'Put it on your phone' : 'Install on this computer';
+  $('install').lastChild.textContent = game.touch ? 'Get the app' : 'Install';
   $('install').onclick = async () => {
     if (!offer) { $('how').className = apple ? 'apple' : navigator.brave ? 'in-brave' : '';   // Brave on Android cannot install web apps (brave-browser issue 7357)
       return $('how').showModal(); }

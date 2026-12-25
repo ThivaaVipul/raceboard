@@ -47,7 +47,7 @@
       <fieldset><legend>Your tuk</legend><div id="colors"></div></fieldset>
       <button class="key big" id="start">Start race</button>
       <div id="more"><button class="key" id="daily" type="button">Daily race</button><button class="key" id="friends" type="button" hidden>Race friends</button></div>
-      <button id="install" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4.5-4.5L12 14l4.5-4.5M5 15v4.5h14V15"/></svg><span></span></button>
+      <div id="extra"><button class="soft" id="progress" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3.5L20 6M15 6h5v5"/></svg><span>My progress</span></button><button class="soft" id="install" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4.5-4.5L12 14l4.5-4.5M5 15v4.5h14V15"/></svg><span></span></button></div>
       <p id="note"></p>
     </form>
 
@@ -64,6 +64,20 @@
       <p id="dare-text"></p>
       <button class="key big" id="dare-go" type="button"></button>
       <button class="key" id="dare-back" type="button">Not now</button>
+    </div>
+
+    <div id="stats">
+      <h2 id="progress-title" tabindex="-1">My progress</h2>
+      <p id="progress-say"></p>
+      <dl><div><dt>usual speed</dt><dd id="p-usual"></dd></div><div><dt>best speed</dt><dd id="p-best"></dd></div><div><dt>races</dt><dd id="p-races"></dd></div></dl>
+      <section id="speed-box"><h3>Speed, words a minute</h3><p class="keys"><span><i class="race"></i>one race</span><span><i class="usual"></i>your usual speed</span></p>
+        <div id="speed-wrap"><div id="speed" role="img" tabindex="0"></div><div id="speed-tip" hidden></div></div></section>
+      <section id="letters-box"><h3>Letters that slip</h3><p id="heat-say" role="status"></p><div id="heat"></div>
+        <p class="keys" aria-hidden="true">Slips in 100 <span><i class="h0"></i>none</span><span><i class="h1"></i>1 to 2</span><span><i class="h2"></i>3 to 6</span><span><i class="h3"></i>7 or more</span></p>
+        <button class="key" id="drill" type="button">Practise these letters</button></section>
+      <section id="best-box"><h3>Best races</h3><ul id="best"></ul>
+        <details><summary>Latest races</summary><table><thead><tr><th>When</th><th>Speed</th><th>Right</th><th>Place</th></tr></thead><tbody id="latest"></tbody></table></details></section>
+      <button class="key big" id="progress-back" type="button">Back</button>
     </div>
 
     <div id="lobby">

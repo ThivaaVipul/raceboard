@@ -16,15 +16,16 @@
 - **Beat my time.** After a race, tap **Challenge** to send a friend a link. They race your tuk just as you drove it, whenever they like, and can send their own run back.
 - **Race friends.** Make a room, send the link, and up to five people race the same text live, on phones and laptops together. Everyone starts on the same line. Turn on **Fair race** and slower typers get a shorter text, so a beginner can beat a fast friend.
 - **Tournaments.** Choose 3, 5 or 7 races in the room. Each race gives 10, 7, 5, 3 and 1 points in finishing order, and the last one ends at a podium. Level on points, the faster in the last race wins.
+- **My progress.** Your speed over time, a keyboard that shows which letters slip, a race to practise them, and your best races to try again. It stays on your device.
 - **Honk.** Every tuk colour has its own horn, from the plain peep-peep to an old rubber bulb. Tap a friend's tuk to honk at them, or send everyone a 😂 🔥 😭 👏. Nobody hears it while they are typing.
-- **On your phone.** Tap **Put it on your phone** for an icon on the home screen, no browser bars, and racing alone without internet. New versions arrive by themselves, between races. Brave on Android can only make a shortcut that opens in the browser; Chrome installs the full app.
+- **On your phone.** Tap **Get the app** for an icon on the home screen, no browser bars, and racing alone without internet. New versions arrive by themselves, between races. Brave on Android can only make a shortcut that opens in the browser; Chrome installs the full app.
 - **Day and night.** The road follows your device's light or dark theme, and movement calms down for people who ask their device for less motion.
 
 Swipes, suggestions and pasted words do not count, so every letter is tapped.
 
 ## Privacy
 
-Racing alone uses no server, account or tracking. Your speeds and choices stay in your browser's storage, and the fonts are served from this repo.
+Racing alone uses no server, account or tracking. Your speeds, slips and choices stay in your browser's storage, and the fonts are served from this repo.
 
 A challenge link holds the name you typed, your tuk's colour, the place, which text it was and when you finished each word. It is all in the link itself, so only people you send it to can see it.
 
@@ -49,6 +50,8 @@ To try friend rooms on your own computer, also run `npm run rooms`, which starts
 | `src/dare.js` | Packs a race into a "beat my time" link and reads it back. No page code, fully tested |
 | `src/scene.js` | Draws the road and the tuks on a canvas |
 | `src/places.js` | The four places: colours, buildings, trees and landmarks, all drawn in code |
+| `src/stats.js` | What your races add up to. No page code, fully tested |
+| `src/progress.js` | The page about your progress |
 | `src/rooms.js` | The rules of a friend room. No page or network code, fully tested |
 | `src/friends.js` | The room's screens and turns |
 | `src/net.js` | Talks to Firebase, loaded only when a room is opened |
