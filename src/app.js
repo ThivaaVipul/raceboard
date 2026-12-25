@@ -79,13 +79,13 @@ function home(note) {
   $('daily').ariaLabel = done ? 'Daily race, done. See your result' : 'Daily race';
 }
 $('setup').addEventListener('change', e => {
-  saved[e.target.name] = e.target.value; save(); wake(); sounds.key(4);
+  saved[e.target.name] = e.target.value; save(); wake(); e.target.name === 'color' ? sounds.horn(saved.color) : sounds.key(4);
   home({ pack: PACKS[saved.pack].hint, level: M.LEVELS[saved.level].hint }[e.target.name]);
-  if (e.target.name === 'color') hop(9);
+  if (e.target.name === 'color') { hop(9); if (!saved.horns && saved.sound) { saved.horns = true; save(); toast('Every tuk has its own horn.'); } }
 });
 $('setup').addEventListener('submit', e => { e.preventDefault(); begin(); });
 const paintSound = () => { $('sound').ariaPressed = String(saved.sound); setSound(saved.sound); };
-$('sound').onclick = () => { saved.sound = !saved.sound; save(); paintSound(); wake(); sounds.horn(); };
+$('sound').onclick = () => { saved.sound = !saved.sound; save(); paintSound(); wake(); sounds.horn(saved.color); };
 const hop = v => { if (!scene.calm && homeHop === 0) homeV = v * 22; };
 $('stage').addEventListener('click', e => { // in a room: tap a tuk to honk at that friend, or anywhere else to honk at all
   if (!friends.inRoom() || view === 'race' && race.phase !== 'wait' || e.target.closest('button')) return;
@@ -93,7 +93,7 @@ $('stage').addEventListener('click', e => { // in a room: tap a tuk to honk at t
   wake(); friends.react(1, t && t.uid !== 'me' ? t.uid : null);
 });
 $('stage').addEventListener('pointerdown', e => { if (view === 'race' && race?.phase === 'wait') e.preventDefault(); });   // the keyboard stays open
-$('stage').addEventListener('pointerdown', e => { if (view !== 'race' && !friends.inRoom() && !e.target.closest('button')) { wake(); sounds.horn(); hop(10); } });
+$('stage').addEventListener('pointerdown', e => { if (view !== 'race' && !friends.inRoom() && !e.target.closest('button')) { wake(); sounds.horn(view === 'dare' ? dared.color : saved.color); hop(10); } });
 const caps = [...document.querySelectorAll('h1 span')];
 function tapCap(ch) { const c = caps.filter(x => x.textContent === ch && !x.classList.contains('down'))[0]; if (c) { c.classList.add('down'); setTimeout(() => c.classList.remove('down'), 130); } }
 if (!scene.calm) caps.forEach((c, i) => setTimeout(() => { c.classList.add('down'); setTimeout(() => c.classList.remove('down'), 110); }, 350 + i * 95));
@@ -165,7 +165,7 @@ function challenged() { // somebody opened such a link
   $('dare-title').textContent = `${d.name} challenges you!`;
   $('dare-text').textContent = `Beat ${d.time.toFixed(1)} seconds, ${Math.round(d.wpm)} words a minute, in ${PACKS[d.pack].name}. Typed on a ${d.touch ? 'phone' : 'laptop'}.${saved.races ? '' : ' Type the words to drive your tuk.'}`;
   $('dare-go').textContent = `Race ${d.name}`; show('dare'); $('dare-go').focus({ preventScroll: true });
-  const at = dared; setTimeout(() => { if (dared === at && view === 'dare') { bubbles.set('ghost', { what: 'horn', at: performance.now() }); sounds.horn(); } }, scene.calm ? 0 : 1100);
+  const at = dared; setTimeout(() => { if (dared === at && view === 'dare') { bubbles.set('ghost', { what: 'horn', at: performance.now() }); sounds.horn(at.color); } }, scene.calm ? 0 : 1100);
   return true;
 }
 function chase() {
@@ -452,7 +452,7 @@ function said({ uid = 'me', name, color, kind, to, hurry }) {
   bubbles.set(uid, { what, at: now }); if (to) startled.set(to, now);
   if (tuk && !horn) scene.cheer(tuk, what);
   if (driving) return;                          // seen, but not heard, by those who are typing
-  horn ? sounds.horn(1.09 ** (Object.keys(COLORS).indexOf(color) - 2), to === 'me' ? 1.5 : 1) : sounds.pop(kind);
+  horn ? sounds.horn(color, to === 'me' ? 1.5 : 1) : sounds.pop(kind);
   if (to === 'me') { try { navigator.vibrate?.([70, 50, 70]); } catch { /* not allowed here */ } toast(hurry ? `${name} honked at you. Get ready!` : `${name} honked at you!`); }
   else if (!tuk) toast(horn ? `${name} honked.` : `${name}: ${what}`, 1800);
   else if (uid === 'me' && horn && !to && !saved.honked) { saved.honked = true; save(); toast('Tap one tuk to honk only at that friend.', 3600); }
