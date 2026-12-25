@@ -32,7 +32,7 @@ export function createFriends(game) {
     try {
       net ||= await import('./net.js');
       me = { name: game.saved.name, color: game.saved.color, usual: game.usual(), ready: 0, race: 0, p: 0, wins: 0 };
-      const r = { code, n: null, waiting: false, state: {}, list: [], colors: {} };
+      const r = { code, n: null, waiting: false, state: {}, list: [], colors: {}, cup: R.NO_CUP, mark: { wins: 0, ...R.NO_CUP, round: 0, points: 0 }, base: 0, times: new Map(), bases: new Map(), board: new Map(), kept: kept(code) };
       let slow; const late = new Promise((_, no) => { slow = setTimeout(() => no(new Error('slow')), 15000); });
       const joining = net.join(code, me, R.MAX, s => { r.state = s; if (room === r) update(); }, on => { const was = r.online; r.online = on; if (room === r) { link(was, on); lobby(); } });
       joining.catch(() => {}); 
@@ -53,20 +53,110 @@ export function createFriends(game) {
   // ---- everything that changes in the room arrives here
   function update() {
     const r = room, { race } = r.state;
-    r.list = R.inOrder(r.state.players); r.colors = R.colorsFor(r.list, PALETTE); notice(r);
-    if (r.n === null) r.n = race?.n || 0;                     // races before we came are not ours
+    r.list = R.inOrder(r.state.players); r.colors = R.colorsFor(r.list, PALETTE);
+    let changed = adopt(r); notice(r);
+    if (r.n === null) { r.n = race?.n || 0; changed = newRace(r) || changed; }   // races before we came are not ours
     else if (race && race.n !== r.n) {
-      r.n = race.n;
+      r.n = race.n; changed = newRace(r) || changed;
       if (r.waiting && race.grid?.[r.link.uid] != null) go(race);
       else if (r.waiting && !document.hidden) { me.ready = r.n + 1; r.link.push(); }
     }
     if (race && r.racing === race.n) {
       game.rivals(r.list.filter(p => p.uid !== r.link.uid), race.n);
       const won = r.counted !== race.n && R.winnerOf(r.list, race);
-      if (won) { r.counted = race.n; if (won === r.link.uid) { me.wins++; r.link.push(); } }   // settled once, whoever leaves later
+      if (won) { r.counted = race.n; if (won === r.link.uid) { r.mark.wins++; changed = note(r); } }   // settled once, whoever leaves later
     }
+    changed = score(r) || changed;
+    if (changed) r.link.push();
     if (r.waiting) { game.lineup(others()); waiting(); start(false); }
-    lobby(); waitingForYou();
+    lobby(); waitingForYou(); showCup();
+  }
+
+  // ---- the tournament. Everybody counts their own points, from the same finishing times.
+  function kept(code) { // a reload, or a phone that closed the page, must not cost you your points
+    try { const k = JSON.parse(sessionStorage.getItem('raceboard.room')); return k?.code === code ? k.mark : null; } catch { return null; }
+  }
+  function note(r) {
+    me.wins = R.pack(r.mark);
+    try { sessionStorage.setItem('raceboard.room', JSON.stringify({ code: r.code, mark: r.mark })); } catch { /* private window */ }
+    return true;
+  }
+  function adopt(r) { // the newest choice in the room counts
+    const mine = r.list.find(p => p.uid === r.link.uid); if (!mine) return false;
+    let changed = false;
+    const others = r.list.filter(p => p !== mine), theirs = R.agreed(others), k = r.kept; r.kept = null;
+    if (k) {
+      r.mark.wins = k.wins; changed = true;
+      if (!others.length || R.sameCup(theirs, k)) { r.mark = k; r.cup = { v: k.v, from: k.from, races: k.races }; }
+    }
+    if (R.newer(theirs, r.cup)) {
+      const first = !r.seen; r.cup = theirs; Object.assign(r.mark, theirs, { round: 0, points: 0 }); r.base = 0; changed = true;
+      if (!first && game.view() !== 'race') game.toast(theirs.races ? `Tournament of ${theirs.races} races. ${R.POINTS[0]} points a win.` : 'The tournament is off. Every race stands alone.', 3400);
+    }
+    return changed && note(r);
+  }
+  function choose(races) {
+    const r = room, now = R.leg(r.cup, r.n), next = R.leg(r.cup, r.n + 1);
+    if ((next?.race > 1 || now && racingNow(r)) && !confirm('Stop this tournament? Everybody goes back to 0 points.')) return lobby();
+    r.cup = { v: Math.min(999, r.cup.v + 1), from: r.n + 1, races: races > 1 ? races : 0 };
+    Object.assign(r.mark, r.cup, { round: 0, points: 0 }); r.base = 0; note(r); r.link.push();
+    game.toast(races > 1 ? `Tournament of ${races} races. ${R.POINTS[0]} points a win.` : 'Every race stands alone.', 3000); lobby();
+  }
+  function newRace(r) { // race r.n has just begun, or was the latest when we came in
+    const now = R.leg(r.cup, r.n); r.times.clear(); r.bases.clear(); r.board.clear(); r.slow = 0; clearTimeout(r.hurry); r.hurry = 0;
+    const fresh = now && now.round !== r.mark.round; if (fresh) Object.assign(r.mark, { round: now.round, points: 0 });
+    r.base = r.mark.points; return !!fresh && note(r);
+  }
+  function score(r) {
+    const { race } = r.state, now = R.leg(r.cup, r.n); if (!race || !now) return false;
+    for (const p of r.list) {
+      if (p.race === r.n && p.t != null) r.times.set(p.uid, p.t);   // kept, so nobody gains when a friend leaves
+      else if (!r.times.has(p.uid)) r.bases.set(p.uid, R.pointsOf(p, r.cup, r.n));   // what they had before this race
+    }
+    const all = [...r.times.values()], total = p => p.uid === r.link.uid ? r.mark.points   // a finish arrives before the points for it, so work them out
+      : r.times.has(p.uid) && r.bases.has(p.uid) ? r.bases.get(p.uid) + R.pointsFor(r.times.get(p.uid), all) : R.pointsOf(p, r.cup, r.n);
+    let changed = false;
+    if (r.racing === r.n && me.t != null) {
+      const points = r.base + R.pointsFor(me.t, [...r.times].filter(([uid]) => uid !== r.link.uid).map(([, t]) => t));
+      if (points !== r.mark.points) { r.mark.points = points; changed = note(r); }
+    }
+    for (const p of r.list) r.board.set(p.uid, { uid: p.uid, name: p.name, color: r.colors[p.uid], t: p.race === r.n ? p.t : undefined, points: total(p) });
+    for (const [uid, b] of r.board) if (b.t == null && !r.list.some(p => p.uid === uid)) r.board.delete(uid);
+    return changed;
+  }
+  const racingNow = r => { const { race } = r.state; return !!race && r.list.some(p => p.race === race.n && race.grid?.[p.uid] != null && p.t == null); };
+  const typing = r => r.list.filter(p => p.uid !== r.link.uid && p.race === r.n && r.state.race?.grid?.[p.uid] != null && p.t == null).map(p => p.name);
+  function cupNews(r) { // said while the lamps light up
+    const now = R.leg(r.cup, r.n); if (!now) return '';
+    const list = R.standings([...r.list].map(p => ({ uid: p.uid, name: p.uid === r.link.uid ? 'You' : p.name, points: R.pointsOf(p, r.cup, r.n) }))), top = list.filter(p => p.points === list[0].points).sort((a, b) => (b.name === 'You') - (a.name === 'You'));
+    const lead = !list[0].points || top.length > 2 ? '' : top.length > 1 ? `${R.say(top.map(p => p.name))} are level.` : `${top[0].name} ${top[0].name === 'You' ? 'lead' : 'leads'} with ${top[0].points} points.`;
+    return now.race === 1 ? `Race 1 of ${now.of}. A win is worth ${R.POINTS[0]} points.` : `${now.race === now.of ? 'Last race!' : `Race ${now.race} of ${now.of}.`} ${lead}`;
+  }
+  function showCup() { // points under the result, and after the last race the podium
+    const r = room; if (!r || game.view() !== 'result' || r.shown === r.racing) return;
+    const now = R.leg(r.cup, r.racing), n = r.racing, last = now?.race === now?.of;
+    if (r.n === n && now) {
+      const still = typing(r), list = R.standings(r.board.values()), times = [...r.times.values()];
+      if (last && still.length && !r.hurry) r.hurry = setTimeout(() => { if (room === r) { r.slow = n; showCup(); } }, 20000);   // nobody waits for ever
+      if (last && (!still.length || r.slow === n)) r.final = { n, of: now.of, list, at: r.final?.n === n ? r.final.at : performance.now() };
+      $('cup-title').textContent = !last ? `Points after race ${now.race} of ${now.of}` : still.length && r.slow !== n ? `Last race. Waiting for ${R.say(still)} to finish.` : 'Adding up the points';
+      list.forEach((p, i) => {
+        let li = $('cup-list').querySelector(`[data-uid="${p.uid}"]`);
+        if (!li) { li = document.createElement('li'); li.dataset.uid = p.uid; li.append(document.createElement('b'), document.createElement('span'), document.createElement('em')); }
+        if ($('cup-list').children[i] !== li) $('cup-list').insertBefore(li, $('cup-list').children[i] || null);
+        const won = R.pointsFor(p.t, times), put = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+        li.style.setProperty('--c', COLORS[p.color][0]); li.classList.toggle('me', p.uid === r.link.uid);
+        put(li.children[0], p.uid === r.link.uid ? 'You' : p.name); put(li.children[1], String(p.points)); put(li.children[2], won ? `+${won}` : '');
+      });
+      for (const li of [...$('cup-list').children].slice(list.length)) li.remove();
+    }
+    const done = r.final?.n === n; $('cup').hidden = !now && !done; $('again').disabled = !!(last && now && r.n === n) || done;
+    if (done) { // a moment to read the race itself first
+      clearTimeout(r.podium); r.podium = setTimeout(() => {
+        if (room !== r || game.view() !== 'result' || r.racing !== n) return;
+        r.shown = n; $('again').disabled = false; game.podium(r.final.list, r.link.uid, r.final.of);
+      }, Math.max(r.shownAt + 2800, r.final.at + 1400) - performance.now());
+    }
   }
   // Tells you what the others just did, on the room and result screens. While racing, the road itself does that.
   function notice(r) {
@@ -117,14 +207,15 @@ export function createFriends(game) {
   function go(race) {
     const r = room; r.waiting = false; r.racing = race.n;
     Object.assign(me, { race: race.n, p: race.grid[r.link.uid], ready: 0 }); delete me.t; r.link.push();
-    game.race({ n: race.n, text: race.text, startAt: race.startAt, now: net.now, from: race.grid[r.link.uid], color: r.colors[r.link.uid],
+    game.race({ news: cupNews(r), n: race.n, text: race.text, startAt: race.startAt, now: net.now, from: race.grid[r.link.uid], color: r.colors[r.link.uid],
       rivals: r.list.filter(p => p.uid !== r.link.uid && race.grid[p.uid] != null).map(p => ({ uid: p.uid, name: p.name, color: r.colors[p.uid], from: race.grid[p.uid] })) });
   }
 
   // ---- the room screen
   function lobby() {
     const r = room; if (!r) return;
-    const { race } = r.state, grid = race?.grid || {}, s = settings(), go = r.n + 1;
+    const { race } = r.state, grid = race?.grid || {}, s = settings(), go = r.n + 1, now = R.leg(r.cup, r.n), next = R.leg(r.cup, go);
+    const top = now ? Math.max(...r.list.map(p => R.pointsOf(p, r.cup, r.n))) : 0, over = r.final?.n === r.n && now?.race === now?.of && r.final.list[0];
     const inRace = p => race && p.race === race.n && grid[p.uid] != null, racing = r.list.some(p => p.uid !== r.link.uid && inRace(p) && p.t == null);
     for (const [uid, li] of rows) if (!r.list.some(p => p.uid === uid)) { li.remove(); rows.delete(uid); }
     r.list.forEach((p, i) => {
@@ -135,21 +226,26 @@ export function createFriends(game) {
       li.style.setProperty('--c', COLORS[r.colors[p.uid]][0]); li.style.setProperty('--k', k);
       const [name, about, what] = li.children, put = (el, t) => { if (el.textContent !== t) el.textContent = t; };
       put(name, p.uid === r.link.uid ? `${p.name} (you)` : p.name);
-      put(about, [p.wins ? `${p.wins} ${p.wins === 1 ? 'win' : 'wins'}` : '', s.fair ? p.usual ? `${Math.round(p.usual)} wpm` : 'speed not known yet' : ''].filter(Boolean).join(', '));
+      const points = now ? R.pointsOf(p, r.cup, r.n) : 0;
+      put(about, [now ? `${points} points${top && points === top ? now.race < now.of ? ', in front' : ', first' : ''}` : p.wins ? `${p.wins} ${p.wins === 1 ? 'win' : 'wins'}` : '', s.fair ? p.usual ? `${Math.round(p.usual)} wpm` : 'speed not known yet' : ''].filter(Boolean).join(', '));
       put(what, ready ? 'Ready' : busyNow ? p.t != null ? 'Finished' : `Racing ${Math.round(k * 100)}%` : 'Not ready');
       li.classList.toggle('ready', ready); li.classList.toggle('racing', busyNow);
     });
     $('lobby').classList.toggle('alone', r.list.length < 2);
     for (const i of document.querySelectorAll('[name=room-pack]')) i.checked = i.value === s.pack;
     $('room-packs').style.setProperty('--at', Object.keys(PACKS).indexOf(s.pack)); $('fair').checked = s.fair;
+    for (const i of document.querySelectorAll('[name=cup]')) i.checked = +i.value === (r.cup.races || 1);
+    $('cups').style.setProperty('--at', R.CUPS.indexOf(r.cup.races || 1));
     const first = R.readyFor(r.list, go).filter(p => p.uid !== r.link.uid).map(p => p.name);
-    $('room-note').textContent = !r.online ? 'Connection lost. Trying again.' : r.list.length < 2 ? 'Send the link to a friend. They need no app and no account.' : racing ? 'A race is on. Tap ready to be in the next one.' : first.length ? `${R.isAre(first)} waiting for you.` : 'The race starts when everyone is ready.';
+    $('room-note').textContent = !r.online ? 'Connection lost. Trying again.' : r.list.length < 2 ? 'Send the link to a friend. They need no app and no account.' : racing ? 'A race is on. Tap ready to be in the next one.' : first.length ? `${R.isAre(first)} waiting for you.` : next?.race > 1 ? `Race ${next.race} of ${next.of} starts when everyone is ready.` : next ? over ? `${over.uid === r.link.uid ? 'You' : over.name} won the last tournament. Ready for another?` : `${next.of} races, starting when everyone is ready.` : 'The race starts when everyone is ready.';
     $('ready').classList.toggle('call', !!first.length && !racing);
     if (game.view() === 'lobby') game.lineup(others(), r.colors[r.link.uid]);
   }
   $('room-packs').innerHTML = Object.entries(PACKS).map(([k, v]) => `<label><input type="radio" name="room-pack" id="room-pack-${k}" value="${k}"><span>${v.name}</span></label>`).join('');
+  $('cups').innerHTML = R.CUPS.map(n => `<label><input type="radio" name="cup" id="cup-${n}" value="${n}" aria-label="${n === 1 ? 'One race' : `A tournament of ${n} races`}"><span>${n}</span></label>`).join('');
   $('lobby').addEventListener('change', e => {
-    if (!room) return; const s = { pack: document.querySelector('[name=room-pack]:checked')?.value || 'english', fair: $('fair').checked };
+    if (!room) return; if (e.target.name === 'cup') return choose(+e.target.value);
+    const s = { pack: document.querySelector('[name=room-pack]:checked')?.value || 'english', fair: $('fair').checked };
     room.mine = JSON.stringify(s); room.link.settings(s);
     if (e.target === $('fair')) game.toast(s.fair ? 'Slower typers now get a shorter text.' : 'Everyone now types the same text.', 3000);
   });
@@ -179,7 +275,8 @@ export function createFriends(game) {
   // ---- what the game tells us
   let sent = 0, later;
   return {
-    ask, enter, ready, leave, waitingForYou,
+    ask, enter, ready, leave,
+    result() { if (!room) return; room.shownAt = performance.now(); $('cup-list').replaceChildren(); waitingForYou(); showCup(); },
     away(hidden) { // nobody should be raced against while they are in another app
       if (!room?.waiting) return; me.ready = hidden ? 0 : room.n + 1; room.link.push(); if (!hidden) update();
     },
@@ -189,7 +286,7 @@ export function createFriends(game) {
       const gap = 250 - (performance.now() - sent), send = () => { sent = performance.now(); room?.link.push(); };
       gap <= 0 ? send() : later = setTimeout(send, gap);
     },
-    finished(i, t) { if (!room) return; clearTimeout(later); me.p = i; me.t = Math.max(0.01, +t.toFixed(3)); room.link.push(); },
+    finished(i, t) { if (!room) return; clearTimeout(later); me.p = i; me.t = Math.max(0.01, +t.toFixed(3)); room.link.push(); update(); },
     back(quit) { // to the room screen, from waiting, a race or its result
       room.waiting = false; me.ready = 0; if (quit) { me.race = 0; room.racing = 0; } room.link.push(); game.show('lobby'); lobby();
     },

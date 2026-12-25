@@ -35,3 +35,28 @@ test('the winner is known once everyone still in the race has finished', () => {
 test('accuracy counts first tries', () => {
   const r = createRun('cd'); press(r, 'x', 1); press(r, 'c', 1); press(r, 'd', 2); assert.equal(accuracy(r), 50);
 });
+test('the tournament and the points survive the trip inside one number', () => {
+  for (let i = 0; i < 3000; i++) {
+    const r = n => Math.floor(Math.random() * n), m = { wins: r(1000), v: r(1000), from: r(10000), races: [0, 3, 5, 7][r(4)], round: r(10), points: r(71) }, x = JSON.parse(JSON.stringify(R.pack(m)));
+    assert.ok(x >= 0 && x < 1000); const { wins, cup } = R.unpack(x); assert.deepEqual({ wins, ...cup }, m);
+  }
+  assert.deepEqual(R.unpack(4), { wins: 4, cup: { v: 0, from: 0, races: 0, round: 0, points: 0 } }); assert.equal(R.unpack(undefined).wins, 0);
+});
+test('tournaments count their own races, and start again when they end', () => {
+  const cup = { v: 1, from: 4, races: 3 }, at = n => { const l = R.leg(cup, n); return l && `${l.round}:${l.race}/${l.of}`; };
+  assert.deepEqual([3, 4, 6, 7, 9, 10].map(at), [null, '0:1/3', '0:3/3', '1:1/3', '1:3/3', '2:1/3']);
+  assert.equal(R.leg({ v: 2, from: 4, races: 0 }, 5), null);
+});
+test('the newest choice counts for everyone, whoever is asked', () => {
+  const p = (uid, v, from, races) => ({ uid, cup: { v, from, races, round: 0, points: 0 } }), a = p('a', 1, 1, 3), b = p('b', 2, 3, 0), c = p('c', 0, 0, 0);
+  assert.deepEqual(R.agreed([a, b, c]), { v: 2, from: 3, races: 0 }); assert.deepEqual(R.agreed([c, b, a]), R.agreed([a, b, c])); assert.equal(R.agreed([]).races, 0);
+});
+test('points go by finishing order, and old points do not count', () => {
+  assert.deepEqual([9, 8, 12, undefined].map((t, i, all) => R.pointsFor(t, all.filter(x => x != null && x !== t))), [7, 10, 5, 0]);
+  assert.equal(R.pointsFor(8, [8]), 10, 'a dead heat is worth the same to both');
+  const cup = { v: 2, from: 4, races: 3 }, p = { cup: { ...cup, round: 0, points: 17 } };
+  assert.equal(R.pointsOf(p, cup, 6), 17); assert.equal(R.pointsOf(p, cup, 7), 0, 'next tournament'); assert.equal(R.pointsOf(p, { ...cup, v: 3 }, 6), 0);
+});
+test('level on points, the faster in the last race comes first', () => {
+  assert.deepEqual(R.standings([{ uid: 'a', points: 17, t: 9 }, { uid: 'b', points: 17, t: 8 }, { uid: 'c', points: 20 }, { uid: 'd', points: 17 }]).map(p => p.uid), ['c', 'b', 'a', 'd']);
+});

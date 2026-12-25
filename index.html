@@ -57,6 +57,7 @@
       <button class="key big" id="ready" type="button">I'm ready</button>
       <div id="room-keys"><button class="key" id="invite" type="button">Invite friends</button><button class="key" id="leave" type="button">Leave room</button></div>
       <fieldset><legend>Text</legend><div class="seg" id="room-packs"></div></fieldset>
+      <fieldset><legend>Races</legend><div class="seg" id="cups"></div></fieldset>
       <label id="fair-row"><input type="checkbox" id="fair"><span id="switch"></span><span><b>Fair race</b> Slower typers get a shorter text</span></label>
     </div>
 
@@ -69,9 +70,12 @@
     <div id="result">
       <h2 id="headline" tabindex="-1"></h2>
       <p id="gap"></p>
+      <ul id="podium"></ul>
+      <p id="rest" hidden></p>
       <dl><div><dt>words a minute</dt><dd id="r-speed"></dd></div><div><dt>right first time</dt><dd id="r-acc"></dd></div><div><dt>seconds</dt><dd id="r-time"></dd></div></dl>
       <ol id="order"></ol>
       <p id="advice"></p>
+      <div id="cup" hidden><h3 id="cup-title" role="status"></h3><ul id="cup-list"></ul></div>
       <p id="waiting" role="status" hidden></p>
       <div id="next"><button class="key big" id="again" type="button">Race again</button><button class="key" id="same" type="button">Same text</button><button class="key" id="change" type="button">Change race</button><button class="key" id="copy" type="button">Copy result</button></div>
     </div>
