@@ -19,6 +19,7 @@
 - **Daily race.** One text and three rivals, the same for everyone, new at midnight. Your first finish counts, and you can share it as coloured squares: green for a clean word, yellow for one slip, red for more. It works without a server.
 - **Beat my time.** After a race, tap **Challenge** to send a friend a link. They race your tuk just as you drove it, whenever they like, and can send their own run back.
 - **Race friends.** Make a room, send the link, and up to five people race the same text live, on phones and laptops together. Everyone starts on the same line. Turn on **Fair race** and slower typers get a shorter text, so a beginner can beat a fast friend.
+- **Chase with friends.** Pick **Chase** in the room and one chaser is behind all of you. It is as fast as each of you usually types, so anybody can win. When it has you, you are out and watch the others. The last tuk left wins. It counts for tournaments too.
 - **Tournaments.** Choose 3, 5 or 7 races in the room. Each race gives 10, 7, 5, 3 and 1 points in finishing order, and the last one ends at a podium. Level on points, the faster in the last race wins.
 - **My tuk.** Paint, lights, flags and stickers to earn by racing often and cleanly, never by being fast. Friends see them in a room, and in your challenge links.
 - **My progress.** Your speed over time, a keyboard that shows which letters slip, a race to practise them, and your best races to try again. It stays on your device.
@@ -73,6 +74,7 @@ To try friend rooms on your own computer, also run `npm run rooms`, which starts
 | `src/garage.js` | The page where you dress your tuk |
 | `src/progress.js` | The page about your progress |
 | `src/rooms.js` | The rules of a friend room. No page or network code, fully tested |
+| `src/together.js` | The rules of the chase with friends, and how it travels without a change to the database rules |
 | `src/friends.js` | The room's screens and turns |
 | `src/net.js` | Talks to Firebase, loaded only when a room is opened |
 | `src/config.js` | Which Firebase project to use |

@@ -103,9 +103,11 @@
       <p id="room-note" role="status"></p>
       <button class="key big" id="ready" type="button">I'm ready</button>
       <div id="room-keys"><button class="key" id="invite" type="button">Invite friends</button><button class="key" id="leave" type="button">Leave room</button></div>
+      <fieldset><legend>Game</legend><div class="seg" id="games"><label><input type="radio" name="game" id="game-race" value="race"><span>Race</span></label><label><input type="radio" name="game" id="game-chase" value="chase"><span>Chase</span></label></div></fieldset>
       <fieldset><legend>Text</legend><div class="seg" id="room-packs"></div></fieldset>
-      <fieldset><legend>Races</legend><div class="seg" id="cups"></div></fieldset>
+      <fieldset><legend id="rounds">Races</legend><div class="seg" id="cups"></div></fieldset>
       <label id="fair-row"><input type="checkbox" id="fair"><span id="switch"></span><span><b>Fair race</b> Slower typers get a shorter text</span></label>
+      <p id="rule">One chaser is behind all of you. It is as fast as each of you usually types, so anyone can win. The last tuk left wins.</p>
     </div>
 
     <div id="race">

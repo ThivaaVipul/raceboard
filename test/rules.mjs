@@ -1,4 +1,6 @@
 // Tries to break into a room. Needs the emulator: npm run rooms
+import { gridFor, packSpot, toTime } from '../src/together.js';
+import { pack } from '../src/rooms.js';
 const DB='http://127.0.0.1:9000',NS='?ns=demo-raceboard-default-rtdb';
 const user=async()=>{const r=await(await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo',{method:'POST',headers:{'content-type':'application/json'},body:'{"returnSecureToken":true}'})).json();return{id:r.localId,t:r.idToken}};
 const put=async(u,path,v)=>(await fetch(`${DB}/${path}.json${NS}${u?'&auth='+u.t:''}`,{method:v===null?'DELETE':'PUT',body:v===null?undefined:JSON.stringify(v)})).ok;
@@ -20,6 +22,9 @@ await t('markup text',false,put(a,R+'/race',race(1,{text:'<b>x</b>'})));
 await t('start in the past',false,put(a,R+'/race',race(1,{startAt:5})));
 await t('race 1',true,put(a,R+'/race',race(1)));
 await t('race 1 again',false,put(a,R+'/race',race(1)));
+await t('a chase, with the usual speed behind each starting place',true,put(a,R+'/race',race(2,{grid:gridFor([{uid:a.id}])})));
+await t('where a driver is in a chase',true,put(a,R+'/players/'+a.id,{...P,race:2,p:packSpot(99999,1),t:toTime(0)}));
+await t('a chase chosen',true,put(a,R+'/players/'+a.id,{...P,wins:pack({wins:999,v:999,from:9999,races:7,round:9,points:99,chase:true})}));
 await t('delete race',false,put(a,R+'/race',null));
 await t('settings outsider',false,put(b,R+'/set',{pack:'english',fair:true}));
 await t('settings',true,put(a,R+'/set',{pack:'english',fair:true}));
@@ -27,5 +32,5 @@ await t('bad pack',false,put(a,R+'/set',{pack:'x',fair:true}));
 await t('bad code',false,put(a,'rooms/ABC/players/'+a.id,P));
 await t('wipe room',false,put(a,R,null));await t('root write',false,put(a,'x',1));
 await t('read signed out',false,get(null,R));await t('list rooms',false,get(a,'rooms'));await t('read room',true,get(a,R));
-console.log('rules:',bad?bad+' wrong':'25 checks ok');
+console.log('rules:',bad?bad+' wrong':'28 checks ok');
 process.exitCode = bad ? 1 : 0;

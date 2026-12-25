@@ -16,6 +16,7 @@ function meet(c, wpm) { c.base = perSecond(wpm); c.room = Math.max(14, c.base * 
 export const lead = (c, i) => i - c.at;                                   // at 0 it has you
 export const nearness = (c, i) => Math.min(1, Math.max(0, lead(c, i) / c.room));   // 1: far behind, 0: caught
 export const busSpeed = c => (c.base || 0) * (FIRST + STEP * c.gear) * 12;   // in words a minute
+export function near(c, i, k) { c.at = i - k * c.room; }                  // a friend told us where they are
 // One moment of driving. Says 'caught', 'gear' when the bus shifts up, or nothing.
 export function drive(c, i, now, dt) {
   if (c.base == null) {

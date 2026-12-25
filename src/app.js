@@ -10,6 +10,7 @@ import { createInstall } from './install.js';
 import { createProgress } from './progress.js';
 import { addLetters, addRun, firstRuns } from './stats.js';
 import * as C from './chase.js';
+import * as T from './together.js';
 import { CHASERS, big, isOf } from './chasers.js';
 import { MODES, createCards } from './cards.js';
 import { createGarage } from './garage.js';
@@ -131,7 +132,7 @@ function home(note) {
   $('mode-daily').parentNode.classList.toggle('news', !done); $('start').classList.remove('call');
   $('note').textContent = note || (fresh ? 'Type the words to drive. The first race learns your speed.' : hint ? touch ? 'Swipe the cards and pick how to play.' : 'Pick a card, then press Play.' : {
     race: saved.races ? `You usually type ${Math.round(M.usualSpeed(recent(), touch))} words a minute.` : 'The first race learns your speed.', chase: `${big(who.name)} ${isOf(who)} behind you here.`,
-    daily: done ? 'You have done this one. See how it went.' : 'The same text for everyone, today only.', trip: next === null ? 'You drove all the way to Jaffna.' : `Next stop: ${PLACES[ROUTE[next].place].name}.`, friends: 'Make a room and race together.' }[saved.mode]);
+    daily: done ? 'You have done this one. See how it went.' : 'The same text for everyone, today only.', trip: next === null ? 'You drove all the way to Jaffna.' : `Next stop: ${PLACES[ROUTE[next].place].name}.`, friends: 'Race together, or get chased together.' }[saved.mode]);
   $('start').textContent = saved.mode === 'daily' && done ? 'See result' : 'Play'; $('start').ariaLabel = `${$('start').textContent}, ${MODES[saved.mode]}`;
   garage.paint(); dress(); if (!fresh) choose(saved.mode, false);
   if (was && !fresh && !scene.calm) { $('modes').classList.remove('enter'); void $('modes').offsetWidth; $('modes').classList.add('enter'); }
@@ -197,12 +198,16 @@ function wordDone(r) {
 }
 let near = false;
 function quiet() { follow(null, null); if (near) { near = false; document.body.removeAttribute('data-near'); } }
-function hunt(r, dt) { // the one behind you, while you drive
+function hunt(r, dt, was) { // the one behind you, while you drive
   const c = r.chase, { who } = c, i = r.run.i, call = () => { c.call = who.calls[Math.floor(Math.random() * who.calls.length)]; c.callAt = r.clock; };
   if (r.phase === 'count' && r.clock > -1.5 && !c.hello) { c.hello = true; sounds.call(r.place, 0.7); call(); }
   if (r.phase !== 'go') return;
-  const what = C.drive(c.bus, i, r.clock, dt), k = C.nearness(c.bus, i);
-  if (what === 'caught') return caught(r);
+  let what = '', at = r.clock;
+  if (!r.net) what = C.drive(c.bus, i, r.clock, dt);
+  else for (at = Math.max(0, was); at < r.clock && what !== 'caught';) { const d = Math.min(0.1, r.clock - at); at += d; what = C.drive(c.bus, i, at, d) || what; }   // a phone that looked away for a while is told what it missed
+  const k = C.nearness(c.bus, i);
+  if (what === 'caught') return caught(r, at);
+  if (r.net) { if (lastOne(r)) return won(r); if (r.clock - (c.spoke || 0) > 0.6) { c.spoke = r.clock; friends.progress(spot(r)); } }
   if (what === 'gear') { sounds.gear(); news(['', `${big(who.name)} ${isOf(who)} speeding up!`, 'Faster!', 'Even faster!', `${who.are ? 'They are' : 'It is'} racing now!`][Math.min(4, c.bus.gear)], ''); }
   follow(r.place, 1 - k); scene.shake = Math.max(0, 0.32 - k) * 7 * who.shake;
   if (k < 0.25 !== near && (k < 0.25 || k > 0.36)) {
@@ -214,23 +219,73 @@ function hunt(r, dt) { // the one behind you, while you drive
   if (i >= 100 * ((c.told || 0) + 1)) { c.told = (c.told || 0) + 1; news(`${C.far(c.told * 100)}!`, 'good'); }
   if (r.clock - r.typed > 3 && $('paused').hidden) { r.typed = r.clock; news('Type the yellow letter to drive.', ''); }
 }
-function caught(r) { // they go past, and you are still on the road
-  const c = r.chase; r.phase = 'end'; r.endAt = r.clock; r.run.time = r.clock; r.stall = 1.6; sounds.call(r.place, 1.1, true); quiet(); $('caret').classList.add('end'); c.call = c.who.bye; c.callAt = r.clock;
-  tell(c.who.got, 'low left bad', 2300); try { navigator.vibrate?.([80, 60, 160]); } catch { /* not allowed here */ } setTimeout(() => { if (race === r) chaseOver(r); }, 2300);
+function caught(r, at = r.clock) { // they go past, and you are still on the road
+  const c = r.chase; r.phase = 'end'; r.endAt = r.clock; r.run.time = at; if (r.net) over(r, at); r.stall = 1.6; sounds.call(r.place, 1.1, true); quiet(); $('caret').classList.add('end'); c.call = c.who.bye; c.callAt = r.clock;
+  tell(c.who.got, 'low left bad', 2300); try { navigator.vibrate?.([80, 60, 160]); } catch { /* not allowed here */ } setTimeout(() => { if (race === r) r.net ? roomOver(r) : chaseOver(r); }, 2300);
 }
+// ---- the chase with friends: one chaser for the whole room, and the last tuk left wins
+const spot = r => T.packSpot(r.run.i, C.nearness(r.chase.bus, r.run.i)), driving = r => r.rivals.filter(b => !b.gone && b.time === Infinity);
+const over = (r, lasted) => { r.out = +T.toTime(lasted).toFixed(3); friends.finished(spot(r), r.out); };
+// A friend whose connection just broke gets a few seconds to come back before you have won.
+const lastOne = r => r.rivals.some(b => b.time < Infinity) && r.rivals.every(b => b.time < Infinity || b.gone && performance.now() - b.goneAt > 6000);
+function won(r) {
+  const c = r.chase; r.phase = 'end'; r.endAt = r.clock; r.stall = 0; r.run.time = Math.max(r.clock, ...r.rivals.filter(b => b.time < Infinity).map(b => T.lasted(b.time) + 0.01)); over(r, r.run.time); c.beaten = true; c.call = c.who.bye; c.callAt = r.clock;
+  quiet(); $('caret').classList.add('end'); tell('You win! The last tuk left!', 'good', 2700); sounds.win(); scene.confetti(); scene.treat(); if (!scene.calm) r.hopV = 150; setTimeout(() => { if (race === r) roomOver(r); }, 2700);
+}
+function heardChase(b, p, r) { // where a friend is, and whether it has them
+  const { i, k } = T.unpackSpot(p.p); b.goal = i; b.k = k; if (p.t == null || b.time < Infinity) return;
+  b.time = p.t; const left = driving(r), me = r.phase !== 'end', c = r.chase;
+  if (!left.length && !me && b.time < r.out && r.rivals.every(x => x === b || x.gone || x.time > b.time)) { b.won = true; c.beaten = true; if (view === 'result') { toast(`${b.name} wins!`, 3000); sounds.end(); } else setTimeout(() => { if (race === r && view === 'race') tell(`${b.name} wins!`, '', 2300); }, 1200); return; }
+  c.call = c.who.calls[Math.floor(Math.random() * c.who.calls.length)]; c.callAt = r.clock; if (view === 'race') sounds.call(r.place, 0.5);
+  if (me && left.length) tell(`${b.name} is out! ${left.length > 1 ? `${left.length + 1} of you left.` : `Just you and ${left[0].name}.`}`, '', 2600);
+}
+const rank = r => 1 + r.rivals.filter(b => b.time < Infinity ? b.time < r.out : !b.gone).length;   // whoever still drives lasts longer than you
+function drivers(r, x0, dt, tuks) { // everybody as far from the chaser as they really are; those it has stay behind
+  const c = r.chase, s = scene.s, on = driving(r).length, end = r.phase === 'end'; let move = 0;
+  if (end && (on || r.clock - r.endAt < 30) && !scene.calm) move = Math.max(4, C.busSpeed(c.bus) / 12) * UNIT * s * dt * (c.beaten ? 0.8 : 1);   // your own road has ended, theirs goes on
+  for (const b of r.rivals) {
+    b.near ??= 0.55; b.near += ((b.k ?? 0.55) - b.near) * (1 - Math.exp(-dt * 5)); if (b.gone && b.time === Infinity) continue;
+    if (b.time < Infinity && !b.won) { b.back = (b.back || 0) + (move || Math.max(60 * s, r.v * UNIT * s) * dt) + 50 * s * dt; b.x = (b.outX ??= b.x ?? x0) - b.back; if (b.x < -200 * s) continue; }
+    else { const x = r.phase === 'count' ? x0 : b.won ? x0 : Math.min(scene.W - 78 * s - scene.laneX(b.lane), x0 + (b.near - Math.min(1, c.seen)) * c.reach); b.x = b.x == null ? x : b.x + (x - b.x) * Math.min(1, dt * 6); if (move) b.spin += move / s / 12; }
+    tuks.push({ uid: b.uid, lane: b.lane, x: b.x, color: b.color, look: b.look, name: b.name, cargo: c.who.cargo && b.time === Infinity, spin: b.spin, stall: b.time < Infinity && !b.won ? 0.4 : 0, rev: r.phase === 'count' && r.clock > -1, tilt: scene.calm ? 0 : -Math.min(0.06, (b.v || 0) * 0.008) });
+  }
+  if (end) { if (c.beaten && r.out <= Math.min(...r.rivals.map(b => b.time))) r.spin += move / s / 12; else r.back = (r.back || 0) + (move || 60 * s * dt) + 40 * s * dt; }
+  return move;
+}
+function roomTable(first) { // the last one left comes first; whoever still drives is above you
+  const r = race, me = { name: 'You', me: true, time: r.out, color: r.color }, all = [me, ...r.rivals.filter(b => !b.gone || b.time < Infinity).map(b => ({ name: b.name, time: b.time, color: b.color, on: b.time === Infinity, k: b.k || 0 }))].sort((a, b) => !!b.on - !!a.on || (a.on ? b.k - a.k : a.time - b.time));
+  const n = rank(r), still = all.filter(x => x.on).map(x => x.name), secs = x => T.lasted(x.time), gap = (a, b) => { const d = secs(a) - secs(b); return d < 1 ? 'less than a second' : `${Math.round(d)} ${Math.round(d) === 1 ? 'second' : 'seconds'}`; }, next = all[n - 2], top = Math.max(...all.filter(x => !x.on).map(secs));
+  $('headline').textContent = n === 1 ? 'You won!' : `You came ${M.ordinal(n)}`;
+  $('gap').textContent = all.length < 2 ? 'Everyone else left.' : still.length ? `${isAre(still)} still driving. Watch!` : n === 1 ? `The last tuk left! ${all[1].name} came closest.` : n === 2 ? `So close! ${all[0].name} was the last one left.` : `${all[0].name} was the last one left. ${next.name} lasted ${gap(next, me)} longer than you.`;
+  $('order').innerHTML = all.map((x, i) => `<li class="${x.me ? 'me' : ''}" style="--c:${COLORS[x.color][0]};--on:${x.color === 'yellow' ? '#2b2338' : '#fff'};--w:${x.on ? 100 : secs(x) / top * 100}%;--d:${first ? i * 80 : 0}ms"><span>${esc(x.name)}</span><div${x.on ? ' class="still"' : ''}><b>${x.on ? 'driving' : !still.length && !i && all.length > 1 ? 'last one left' : `${Math.round(secs(x))} s`}</b></div></li>`).join('');
+  $('order').classList.toggle('calm', !first); r.share = `Raceboard: ${n === 1 ? 'I was the last tuk left' : `I came ${M.ordinal(n)} of ${all.length}`} in a tuk chase, ${C.far(r.run.i)} ahead of ${r.chase.who.name}.`; return n;
+}
+function roomOver(r) {
+  const c = r.chase, i = r.run.i, mine = M.speed(i, r.run.time), n = roomTable(true), slips = M.missedLetters(r.run), real = r.rivals.some(b => !b.gone || b.time < Infinity);
+  countRace(saved, { won: n === 1 && real, friends: real, place: r.place, pack: Object.keys(PACKS).find(k => PACKS[k].texts.includes(c.used[0])) });
+  addLetters(saved, r.run.text.slice(0, i), r.run.missed); for (let k = 0, at = 0; k < c.used.length && at < i; at += c.used[k++].length + 1) remember(c.used[k]); save(); garage.clear(); journey.clear();
+  $('r-speed').textContent = Math.round(mine); $('r-acc').textContent = M.accuracy(r.run) + '%'; $('r-time').textContent = Math.round(r.run.time);
+  $('advice').textContent = `You drove ${C.far(i)}. ${slips.length ? `You slipped on: ${slips.join(', ')}.` : 'Not one slip.'}`;
+  r.ended = performance.now(); r.won = n === 1; $('type').blur(); $('result').classList.remove('podium', 'daily'); $('cup').hidden = $('who').hidden = true; dareKeys(false, false); $('again').disabled = false; $('again').textContent = 'Ready for the next chase'; $('change').textContent = 'Back to the room';
+  hush(); show('result'); friends.result(); $('headline').focus({ preventScroll: true }); $('say').textContent = `${$('headline').textContent}. ${$('gap').textContent}`; if (!garage.award() && garage.almost()) $('advice').textContent += ' ' + garage.almost();
+}
+// Out of sight a page gets no pictures to draw, but the chaser does not wait.
+setInterval(() => { if (document.hidden && view === 'race' && race?.chase && race.net) step(0.05); }, 1000);
 function behind(r, x0, dt, tuks) {
-  const c = r.chase, s = scene.s, rear = x0 + scene.laneX(c.lane) - scene.laneX(1) - 62 * s, reach = Math.min(rear + scene.laneX(1) - 14 * s, 380 * s), end = r.phase === 'end' ? r.clock - r.endAt : 0;
-  const k = r.phase === 'count' ? r.clock < -2.6 ? 1.7 : 0.55 : r.phase === 'end' ? 0 : C.nearness(c.bus, r.run.i), old = c.x ?? -400; if (!r.stop) c.seen += (k - c.seen) * (1 - Math.exp(-dt * (r.phase === 'count' ? 2.6 : 7)));
-  c.x = rear - c.seen * reach + (end ? (scene.W - rear + (c.who.long + 60) * s) * (0.3 * end + 0.35 * end * end) : 0); if (!r.stop) c.spin += (r.p - (r.wasP ?? 0)) * UNIT / 16 + (c.x - old) / s / 16; r.wasP = r.p;
+  const c = r.chase, s = scene.s, rear = x0 + scene.laneX(c.lane) - scene.laneX(1) - 62 * s, reach = c.reach = Math.min(rear + scene.laneX(1) - 14 * s, 380 * s), all = !!r.net, end = r.phase === 'end' ? r.clock - r.endAt : 0;
+  const k = r.phase === 'count' ? r.clock < -2.6 ? 1.7 : 0.55 : r.phase === 'end' ? all && c.beaten ? 1.9 : all && end > 0.5 ? 0.72 : 0 : C.nearness(c.bus, r.run.i), old = c.x ?? -400; if (!r.stop) c.seen += (k - c.seen) * (1 - Math.exp(-dt * (r.phase === 'count' ? 2.6 : all && end ? 2.2 : 7)));
+  c.x = rear - c.seen * reach + (end && !all ? (scene.W - rear + (c.who.long + 60) * s) * (0.3 * end + 0.35 * end * end) : 0); if (!r.stop) c.spin += (r.p - (r.wasP ?? 0)) * UNIT / 16 + (c.x - old) / s / 16; r.wasP = r.p;
   c.run += r.stop || scene.calm ? 0 : dt * Math.min(17, 6 + C.busSpeed(c.bus) / 12 * 1.5); scene.rails = !!c.who.rails;
-  c.lane += ((end ? 3 : 2.4) - c.lane) * Math.min(1, dt * 7); if (end && end < 0.7 && !scene.calm) r.tilt = Math.sin(end * 20) * 0.07 * (1 - end);
-  if (view === 'race' || end < 3) tuks.push({ who: c.who, run: c.run, end, lane: 1, x: c.x, near: Math.max(0, Math.min(1, c.seen)), spin: c.spin, dust: end > 0.1, call: r.clock - c.callAt < 1.5 && c.call });
-  const at = m => x0 + (m - r.p) * UNIT * s + 100 * s; scene.signs = [Math.floor(r.p / 100), Math.floor(r.p / 100) + 1].filter(n => n > 0 && !c.marks.some(m => Math.abs(m - n * 100) < 2)).map(n => ({ x: at(n * 100), text: C.far(n * 100) }));
+  c.lane += ((end || all ? 3 : 2.4) - c.lane) * Math.min(1, dt * 7); if (end && end < 0.7 && !scene.calm) r.tilt = Math.sin(end * 20) * 0.07 * (1 - end);
+  if (all && r.moved) c.spin += r.moved / s / 16;
+  if (view === 'race' || end < 3 || all) tuks.push({ who: c.who, run: c.run, end: all ? 0 : end, lane: 1, x: c.x, near: Math.max(0, Math.min(1, c.seen)), spin: c.spin, dust: end > 0.1 && !(all && c.beaten), call: r.clock - c.callAt < 1.5 && c.call });
+  if (all && end) return; const at = m => x0 + (m - r.p) * UNIT * s + 100 * s; scene.signs = [Math.floor(r.p / 100), Math.floor(r.p / 100) + 1].filter(n => n > 0 && !c.marks.some(m => Math.abs(m - n * 100) < 2)).map(n => ({ x: at(n * 100), text: C.far(n * 100) }));
   if (c.best) scene.signs.push({ x: at(c.best), text: 'Your best', flag: '#ffcf24' }); if (c.of) scene.signs.push({ x: at(c.of.letters), text: c.of.name, flag: COLORS[c.of.color][0] });
 }
 let metres = '';
 function chaseHud(r) {
   const c = r.chase, i = Math.min(r.p, r.run.i), text = C.far(i), goal = C.nextGoal(r.run.i, c.marks); if (text !== metres) $('place').firstChild.textContent = metres = text;
+  if (r.net) { const w = $('strip').clientWidth; [...$('strip').children].forEach((el, n) => { const b = r.rivals[n]; el.hidden = b ? b.gone || b.time < Infinity : r.phase === 'end' && !c.beaten; el.style.transform = `translateX(${(b ? b.near ?? 0.55 : r.phase === 'count' ? 0.55 : Math.min(1, c.seen)) * w}px)`; }); return; }   // left is caught, right is safe
   if (goal !== c.goal) { c.from = c.goal || 0; c.goal = goal; } $('strip').firstChild.style.transform = `translateX(${Math.max(0, Math.min(1, (i - c.from) / (goal - c.from))) * $('strip').clientWidth}px)`;
 }
 function chaseOver(r) {
@@ -406,7 +461,7 @@ function tap(ch) {
   sounds.key(r.run.streak);
   if (res === 'word') { sounds.word(); if (!scene.calm) { r.hopV = 70; scene.sparks(myLane(), meX()); } if (r.chase) wordDone(r); }
   if (res === 'done') { $('caret').classList.add('end'); return finish(); }
-  if (r.net) friends.progress(r.from + r.run.i);
+  if (r.net) friends.progress(r.chase ? spot(r) : r.from + r.run.i);
   if (r.chase && r.run.text.length - r.run.i < 110) moreWords(r);
   place();
 }
@@ -512,11 +567,11 @@ function podium(list, uid, of) {
   const r = race, party = () => { if (race === r && view === 'result') scene.confetti(); };
   if (scene.calm) sounds.cup(); else { setTimeout(() => { if (race === r) sounds.cup(); party(); }, 1000); if (n === 0) { setTimeout(party, 1700); setTimeout(party, 2500); } }
 }
-$('again').onclick = () => race?.chase ? beginChase(race.chase.of) : shown ? share(dailyShare(shown)) : race?.dare ? race.won ? challenge() : chase() : race?.daily ? beginDaily() : race?.net ? friends.ready() : race?.leg != null ? race.passed ? toMap() : beginLeg(race.leg) : race?.self ? beginSelf(race.run.text) : begin();
+$('again').onclick = () => race?.chase && !race.net ? beginChase(race.chase.of) : shown ? share(dailyShare(shown)) : race?.dare ? race.won ? challenge() : chase() : race?.daily ? beginDaily() : race?.net ? friends.ready() : race?.leg != null ? race.passed ? toMap() : beginLeg(race.leg) : race?.self ? beginSelf(race.run.text) : begin();
 $('same').onclick = () => { if (shown) return beginDaily(); if (race.dare) return race.won ? chase() : challenge(); if (race.leg != null) return race.passed ? beginLeg(race.leg) : toMap(); if (!race.daily) return race.self ? begin() : beginSelf(race.run.text); const had = todays(race.daily.pack); had?.done ? showDaily(had, false) : goHome(); };
 $('change').onclick = leave;
 async function copy(text) { try { await navigator.clipboard.writeText(text); toast('Copied. Paste it in a chat.'); } catch { toast(text, 7000); } }
-$('copy').onclick = () => race?.chase ? challenge() : shown || race.net || race.daily ? copy(shown ? dailyShare(shown) : race.share) : challenge();
+$('copy').onclick = () => race?.chase && !race.net ? challenge() : shown || race.net || race.daily ? copy(shown ? dailyShare(shown) : race.share) : challenge();
 let toastT; function toast(s, ms = 2600) { $('toast').textContent = s; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), ms); }
 
 // ---- every frame
@@ -565,7 +620,7 @@ function step(dt) {
       }
       if (was < 0.9 && r.clock >= 0.9) $('count').innerHTML = '';
       for (const b of r.rivals) { const p = b.times ? M.driverAt(b.times, r.clock) : b.p + (b.goal - b.p) * (1 - Math.exp(-dt * 5)); b.spin += (p - b.p) * UNIT / 12; b.v = (p - b.p) / dt; b.p = p; }
-      if (r.chase) hunt(r, dt);
+      if (r.chase) hunt(r, dt, was);
       const target = r.phase === 'end' && !r.chase ? len + 4.5 : mine(r), old = r.p;
       r.p += (target - r.p) * (1 - Math.exp(-dt * (r.phase === 'end' ? 2.4 : 7)));
       const v = (r.p - old) / dt; r.v += (v - r.v) * Math.min(1, dt * 5); r.spin += (r.p - old) * UNIT / 12; move = (r.p - old) * UNIT * s;
@@ -576,9 +631,9 @@ function step(dt) {
       r.wpm += (live - r.wpm) * Math.min(1, dt * 4);
     }
     const x0 = meX(), left = x0 - 20 * s, right = scene.W - x0 - 130 * s; gate = { x: x0 + 76 * s - r.p * UNIT * s, lit: r.clock >= 0 ? 4 : Math.max(0, 4 - Math.ceil(-r.clock)) }; line = r.chase ? null : x0 + (len - r.p) * UNIT * s + 60 * s;
-    if (r.chase) behind(r, x0, dt, tuks);
+    if (r.chase) behind(r, x0, dt, tuks); if (r.chase && r.net) { r.moved = drivers(r, x0, dt, tuks); move += r.moved; r.past = (r.past || 0) + r.moved; gate.x -= r.past; tuks.sort((a, b) => a.lane - b.lane); }
     const home = r.rivals.filter(b => b.times ? b.p >= len : b.time < Infinity && b.p > len - 0.6).sort((a, b) => a.time - b.time);
-    for (const b of r.rivals) {
+    if (!r.chase) for (const b of r.rivals) {
       const d = b.p - r.p, near = Math.tanh(d / 12); let x = x0 + near * (d > 0 ? right : left);   // squeezed, so rivals stay in sight
       const spot = home.indexOf(b);
       if (spot >= 0 && r.phase === 'end' && b.time > r.run.time) x = Math.min(x, x0 - (62 + 38 * home.filter(o => o.time > r.run.time).indexOf(b)) * s);   // came in after you
@@ -586,7 +641,7 @@ function step(dt) {
       b.x = b.x == null || view === 'result' && spot < 0 ? x : b.x + (x - b.x) * Math.min(1, dt * 9);
       if (!b.gone) tuks.push({ uid: b.uid, ghost: b.ghost, lane: b.lane, x: b.x, color: b.color, look: b.look, name: (r.net || r.dare || r.self) && b.name, spin: b.spin, rev: r.phase === 'count' && r.clock > -1, tilt: scene.calm ? 0 : -Math.min(0.06, (b.v || 0) * 0.008) });
     }
-    tuks.push({ uid: r.net && 'me', lane: r.chase ? r.chase.lane : 3, x: x0, color: r.color, look: saved.look, cargo: r.chase?.who.cargo && r.phase !== 'end', spin: r.spin, tilt: r.tilt, hop: r.hop, stall: r.stall, rush: (r.chase ? r.clock < r.chase.fire : r.run.streak > 24) && r.phase === 'go', rev: r.phase === 'count' && r.clock > -1, me: true });
+    tuks.push({ uid: r.net && 'me', lane: r.chase ? r.chase.lane : 3, x: x0 - (r.back || 0), color: r.color, look: saved.look, cargo: r.chase?.who.cargo && r.phase !== 'end', spin: r.spin, tilt: r.tilt, hop: r.hop, stall: r.stall, rush: (r.chase ? r.clock < r.chase.fire : r.run.streak > 24) && r.phase === 'go', rev: r.phase === 'count' && r.clock > -1, me: true });
     if (view === 'race') { hud(); if (r.phase === 'go' && !r.stop && !r.chase) watch(); }
   }
   const now = performance.now();
@@ -657,21 +712,26 @@ friends = createFriends({
     tell(text, on ? 'good' : 'bad', 2000, !on); return true;
   },
   wait(color) { wake(); lined.me = color || saved.color; launch({ text: '', color: lined.me, rivals: [], phase: 'wait', place: friends.place() }); },
-  race(o) { remember(o.text); launch({ news: o.news, place: o.place, text: o.text, from: o.from, color: o.color, rivals: o.rivals, net: { n: o.n, startAt: o.startAt, now: o.now } }); },
+  race(o) {
+    remember(o.text); if (o.chase) { const { words, usual } = o.chase, used = Array.from({ length: 3 }, () => words.next().value);
+      launch({ news: o.news, place: o.place, text: used.join(' ') + ' ', color: o.color, rivals: o.rivals, net: { n: o.n, startAt: o.startAt, now: o.now },
+        chase: { who: CHASERS[o.place], run: 0, bus: C.createBus(usual), of: null, best: 0, words, used, seen: 1.7, spin: 0, lane: 3, fire: 0, call: '', callAt: -9, marks: [], from: 0, passed: 0 } }); return pips(); }
+    launch({ news: o.news, place: o.place, text: o.text, from: o.from, color: o.color, rivals: o.rivals, net: { n: o.n, startAt: o.startAt, now: o.now } });
+  },
   rivals(list, n) {
     if (race?.net?.n !== n) return;
-    for (const b of race.rivals) {
+    const chase = !!race.chase; for (const b of race.rivals) {
       const p = list.find(x => x.uid === b.uid), here = p && p.race === n, driving = race.phase === 'go' && view === 'race';
       if (here) {
         if (b.gone && driving) tell(`${b.name} is back.`, '');
-        b.here = true; b.gone = false; b.goal = along(p.p, b.from, race.len) * race.len;
+        b.here = true; b.gone = false; if (chase) { heardChase(b, p, race); continue; } b.goal = along(p.p, b.from, race.len) * race.len;
         if (p.t != null && b.time === Infinity) { b.time = p.t; if (driving) tell(`${b.name} has finished!`, ''); }
-      } else if (b.time === Infinity && !b.gone && (b.here || !p)) { // someone still on the way stays on the line
-        b.gone = true;
-        if (driving) tell(!p ? `${b.name} lost the connection.` : race.rivals.every(x => x.gone) ? 'Everyone else left. You can still finish.' : `${b.name} left the race.`, '');
+      } else if (b.time === Infinity && !b.gone && (b.here || !p || chase && race.clock > 8)) { // someone still on the way stays on the line
+        b.gone = true; b.goneAt = performance.now();
+        if (driving) tell(!p ? `${b.name} lost the connection.` : race.rivals.every(x => x.gone) ? chase ? 'Everyone else left. See how far you get!' : 'Everyone else left. You can still finish.' : `${b.name} left the ${chase ? 'chase' : 'race'}.`, '');
       }
     }
-    if (view === 'result' && !race.podium) table(false);
+    if (view === 'result' && !race.podium) chase ? roomTable(false) : table(false);
   },
 });
 createProgress({ saved, touch, show, wake, begin, self: beginSelf, home: goHome, view: () => view, reached, trip: () => journey.open(), chase(place) { saved.place = place; saved.mode = 'chase'; save(); beginChase(); } });

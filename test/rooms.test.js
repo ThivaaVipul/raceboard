@@ -37,10 +37,10 @@ test('accuracy counts first tries', () => {
 });
 test('the tournament and the points survive the trip inside one number', () => {
   for (let i = 0; i < 3000; i++) {
-    const r = n => Math.floor(Math.random() * n), m = { wins: r(1000), v: r(1000), from: r(10000), races: [0, 3, 5, 7][r(4)], round: r(10), points: r(71) }, x = JSON.parse(JSON.stringify(R.pack(m)));
+    const r = n => Math.floor(Math.random() * n), m = { wins: r(1000), v: r(1000), from: r(10000), races: [0, 3, 5, 7][r(4)], chase: !r(2), round: r(10), points: r(71) }, x = JSON.parse(JSON.stringify(R.pack(m)));
     assert.ok(x >= 0 && x < 1000); const { wins, cup } = R.unpack(x); assert.deepEqual({ wins, ...cup }, m);
   }
-  assert.deepEqual(R.unpack(4), { wins: 4, cup: { v: 0, from: 0, races: 0, round: 0, points: 0 } }); assert.equal(R.unpack(undefined).wins, 0);
+  assert.deepEqual(R.unpack(4), { wins: 4, cup: { v: 0, from: 0, races: 0, chase: false, round: 0, points: 0 } }); assert.equal(R.unpack(undefined).wins, 0);
 });
 test('tournaments count their own races, and start again when they end', () => {
   const cup = { v: 1, from: 4, races: 3 }, at = n => { const l = R.leg(cup, n); return l && `${l.round}:${l.race}/${l.of}`; };
@@ -49,7 +49,7 @@ test('tournaments count their own races, and start again when they end', () => {
 });
 test('the newest choice counts for everyone, whoever is asked', () => {
   const p = (uid, v, from, races) => ({ uid, cup: { v, from, races, round: 0, points: 0 } }), a = p('a', 1, 1, 3), b = p('b', 2, 3, 0), c = p('c', 0, 0, 0);
-  assert.deepEqual(R.agreed([a, b, c]), { v: 2, from: 3, races: 0 }); assert.deepEqual(R.agreed([c, b, a]), R.agreed([a, b, c])); assert.equal(R.agreed([]).races, 0);
+  assert.deepEqual(R.agreed([a, b, c]), { v: 2, from: 3, races: 0, chase: false }); assert.deepEqual(R.agreed([c, b, a]), R.agreed([a, b, c])); assert.equal(R.agreed([]).races, 0);
 });
 test('points go by finishing order, and old points do not count', () => {
   assert.deepEqual([9, 8, 12, undefined].map((t, i, all) => R.pointsFor(t, all.filter(x => x != null && x !== t))), [7, 10, 5, 0]);
