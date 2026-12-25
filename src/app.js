@@ -11,6 +11,7 @@ import { createProgress } from './progress.js';
 import { addRun, firstRuns } from './stats.js';
 import { createGarage } from './garage.js';
 import { codeOf, countRace, firstLook } from './look.js';
+import { aheadBy, bestOf, firstGhosts, keepRun } from './ghost.js';
 import { createJourney } from './journey.js';
 import { BOOK, ROUTE, baseOf, finishLeg, firstTrip, textFor, tripRivals } from './trip.js';
 import { codeFrom, cleanName, along, say, isAre, packUsual, SAYS } from './rooms.js';
@@ -27,7 +28,7 @@ const KEY = 'raceboard.v1', saved = { pack: 'english', level: 'even', color: 're
 try { // the second key is from before the game was renamed
   Object.assign(saved, JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('takatuk.v1') || '{}')); } 
 catch { /* private window: play without memory */ }
-firstRuns(saved); firstLook(saved); firstTrip(saved);
+firstRuns(saved); firstLook(saved); firstTrip(saved); firstGhosts(saved);
 if (!PACKS[saved.pack]) saved.pack = 'english';
 if (!M.LEVELS[saved.level]) saved.level = 'even';
 if (!COLORS[saved.color]) saved.color = 'red';
@@ -123,6 +124,11 @@ function begin(text, news) {
     return { name: NAMES[i], color: free[i], wpm, times, time: times.at(-1) };
   }) });
 }
+// ---- race your best self: you against the fastest run you ever made of this text
+function beginSelf(text) {
+  const b = bestOf(saved, text, touch); if (!b) return begin(text); wake(); remember(text);
+  launch({ text, color: saved.color, self: true, news: `Your best here: ${b.time.toFixed(1)} seconds.`, rivals: [{ uid: 'ghost', ghost: 'me', name: 'Your best', color: Object.keys(COLORS)[b.color] || saved.color, look: b.look || saved.look, wpm: b.wpm, times: b.times, time: b.times.at(-1) }] });
+}
 // ---- the road trip: one town, against rivals that belong to it
 function beginLeg(i) {
   wake(); const text = textFor(saved.pack, i, saved.seen), base = baseOf(saved.trip, touch, M.usualSpeed(recent(), touch), recent().length), free = others(saved.color), got = saved.trip.got[i]; remember(text); save();
@@ -207,14 +213,14 @@ const lane = (i, n) => n <= 3 ? 3 - n + i : i * 3 / n;     // you are always in 
 const settle = list => list.map((x, i) => ({ p: 0, goal: 0, from: 0, side: 0, spin: 0, x: parked.get(x.uid)?.x ?? null, time: Infinity, ...x, lane: lane(i, list.length) }));
 // Starts any race. `net` is there for a race with friends: { n, startAt, now }. `from` is how many letters a fair
 // race lets you skip. Your place on the road is always how much of your own text is done, so all start level.
-function launch({ news: first = '', place = saved.place, text, from = 0, color, rivals, net = null, daily = null, dare = null, leg = null, phase = 'count' }) {
+function launch({ news: first = '', place = saved.place, text, from = 0, color, rivals, net = null, daily = null, dare = null, leg = null, self = false, phase = 'count' }) {
   shown = null; race = {
-    daily, dare, leg, place,
+    daily, dare, leg, self, place,
     run: M.createRun(text.slice(from)), from, len: text.length, net, color, rivals: settle(rivals), clock: -LEAD, stop: false, phase, shown: 9, p: 0, told: -9, typed: 0, v: 0, spin: 0, stall: 0, tilt: 0, hop: 0, hopV: 0, wpm: 0, ended: 0, warned: 0,
   };
   // words stay whole, letters are separate so each can react
   $('text').innerHTML = '<i id="caret"></i>' + (text.slice(from) || ' ').split(' ').map((w, i, a) => `<span>${[...w + (i < a.length - 1 ? ' ' : '')].map(c => `<u>${c}</u>`).join('')}</span>`).join('');
-  $('strip').innerHTML = race.rivals.map(r => `<i style="--c:${COLORS[r.color][0]}"></i>`).join('') + `<i class="me" style="--c:${COLORS[color][0]}"></i>`;
+  $('strip').innerHTML = race.rivals.map(r => `<i class="${r.ghost === 'me' ? 'past' : ''}" style="--c:${COLORS[r.color][0]}"></i>`).join('') + `<i class="me" style="--c:${COLORS[color][0]}"></i>`;
   $('count').innerHTML = ''; $('paused').hidden = true; lastPlace = 0; field = $('type').value = '';
   $('type').ariaDescription = text;
   const short = race.rivals.filter(b => b.from).map(b => b.name);
@@ -318,17 +324,18 @@ function finish() {
   const r = race; r.phase = 'end'; r.stall = 0; r.endAt = r.clock;
   if (r.net) friends.finished(r.len, r.run.time);
   const n = standing(); hud(); n === 1 ? sounds.win() : sounds.end();
-  tell(n === 1 ? 'You win!' : `You finished ${M.ordinal(n)}!`, 'good', 2500);
+  tell(r.self ? n === 1 ? 'New best!' : 'Your best was faster.' : n === 1 ? 'You win!' : `You finished ${M.ordinal(n)}!`, 'good', 2500);
   if (n === 1) scene.confetti();
   setTimeout(() => { if (race === r) results(); }, 1500);
 }
 function table(first) { // the order across the line; in a room it fills in as friends finish
   const r = race, len = r.len, mine = M.speed(r.run.text.length, r.run.time), still = r.rivals.filter(b => !b.gone && b.time === Infinity).map(b => b.name);
-  const all = [{ name: 'You', me: true, wpm: mine, time: r.run.time, color: r.color }, ...r.rivals.filter(b => !b.gone || b.time < Infinity).map(b => ({ name: b.name, wpm: b.wpm ?? (b.time < Infinity ? M.speed(len - b.from, b.time) : 0), time: b.time, color: b.color, at: b.goal / len }))].sort((a, b) => a.time - b.time);
+  const all = [{ name: 'You', me: true, wpm: mine, time: r.run.time, color: r.color }, ...r.rivals.filter(b => !b.gone || b.time < Infinity).map(b => ({ name: b.name, past: b.ghost === 'me', wpm: b.wpm ?? (b.time < Infinity ? M.speed(len - b.from, b.time) : 0), time: b.time, color: b.color, at: b.goal / len }))].sort((a, b) => a.time - b.time);
   const n = all.findIndex(x => x.me) + 1, near = n === 1 ? all[1] : all[n - 2], secs = near && Math.abs(near.time - r.run.time).toFixed(1), top = Math.max(...all.map(x => x.wpm));
   $('headline').textContent = n === 1 ? 'You won!' : `You came ${M.ordinal(n)}`;
   $('gap').textContent = !near ? 'Everyone else left.' : near.time === Infinity ? `First across the line. ${isAre(still)} still typing.` : (n === 1 ? `${secs} seconds ahead of ${near.name}.` : `${secs} seconds behind ${near.name}.`) + (still.length ? ` ${isAre(still)} still typing.` : '');
-  $('order').innerHTML = all.map((x, i) => `<li class="${x.me ? 'me' : ''}" style="--c:${COLORS[x.color][0]};--on:${x.color === 'yellow' ? '#2b2338' : '#fff'};--w:${(x.time < Infinity ? x.wpm / top : x.at) * 100}%;--d:${first ? i * 80 : 0}ms"><span>${esc(x.name)}</span><div${x.time < Infinity ? '' : ' class="still"'}><b>${x.time < Infinity ? Math.round(x.wpm) : Math.round(x.at * 100) + '%'}</b></div></li>`).join('');
+  $('order').innerHTML = all.map((x, i) => `<li class="${x.me ? 'me' : x.past ? 'past' : ''}" style="--c:${COLORS[x.color][0]};--on:${x.color === 'yellow' ? '#2b2338' : '#fff'};--w:${(x.time < Infinity ? x.wpm / top : x.at) * 100}%;--d:${first ? i * 80 : 0}ms"><span>${esc(x.name)}</span><div${x.time < Infinity ? '' : ' class="still"'}><b>${x.time < Infinity ? Math.round(x.wpm) : Math.round(x.at * 100) + '%'}</b></div></li>`).join('');
+  if (r.self) { $('headline').textContent = n === 1 ? 'You beat your best!' : 'Your best still stands'; $('gap').textContent = n === 1 ? `${secs} seconds faster on this text.` : `You were ${secs} seconds behind it.`; }
   $('order').classList.toggle('calm', !first);
   r.share = `Raceboard: I came ${M.ordinal(n)} of ${all.length} in a tuk race, ${Math.round(mine)} words a minute, ${M.accuracy(r.run)}% right first time.`;
   return mine;
@@ -338,8 +345,9 @@ function dareKeys(on, back) { // the third small button: copy the result, or cha
 }
 function results() {
   const r = race, mine = table(true), list = recent(), before = list.length ? M.usualSpeed(list, touch) : 0, best = saved.best;
-  list.push(mine); if (list.length > 5) list.shift(); saved.races++; saved.best = Math.max(best, mine); addRun(saved, r.run, { now: Date.now(), touch, place: standing(), of: 1 + r.rivals.filter(b => !b.gone || b.time < Infinity).length });
-  countRace(saved, { won: standing() === 1 && r.rivals.some(b => !b.gone), clean: !r.run.missed.size, best: best && mine > best, friends: r.net && r.rivals.some(b => !b.gone || b.time < Infinity), beaten: r.dare && standing() === 1, pack: Object.keys(BOOK).find(k => BOOK[k].texts.some(t => t.endsWith(r.run.text))), place: r.place }); const leg = r.leg == null ? null : finishLeg(saved, r.leg, standing()); save(); garage.clear(); journey.clear();
+  list.push(mine); if (list.length > 5) list.shift(); saved.races++; saved.best = Math.max(best, mine); addRun(saved, r.run, { now: Date.now(), touch, place: r.self ? 0 : standing(), of: 1 + r.rivals.filter(b => !b.gone || b.time < Infinity).length });
+  keepRun(saved, r.run, { color: Object.keys(COLORS).indexOf(r.color), look: saved.look, touch });
+  countRace(saved, { won: !r.self && standing() === 1 && r.rivals.some(b => !b.gone), clean: !r.run.missed.size, best: best && mine > best, friends: r.net && r.rivals.some(b => !b.gone || b.time < Infinity), beaten: r.dare && standing() === 1, pack: Object.keys(BOOK).find(k => BOOK[k].texts.some(t => t.endsWith(r.run.text))), place: r.place }); const leg = r.leg == null ? null : finishLeg(saved, r.leg, standing()); save(); garage.clear(); journey.clear();
   $('r-acc').textContent = M.accuracy(r.run) + '%'; $('r-time').textContent = r.run.time.toFixed(1);
   const slips = M.missedLetters(r.run), diff = Math.round(mine - before), say = [];
   if (r.daily?.practice) say.push(`Practice: your daily result stays at ${Math.round(saved.daily[r.daily.pack].wpm)}.`);
@@ -349,7 +357,7 @@ function results() {
   else say.push(r.net ? 'Your speed is saved for fair races.' : 'Rivals will now match your own speed.');
   say.push(slips.length ? `You slipped on: ${slips.join(', ')}.` : 'Not one slip.');
   $('advice').textContent = say.join(' ');
-  race.ended = performance.now(); $('type').blur(); $('again').disabled = false; $('cup').hidden = true; $('result').classList.remove('podium', 'daily'); $('who').hidden = true; dareKeys(!r.net && !r.daily, !!r.dare); r.won = standing() === 1; $('again').textContent = r.net ? 'Ready for the next race' : r.dare ? r.won ? 'Send my time back' : 'Try again' : r.daily ? 'Practise again' : 'Race again'; $('same').textContent = r.dare ? r.won ? 'Try again' : 'Send my time' : r.daily ? 'Daily result' : 'Same text'; $('change').textContent = r.net ? 'Back to the room' : 'Change race'; hush(); show('result'); friends.result(); $('headline').focus({ preventScroll: true });
+  race.ended = performance.now(); $('type').blur(); $('again').disabled = false; $('cup').hidden = true; $('result').classList.remove('podium', 'daily'); $('who').hidden = true; dareKeys(!r.net && !r.daily, !!r.dare); r.won = standing() === 1; $('again').textContent = r.net ? 'Ready for the next race' : r.dare ? r.won ? 'Send my time back' : 'Try again' : r.daily ? 'Practise again' : r.self ? 'Try again' : 'Race again'; $('same').textContent = r.dare ? r.won ? 'Try again' : 'Send my time' : r.daily ? 'Daily result' : r.self ? 'New text' : 'Race my best'; $('change').textContent = r.net ? 'Back to the room' : 'Change race'; hush(); show('result'); friends.result(); $('headline').focus({ preventScroll: true });
   $('say').textContent = `${$('headline').textContent}. ${Math.round(mine)} words a minute.`;
   if (r.daily && !r.daily.practice) showDaily(keepDaily(r, mine), true);
   if (leg) {
@@ -374,8 +382,8 @@ function podium(list, uid, of) {
   const r = race, party = () => { if (race === r && view === 'result') scene.confetti(); };
   if (scene.calm) sounds.cup(); else { setTimeout(() => { if (race === r) sounds.cup(); party(); }, 1000); if (n === 0) { setTimeout(party, 1700); setTimeout(party, 2500); } }
 }
-$('again').onclick = () => shown ? share(dailyShare(shown)) : race?.dare ? race.won ? challenge() : chase() : race?.daily ? beginDaily() : race?.net ? friends.ready() : race?.leg != null ? race.passed ? toMap() : beginLeg(race.leg) : begin();
-$('same').onclick = () => { if (shown) return beginDaily(); if (race.dare) return race.won ? chase() : challenge(); if (race.leg != null) return race.passed ? beginLeg(race.leg) : toMap(); if (!race.daily) return begin(race.run.text); const had = todays(race.daily.pack); had?.done ? showDaily(had, false) : goHome(); };
+$('again').onclick = () => shown ? share(dailyShare(shown)) : race?.dare ? race.won ? challenge() : chase() : race?.daily ? beginDaily() : race?.net ? friends.ready() : race?.leg != null ? race.passed ? toMap() : beginLeg(race.leg) : race?.self ? beginSelf(race.run.text) : begin();
+$('same').onclick = () => { if (shown) return beginDaily(); if (race.dare) return race.won ? chase() : challenge(); if (race.leg != null) return race.passed ? beginLeg(race.leg) : toMap(); if (!race.daily) return race.self ? begin() : beginSelf(race.run.text); const had = todays(race.daily.pack); had?.done ? showDaily(had, false) : goHome(); };
 $('change').onclick = leave;
 async function copy(text) { try { await navigator.clipboard.writeText(text); toast('Copied. Paste it in a chat.'); } catch { toast(text, 7000); } }
 $('copy').onclick = () => shown || race.net || race.daily ? copy(shown ? dailyShare(shown) : race.share) : challenge();
@@ -442,7 +450,7 @@ function step(dt) {
       if (spot >= 0 && r.phase === 'end' && b.time > r.run.time) x = Math.min(x, x0 - (62 + 38 * home.filter(o => o.time > r.run.time).indexOf(b)) * s);   // came in after you
       else if (spot >= 0) x = Math.max(x, line + (110 + (r.rivals.length - 1 - spot) * 34) * s); else if (r.p > len - 14) x = Math.min(x, line - 66 * s);
       b.x = b.x == null || view === 'result' && spot < 0 ? x : b.x + (x - b.x) * Math.min(1, dt * 9);
-      if (!b.gone) tuks.push({ uid: b.uid, ghost: b.ghost, lane: b.lane, x: b.x, color: b.color, look: b.look, name: (r.net || r.dare) && b.name, spin: b.spin, rev: r.phase === 'count' && r.clock > -1, tilt: scene.calm ? 0 : -Math.min(0.06, (b.v || 0) * 0.008) });
+      if (!b.gone) tuks.push({ uid: b.uid, ghost: b.ghost, lane: b.lane, x: b.x, color: b.color, look: b.look, name: (r.net || r.dare || r.self) && b.name, spin: b.spin, rev: r.phase === 'count' && r.clock > -1, tilt: scene.calm ? 0 : -Math.min(0.06, (b.v || 0) * 0.008) });
     }
     tuks.push({ uid: r.net && 'me', lane: 3, x: x0, color: r.color, look: saved.look, spin: r.spin, tilt: r.tilt, hop: r.hop, stall: r.stall, rush: r.run.streak > 24 && r.phase === 'go', rev: r.phase === 'count' && r.clock > -1, me: true });
     if (view === 'race') { hud(); if (r.phase === 'go' && !r.stop) watch(); }
@@ -476,11 +484,15 @@ function park(dt, x0, tuks) {
 // What is worth telling a driver: overtaking, the last stretch, and a gentle word when nothing happens.
 function watch() {
   const r = race, me = mine(r);
+  if (r.self && !r.half && r.run.i > r.len / 2) { // your old run is always somewhere: say how far
+    r.half = true; const by = aheadBy(r.rivals[0], r.run.i, r.clock); if (!held) tell(Math.abs(by) < 0.1 ? 'Halfway, level with your best!' : `Halfway, ${Math.abs(by).toFixed(1)} seconds ${by > 0 ? 'ahead' : 'behind'}.`, by >= 0 ? 'good' : '');
+  }
   for (const b of r.rivals) {
     const d = me - (b.times ? b.p : b.goal), side = d > 1 ? 1 : d < -1 ? -1 : b.side;
     if (b.gone || side === b.side) continue;
     const first = !b.side; b.side = side;
     if (first || r.clock < 2.5 || b.time < Infinity && !b.times) continue;   // the first seconds are a scramble
+    if (r.self) { news(side > 0 ? 'You are ahead of your best!' : 'Your best is ahead!', side > 0 ? 'good' : 'bad'); side > 0 ? sounds.pass() : sounds.passed(); continue; }
     if (side > 0) { news(standing() === 1 ? `You passed ${b.name}. You are in front!` : `You passed ${b.name}!`, 'good'); sounds.pass(); }
     else { news(`${b.name} passed you!`, 'bad'); sounds.passed(); }
   }
@@ -527,7 +539,7 @@ friends = createFriends({
     if (view === 'result' && !race.podium) table(false);
   },
 });
-createProgress({ saved, touch, show, wake, begin, home: goHome, view: () => view });
+createProgress({ saved, touch, show, wake, begin, self: beginSelf, home: goHome, view: () => view });
 const journey = createJourney({ saved, save, wake, sounds, show, share, race: beginLeg, home: () => goHome(), view: () => view, calm: () => scene.calm });
 $('friends').hidden = !possible;
 $('friends').onclick = () => { wake(); friends.ask(null); };

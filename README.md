@@ -11,6 +11,7 @@
 - **Pick a text:** English, Tanglish or Singlish, written the way people chat.
 - **Type to drive.** A wrong letter stalls you. There is nothing to delete: tap the right letter and go on.
 - **Four places, and four more to find.** Colombo's sea front, Kandy's misty hills with the blue train, Galle's fort and stilt fishermen, and Jaffna in the rain. Tap the place on the start screen for the next one. The daily race moves every day, and a room goes on tour: every race is somewhere else.
+- **Race your best self.** After a race, tap **Race my best** and a see-through copy of your own tuk drives your fastest run of that text, letter by letter. Your best races wait on **My progress**.
 - **Road trip.** Eight short races round the island, from Colombo to Jaffna by way of Galle, Ella, Nuwara Eliya, Kandy, Sigiriya and Trincomalee. Come 2nd or better for the town's stamp, win and it is gold. The rivals get faster from town to town, measured against your own speed when you set off, and ease off a little after every miss. The towns you reach open up for other races on your own.
 - **Rivals match you.** They drive at about your own usual speed, slower or faster if you choose. Phone and laptop speeds are kept apart.
 - **Daily race.** One text and three rivals, the same for everyone, new at midnight. Your first finish counts, and you can share it as coloured squares: green for a clean word, yellow for one slip, red for more. It works without a server.
@@ -50,6 +51,7 @@ To try friend rooms on your own computer, also run `npm run rooms`, which starts
 | `src/texts.js` | The race texts |
 | `src/daily.js` | The daily race, worked out from the date. No page code, fully tested |
 | `src/dare.js` | Packs a race into a "beat my time" link and reads it back. No page code, fully tested |
+| `src/ghost.js` | Keeps your best run of every text. No page code, fully tested |
 | `src/scene.js` | Draws the road and the tuks on a canvas |
 | `src/places.js` | The four places open to everybody: colours, buildings, trees and landmarks, all drawn in code |
 | `src/stops.js` | The four places of the road trip, drawn the same way |

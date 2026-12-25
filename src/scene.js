@@ -115,7 +115,7 @@ export class Scene {
         else if (t.rev && Math.random() < dt * 12) this.puff(x - 54 * s, y - 10 * s, this.night ? '#8d7fa3' : '#d9d2e3', 0.7);
         else if (t.rush && Math.random() < dt * 26) this.puff(x - 54 * s, y - 10 * s, this.night ? '#ffb45c' : '#fff7e6', 0.8);
       }
-      c.save(); c.translate(x, y); c.scale(s, s); if (t.ghost) c.globalAlpha = 0.78;
+      c.save(); c.translate(x, y); c.scale(s, s); if (t.ghost) c.globalAlpha = t.ghost === 'me' ? 0.5 : 0.78;
       tuk(c, t, P, this.night, this.time, this.calm ? 0.4 : this.time);
       c.restore();
     }
@@ -275,6 +275,7 @@ function tuk(c, t, P, night, time, tick) {
   box(c, -60, -28, 4, 7, 1, t.stall > 0 || night ? '#ff5a4e' : '#a91c31');
   c.restore();
   if (t.name) {
+    c.globalAlpha = 1;   // a see-through tuk still has a name you can read
     c.font = '800 15px "Baloo Thambi 2", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     const w = c.measureText(t.name).width + 14; box(c, -8 - w / 2, -113, w, 20, 7, t.ready ? '#ffcf24' : t.me ? '#fff7e6' : '#2b2338');
     c.fillStyle = t.ready || t.me ? '#2b2338' : '#fff7e6'; c.fillText(t.name, -8, -102);

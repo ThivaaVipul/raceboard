@@ -39,7 +39,7 @@ export function createProgress(game) {
     // ---- best races, and all of the latest in a plain table
     $('best').replaceChildren(...bestRuns(runs).map(r => {
       const x = texts.get(r.f), b = el('button', { type: 'button', disabled: !x }, el('b', { textContent: Math.round(r.w) }), el('span', {}, el('span', { textContent: x?.text || 'A text that is no longer here' }), el('small', { textContent: [day(r.t), x && PACKS[x.pack].name, `${r.a}% right`].filter(Boolean).join(', ') })), el('i', { textContent: x ? 'Race' : '' }));
-      if (x) { b.ariaLabel = `${Math.round(r.w)} words a minute, ${day(r.t)}. Race this text again: ${x.text}`; b.onclick = () => game.begin(x.text, `Your best here is ${Math.round(r.w)} words a minute.`); } return el('li', {}, b);
+      if (x) { b.ariaLabel = `${Math.round(r.w)} words a minute, ${day(r.t)}. Race it again: ${x.text}`; b.onclick = () => game.self(x.text); } return el('li', {}, b);
     }));
     $('latest').replaceChildren(...runs.slice(-20).reverse().map(r => el('tr', {}, ...[day(r.t), Math.round(r.w), r.a == null ? '–' : r.a + '%', r.p ? `${r.p} of ${r.of}` : '–'].map(v => el('td', { textContent: v })))));
   }
