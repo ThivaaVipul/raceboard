@@ -13,6 +13,7 @@
 - **Rivals match you.** They drive at about your own usual speed, slower or faster if you choose. Phone and laptop speeds are kept apart.
 - **Race friends.** Make a room, send the link, and up to five people race the same text live, on phones and laptops together. Everyone starts on the same line. Turn on **Fair race** and slower typers get a shorter text, so a beginner can beat a fast friend.
 - **Tournaments.** Choose 3, 5 or 7 races in the room. Each race gives 10, 7, 5, 3 and 1 points in finishing order, and the last one ends at a podium. Level on points, the faster in the last race wins.
+- **Honk.** Tap a friend's tuk to honk at them, or send everyone a 😂 🔥 😭 👏. Nobody hears it while they are typing.
 - **Day and night.** The road follows your device's light or dark theme, and movement calms down for people who ask their device for less motion.
 
 Swipes, suggestions and pasted words do not count, so every letter is tapped.
@@ -21,7 +22,7 @@ Swipes, suggestions and pasted words do not count, so every letter is tapped.
 
 Racing alone uses no server, account or tracking. Your speeds and choices stay in your browser's storage, and the fonts are served from this repo.
 
-A friend room uses Google's Firebase to pass messages between players: the name you type, your tuk's colour, your usual speed, how far along the text you are, and your wins and points. Anyone with the room's link can see these. Your entry is removed when you leave or close the page. Nothing you type is sent, only how many letters you have done.
+A friend room uses Google's Firebase to pass messages between players: the name you type, your tuk's colour, your usual speed, how far along the text you are, your wins and points, and your latest honk or reaction. Anyone with the room's link can see these. Your entry is removed when you leave or close the page. Nothing you type is sent, only how many letters you have done.
 
 ## Run it
 

@@ -25,7 +25,7 @@ export async function join(code, me, max, onChange, onLink) {
   const uid = auth.currentUser.uid, at = path => D.ref(db, `rooms/${code}/${path}`), mine = at('players/' + uid);
   const there = Object.keys((await D.get(at('players'))).val() || {}).filter(u => u !== uid);
   if (there.length >= max) { D.goOffline(db); throw new Error('full'); }
-  me.joined = now();
+  me.joined = Math.floor(now());
   const push = () => D.set(mine, me).catch(e => console.warn('Raceboard: not saved', e.code || e));
   // A phone that goes to WhatsApp to share the link drops the connection, so every return signs in again.
   const offs = [

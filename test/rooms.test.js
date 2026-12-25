@@ -60,3 +60,13 @@ test('points go by finishing order, and old points do not count', () => {
 test('level on points, the faster in the last race comes first', () => {
   assert.deepEqual(R.standings([{ uid: 'a', points: 17, t: 9 }, { uid: 'b', points: 17, t: 8 }, { uid: 'c', points: 20 }, { uid: 'd', points: 17 }]).map(p => p.uid), ['c', 'b', 'a', 'd']);
 });
+test('a honk survives the trip behind the time somebody joined, and does not change the order', () => {
+  const joined = 1766650000123, seen = new Set();
+  for (let seq = 0; seq < 64; seq++) for (let kind = 0; kind < 6; kind++) for (let to = 0; to <= R.MAX; to++) {
+    const x = JSON.parse(JSON.stringify(joined + R.packSay(seq, kind, to))), s = R.unpackSay(x);
+    assert.equal(Math.floor(x), joined); assert.deepEqual([s.kind, s.to], [kind, to]); seen.add(s.code);
+  }
+  assert.equal(seen.size, 64 * 6 * 6);
+  assert.deepEqual(R.inOrder({ b: { joined: 5 + R.packSay(9, 1, 0) }, a: { joined: 5 }, c: { joined: 4.5 } }).map(p => p.uid), ['c', 'a', 'b']);
+  assert.equal(R.unpackSay(joined).kind, 0);
+});

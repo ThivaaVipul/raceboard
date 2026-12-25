@@ -3,7 +3,7 @@ import * as M from './model.js';
 import { Scene, COLORS } from './scene.js';
 import { sounds, setSound, wake } from './sound.js';
 import { createFriends, possible } from './friends.js';
-import { codeFrom, along, say, isAre } from './rooms.js';
+import { codeFrom, along, say, isAre, SAYS } from './rooms.js';
 
 const $ = id => document.getElementById(id);
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -24,6 +24,8 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } c
 const recent = () => touch ? saved.touch : saved.keys;
 
 const scene = new Scene($('scene'));
+const bubbles = new Map(), startled = new Map();   // who said what and who was honked at, by player, or 'me'
+let drawn = [];
 const parked = new Map();   // friends' tuks in the room, by player
 let view = 'home', race = null, lined = { me: 'red', others: [] }, field = '', cruise = 0, homeHop = 0, homeV = 0, lastPlace = 0;
 
@@ -42,13 +44,14 @@ function layout() {
     // always fits in the top half on touch screens.
     const room = touch ? Math.min(innerHeight, visualViewport?.height ?? innerHeight, tallest * 0.54) : innerHeight;
     $('lines').style.setProperty('--n', room < 270 ? 1 : room < 340 ? 2 : 3);
-    const words = $('road').querySelector('#lines').offsetHeight + (touch ? 16 : 70);
+    const wait = race?.phase === 'wait', words = wait ? $('wait').offsetHeight + $('react').offsetHeight + 34 : $('lines').offsetHeight + (touch ? 16 : 70);
     st.height = Math.max(110, Math.min(room - words, touch ? 340 : room * 0.64)) + 'px';
   } else st.height = '';
   scene.resize();
   if (race) measure();
 }
 new ResizeObserver(() => scene.resize()).observe($('stage'));
+new ResizeObserver(() => { if (race?.phase === 'wait') layout(); }).observe($('wait'));
 addEventListener('resize', layout); visualViewport?.addEventListener('resize', layout);
 Promise.allSettled([document.fonts?.load('800 15px "Baloo Thambi 2"', 'தே'), document.fonts?.load('800 15px "Baloo Thambi 2"', 'a')]).then(() => document.fonts?.ready).then(() => { scene.cache.clear(); layout(); });
 const theme = () => { const t = document.documentElement.dataset.theme; scene.setNight(t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches); };
@@ -79,7 +82,13 @@ $('setup').addEventListener('submit', e => { e.preventDefault(); begin(); });
 const paintSound = () => { $('sound').ariaPressed = String(saved.sound); setSound(saved.sound); };
 $('sound').onclick = () => { saved.sound = !saved.sound; save(); paintSound(); wake(); sounds.horn(); };
 const hop = v => { if (!scene.calm && homeHop === 0) homeV = v * 22; };
-$('stage').addEventListener('pointerdown', e => { if (view !== 'race' && !e.target.closest('button')) { wake(); sounds.horn(); hop(10); } });
+$('stage').addEventListener('click', e => { // in a room: tap a tuk to honk at that friend, or anywhere else to honk at all
+  if (!friends.inRoom() || view === 'race' && race.phase !== 'wait' || e.target.closest('button')) return;
+  const box = $('stage').getBoundingClientRect(), t = scene.at(e.clientX - box.left, e.clientY - box.top, drawn);
+  wake(); friends.react(1, t && t.uid !== 'me' ? t.uid : null);
+});
+$('stage').addEventListener('pointerdown', e => { if (view === 'race' && race?.phase === 'wait') e.preventDefault(); });   // the keyboard stays open
+$('stage').addEventListener('pointerdown', e => { if (view !== 'race' && !friends.inRoom() && !e.target.closest('button')) { wake(); sounds.horn(); hop(10); } });
 const caps = [...document.querySelectorAll('h1 span')];
 function tapCap(ch) { const c = caps.filter(x => x.textContent === ch && !x.classList.contains('down'))[0]; if (c) { c.classList.add('down'); setTimeout(() => c.classList.remove('down'), 130); } }
 if (!scene.calm) caps.forEach((c, i) => setTimeout(() => { c.classList.add('down'); setTimeout(() => c.classList.remove('down'), 110); }, 350 + i * 95));
@@ -190,6 +199,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 for (const b of ['quit', 'keys', 'paused', 'wait-go', 'wait-invite']) $(b).addEventListener('pointerdown', e => e.preventDefault());
 const goHome = () => { race = null; parked.clear(); hush(); $('type').blur(); show('home'); home(); };
 const leave = () => { if (!friends.inRoom()) return goHome(); const quit = race?.phase !== 'end'; race = null; $('type').blur(); friends.back(quit); };
+$('react').addEventListener('pointerdown', e => { e.preventDefault(); wake(); });
 $('quit').onclick = leave;
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -275,7 +285,7 @@ function step(dt) {
     const x0 = meX(); gate = { x: x0 + 76 * s, lit: 0 };
     if (race) { race.hopV -= 700 * dt; race.hop = Math.max(0, race.hop + race.hopV * dt); if (!race.hop) race.hopV = 0; }
     park(dt, x0, tuks);
-    tuks.push({ lane: 3, x: x0, color: lined.me, name: 'You', me: true, ready: !!race, spin: 0, hop: race?.hop || 0 });
+    tuks.push({ uid: 'me', lane: 3, x: x0, color: lined.me, name: 'You', me: true, ready: !!race, spin: 0, hop: race?.hop || 0 });
   } else {
     const r = race, len = r.len;
     if (!r.stop) {
@@ -304,12 +314,18 @@ function step(dt) {
       if (spot >= 0 && r.phase === 'end' && b.time > r.run.time) x = Math.min(x, x0 - (62 + 38 * home.filter(o => o.time > r.run.time).indexOf(b)) * s);   // came in after you
       else if (spot >= 0) x = Math.max(x, line + (110 + (r.rivals.length - 1 - spot) * 34) * s); else if (r.p > len - 14) x = Math.min(x, line - 66 * s);
       b.x = b.x == null || view === 'result' && spot < 0 ? x : b.x + (x - b.x) * Math.min(1, dt * 9);
-      if (!b.gone) tuks.push({ lane: b.lane, x: b.x, color: b.color, name: r.net && b.name, spin: b.spin, rev: r.phase === 'count' && r.clock > -1, tilt: scene.calm ? 0 : -Math.min(0.06, (b.v || 0) * 0.008) });
+      if (!b.gone) tuks.push({ uid: b.uid, lane: b.lane, x: b.x, color: b.color, name: r.net && b.name, spin: b.spin, rev: r.phase === 'count' && r.clock > -1, tilt: scene.calm ? 0 : -Math.min(0.06, (b.v || 0) * 0.008) });
     }
-    tuks.push({ lane: 3, x: x0, color: r.color, spin: r.spin, tilt: r.tilt, hop: r.hop, stall: r.stall, rush: r.run.streak > 24 && r.phase === 'go', rev: r.phase === 'count' && r.clock > -1, me: true });
+    tuks.push({ uid: r.net && 'me', lane: 3, x: x0, color: r.color, spin: r.spin, tilt: r.tilt, hop: r.hop, stall: r.stall, rush: r.run.streak > 24 && r.phase === 'go', rev: r.phase === 'count' && r.clock > -1, me: true });
     if (view === 'race') { hud(); if (r.phase === 'go' && !r.stop) watch(); }
   }
-  scene.frame(dt, move, tuks, line, gate);
+  const now = performance.now();
+  for (const t of tuks) if (t.uid) {
+    const b = bubbles.get(t.uid), hit = (now - startled.get(t.uid)) / 1000;
+    if (b) { const age = (now - b.at) / 1000; if (age < 2.15) t.say = { what: b.what, age }; else bubbles.delete(t.uid); }
+    if (hit < 0.66 && !scene.calm) t.hop = (t.hop || 0) + Math.abs(Math.sin(hit * Math.PI / 0.33)) * 20 * (1 - hit / 0.8);
+  }
+  drawn = tuks; scene.frame(dt, move, tuks, line, gate);
 }
 // Friends on the starting line: they drive in when they join, hop when they are ready and drive off when they leave.
 function park(dt, x0, tuks) {
@@ -325,7 +341,7 @@ function park(dt, x0, tuks) {
     if (lined.others.includes(q.o)) { q.x += (x0 - q.x) * (1 - Math.exp(-dt * 3.6)); q.lane += (q.to - q.lane) * Math.min(1, dt * 6); }
     else { q.v += 700 * s * dt; q.x += q.v * dt; if (scene.calm || q.x > scene.W + 120 * s) { parked.delete(uid); continue; } }
     q.spin += (q.x - old) / s / 12; q.hopV -= 700 * dt; q.hop = Math.max(0, q.hop + q.hopV * dt); if (!q.hop) q.hopV = 0;
-    tuks.push({ lane: q.lane, x: q.x, color: q.o.color, name: q.o.name, ready: q.ready, spin: q.spin, hop: q.hop, tilt: scene.calm ? 0 : -Math.min(0.08, (q.x - old) / s * 0.012) });
+    tuks.push({ uid, lane: q.lane, x: q.x, color: q.o.color, name: q.o.name, ready: q.ready, spin: q.spin, hop: q.hop, tilt: scene.calm ? 0 : -Math.min(0.08, (q.x - old) / s * 0.012) });
   }
   tuks.sort((a, b) => a.lane - b.lane);
 }
@@ -343,11 +359,23 @@ function watch() {
   if (!r.last && me > r.len * 0.8) { r.last = true; news('Last stretch!', ''); }
   if (r.clock - r.typed > 4 && $('paused').hidden) { r.typed = r.clock; news('Type the yellow letter to drive.', ''); }
 }
+// Somebody said something: a friend (uid), or you when there is no uid. `to` is a friend, 'me', or nobody in particular.
+function said({ uid = 'me', name, color, kind, to, hurry }) {
+  if (document.hidden) return;
+  const what = SAYS[kind], now = performance.now(), horn = what === 'horn', driving = view === 'race' && race.phase !== 'wait', tuk = drawn.find(t => t.uid === uid);
+  bubbles.set(uid, { what, at: now }); if (to) startled.set(to, now);
+  if (tuk && !horn) scene.cheer(tuk, what);
+  if (driving) return;                          // seen, but not heard, by those who are typing
+  horn ? sounds.horn(1.09 ** (Object.keys(COLORS).indexOf(color) - 2), to === 'me' ? 1.5 : 1) : sounds.pop(kind);
+  if (to === 'me') { try { navigator.vibrate?.([70, 50, 70]); } catch { /* not allowed here */ } toast(hurry ? `${name} honked at you. Get ready!` : `${name} honked at you!`); }
+  else if (!tuk) toast(horn ? `${name} honked.` : `${name}: ${what}`, 1800);
+  else if (uid === 'me' && horn && !to && !saved.honked) { saved.honked = true; save(); toast('Tap one tuk to honk only at that friend.', 3600); }
+}
 const race0 = { spin: 0 };
 
 // ---- racing friends: what the room may ask of the game
 friends = createFriends({
-  saved, save, touch, toast, show, home: goHome, view: () => view, podium, usual: () => recent().length ? Math.min(399, +M.usualSpeed(recent(), touch).toFixed(1)) : null, sounds,
+  saved, save, touch, toast, show, home: goHome, view: () => view, podium, said, usual: () => recent().length ? Math.min(399, +M.usualSpeed(recent(), touch).toFixed(1)) : null, sounds,
   lineup(others, me) { lined = { others, me: me || lined.me }; },
   tell(text, on) { // the connection, while racing
     if (view !== 'race' || race.phase === 'wait') return false;

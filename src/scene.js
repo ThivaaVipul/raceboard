@@ -3,6 +3,8 @@ export const COLORS = {
   red: ['#e0313a', '#a91c31'], yellow: ['#ffc91f', '#d89200'], green: ['#1fa86a', '#0f7450'],
   blue: ['#2f7de1', '#1c539f'], pink: ['#f0609e', '#b83873'],
 };
+// the horn, 24 by 24, for the buttons and the road alike
+export const HORN_PATH = 'M2.6 9.2h4.2L16 3.6a1.2 1.2 0 0 1 1.8 1v14.8a1.2 1.2 0 0 1-1.8 1L6.8 14.8H2.6A1.6 1.6 0 0 1 1 13.2v-2.4A1.6 1.6 0 0 1 2.6 9.2zM19.6 8.3a1 1 0 0 1 1.5-.6 5 5 0 0 1 0 8.6 1 1 0 0 1-1.5-.6zM4.4 16.2h3.2l1.3 3.9a1.2 1.2 0 0 1-1.1 1.6H6.7a1.2 1.2 0 0 1-1.1-.8z';
 const DAY = { sky: ['#35bfd0', '#d3f3df'], sun: '#fff3b8', cloud: '#ffffff', far: '#8fd3d3', far2: '#74c1c6', sea: ['#1ba0b1', '#0f8296'], glint: '#a5e8e4',
   path: '#f1d9ae', kerb: '#fff7e6', road: '#3a3548', dash: '#fff7e6', shade: 'rgba(20,12,35,.32)', trunk: '#9a6a48', leaf: ['#2a9d62', '#1a7a50'], window: '#5b4a6b', ink: '#2b2338' };
 const NIGHT = { sky: ['#1b1440', '#c2577c'], sun: '#ffe9c2', cloud: '#6d3f78', far: '#5a3568', far2: '#46285a', sea: ['#3a2a63', '#2a1e4d'], glint: '#e68fa0',
@@ -120,7 +122,31 @@ export class Scene {
     }
     if (finish != null && finish < W + 200 * s && finish > -200 * s) this.finish(finish, P, false);
     if (gate) this.start(start, P, false);
+    for (const t of tuks) if (t.say) this.bubble(t);
     this.drawBits(dt);
+  }
+  // What a driver says, over their tuk. `say` is { what, age } with 'horn' or an emoji.
+  bubble({ say: { what, age }, x, lane, hop = 0, color }) {
+    const { c, s } = this, k = Math.max(0.8, s) * (this.calm ? 1 : age < 0.35 ? spring(age / 0.35) : age > 1.9 ? Math.max(0, 1 - (age - 1.9) / 0.25) : 1), r = 21;
+    const cx = x + this.laneX(lane) - 8 * s, cy = Math.max(30 * s + 6, this.laneY(lane) - (128 + hop) * s - 22);
+    if (what === 'horn' && !this.calm && age < 0.9) { // rings of sound from the front of the tuk
+      c.strokeStyle = COLORS[color][0]; c.lineWidth = 3.5 * s; c.lineCap = 'round';
+      for (let i = 0; i < 3; i++) { const a = age * 2.2 - i * 0.35; if (a <= 0 || a > 1) continue; c.globalAlpha = 1 - a; c.beginPath(); c.arc(cx + 64 * s, cy + 92 * s, (12 + a * 46) * s, -0.75, 0.75); c.stroke(); }
+      c.globalAlpha = 1;
+    }
+    c.save(); c.translate(cx, cy + r); c.scale(k, k); c.rotate(this.calm || age > 0.8 ? 0 : Math.sin(age * 26) * 0.14 * (1 - age / 0.8)); c.translate(0, -r);
+    c.fillStyle = 'rgba(27,20,45,.35)'; dot(c, 0, 3, r); c.fillStyle = what === 'horn' ? '#ffcf24' : '#fff7e6'; dot(c, 0, 0, r); c.beginPath(); c.moveTo(-8, r - 5); c.lineTo(8, r - 5); c.lineTo(0, r + 8); c.fill();
+    if (what === 'horn') { c.translate(-14, -14); c.scale(1.17, 1.17); c.fillStyle = '#2b2338'; c.fill(HORN); }
+    else { c.font = '25px "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000'; c.fillText(what, 0, 2); }
+    c.restore();
+  }
+  cheer({ x, lane }, what) { // small ones floating up
+    if (this.calm) return;
+    const { s } = this; for (let i = 0; i < 6; i++) this.bits.push({ what, x: x + this.laneX(lane) + rand(-34, 34) * s, y: this.laneY(lane) - rand(60, 95) * s, vx: rand(-14, 14), vy: rand(-105, -55) * s, r: rand(11, 18), sway: rand(0, 6), life: rand(1.2, 1.9), max: 1.9 });
+  }
+  at(px, py, tuks) { // whose tuk is under a finger: by its name first, else the nearest, because they stand close together
+    const { s } = this, near = [...tuks].reverse().filter(t => t.uid).map(t => ({ t, x: (px - t.x - this.laneX(t.lane)) / s, y: (py - this.laneY(t.lane)) / s }));
+    return (near.find(n => Math.abs(n.x + 8) < 36 && Math.abs(n.y + 103) < 13) || near.filter(n => Math.abs(n.x) < 66 && n.y > -100 && n.y < 12).sort((a, b) => Math.hypot(a.x, a.y + 45) - Math.hypot(b.x, b.y + 45))[0])?.t;
   }
   start({ x, lit }, P, back) {
     const { c, s } = this, top = this.laneX(0) + 26 * s, y0 = this.roadY + 6 * s, y1 = this.H - 4 * s, bot = this.laneX(3) - 12 * s;
@@ -175,13 +201,15 @@ export class Scene {
     for (const b of this.bits) {
       b.x += b.vx * dt; b.y += b.vy * dt; if (b.g) b.vy += b.g * dt; if (b.grow) b.r += b.grow * dt;
       c.globalAlpha = Math.min(1, b.life / b.max * (b.spin ? 3 : 0.8)); c.fillStyle = b.color;
-      if (b.spin) { c.save(); c.translate(b.x, b.y); c.rotate(b.life * b.spin); c.fillRect(-b.r, -b.r / 2 * Math.abs(Math.sin(b.life * b.spin)), b.r * 2, b.r * Math.abs(Math.sin(b.life * b.spin)) + 1); c.restore(); }
+      if (b.what) { c.globalAlpha = Math.min(1, b.life * 2); c.font = `${b.r}px "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif`; c.textAlign = 'center'; c.fillText(b.what, b.x + Math.sin(b.life * 5 + b.sway) * 6, b.y); }
+      else if (b.spin) { c.save(); c.translate(b.x, b.y); c.rotate(b.life * b.spin); c.fillRect(-b.r, -b.r / 2 * Math.abs(Math.sin(b.life * b.spin)), b.r * 2, b.r * Math.abs(Math.sin(b.life * b.spin)) + 1); c.restore(); }
       else dot(c, b.x, b.y, b.r);
     }
     c.globalAlpha = 1;
   }
 }
 
+const HORN = new Path2D(HORN_PATH), spring = k => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
 const mod = (a, n) => ((a % n) + n) % n;
 function dot(c, x, y, r) { c.beginPath(); c.arc(x, y, Math.max(0, r), 0, 7); c.fill(); }
 function box(c, x, y, w, h, r, f) { c.fillStyle = f; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }

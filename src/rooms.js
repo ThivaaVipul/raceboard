@@ -9,7 +9,7 @@ export const codeFrom = hash => /^#[a-z]{6}$/.test(hash) ? hash.slice(1) : null;
 export const cleanName = s => s.replace(/\s+/g, ' ').trim().slice(0, 14).trim();
 
 // Everybody works this out alone from the same list, so it must not depend on who is asking.
-export const inOrder = players => Object.entries(players || {}).map(([uid, p]) => ({ uid, ...p, ...unpack(p.wins) })).sort((a, b) => a.joined - b.joined || (a.uid < b.uid ? -1 : 1));
+export const inOrder = players => Object.entries(players || {}).map(([uid, p]) => ({ uid, ...p, ...unpack(p.wins), joined: Math.floor(p.joined), say: unpackSay(p.joined) })).sort((a, b) => a.joined - b.joined || (a.uid < b.uid ? -1 : 1));
 export function colorsFor(list, all) { // first come, first served; the rest get a free colour
   const got = {}, free = new Set(all), later = [];
   for (const p of list) free.has(p.color) ? (got[p.uid] = p.color, free.delete(p.color)) : later.push(p);
@@ -58,6 +58,16 @@ export function pointsOf(p, cup, n) { // points from an older tournament are not
 export const pointsFor = (t, times) => t == null ? 0 : POINTS[times.filter(x => x < t).length] ?? 0;
 // Most points first. Level on points: whoever was faster in the latest race.
 export const standings = list => [...list].sort((a, b) => b.points - a.points || (a.t ?? Infinity) - (b.t ?? Infinity) || (a.uid < b.uid ? -1 : 1));
+
+// ---- the horn and reactions
+export const SAYS = ['', 'horn', '😂', '🔥', '😭', '👏'];
+// The latest one travels behind the point of `joined`, a time in whole milliseconds, where a number that size has
+// exactly 12 bits to spare: a counter, so that the same one sent twice is noticed twice, then which one, then who it
+// is for (0 is everybody, else a place in the list). Like the points, this needs no change to the database rules.
+export const packSay = (seq, kind, to) => (seq % 64 * 64 + kind * 8 + to) / 4096;
+export function unpackSay(joined) {
+  const code = Math.round((joined - Math.floor(joined)) * 4096); return { code, kind: (code >> 3) % 8, to: code % 8 };
+}
 
 // A race is over when everyone who is still in it has finished.
 export function winnerOf(list, race) {

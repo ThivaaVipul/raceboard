@@ -1,12 +1,13 @@
 // The friends' room: who is here, who is ready, and handing races over to the game in app.js.
 import { PACKS } from './texts.js';
-import { COLORS } from './scene.js';
+import { COLORS, HORN_PATH } from './scene.js';
 import { pickText } from './model.js';
 import { config } from './config.js';
 import * as R from './rooms.js';
 
 const $ = id => document.getElementById(id);
 const PALETTE = Object.keys(COLORS);
+const HORN = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${HORN_PATH}"/></svg>`;
 export const possible = !!config;
 
 export function createFriends(game) {
@@ -32,7 +33,7 @@ export function createFriends(game) {
     try {
       net ||= await import('./net.js');
       me = { name: game.saved.name, color: game.saved.color, usual: game.usual(), ready: 0, race: 0, p: 0, wins: 0 };
-      const r = { code, n: null, waiting: false, state: {}, list: [], colors: {}, cup: R.NO_CUP, mark: { wins: 0, ...R.NO_CUP, round: 0, points: 0 }, base: 0, times: new Map(), bases: new Map(), board: new Map(), kept: kept(code) };
+      const r = { code, n: null, waiting: false, state: {}, list: [], colors: {}, cup: R.NO_CUP, mark: { wins: 0, ...R.NO_CUP, round: 0, points: 0 }, base: 0, times: new Map(), bases: new Map(), said: new Map(), seq: 0, saidAt: 0, honks: [], board: new Map(), kept: kept(code) };
       let slow; const late = new Promise((_, no) => { slow = setTimeout(() => no(new Error('slow')), 15000); });
       const joining = net.join(code, me, R.MAX, s => { r.state = s; if (room === r) update(); }, on => { const was = r.online; r.online = on; if (room === r) { link(was, on); lobby(); } });
       joining.catch(() => {}); 
@@ -54,7 +55,7 @@ export function createFriends(game) {
   function update() {
     const r = room, { race } = r.state;
     r.list = R.inOrder(r.state.players); r.colors = R.colorsFor(r.list, PALETTE);
-    let changed = adopt(r); notice(r);
+    let changed = adopt(r); notice(r); heard(r);
     if (r.n === null) { r.n = race?.n || 0; changed = newRace(r) || changed; }   // races before we came are not ours
     else if (race && race.n !== r.n) {
       r.n = race.n; changed = newRace(r) || changed;
@@ -71,6 +72,28 @@ export function createFriends(game) {
     if (r.waiting) { game.lineup(others()); waiting(); start(false); }
     lobby(); waitingForYou(); showCup();
   }
+
+  // ---- the horn and reactions
+  function react(kind, uid = null) { // to one friend, or to everybody
+    const r = room, t = performance.now(); if (!r || t - r.saidAt < 350) return; r.saidAt = t;
+    if (kind === 1) {
+      r.honks = [...r.honks.filter(x => t - x < 9000), t];
+      if (r.honks.length > 7) return game.toast('Give your horn a little rest.');
+    }
+    me.joined = Math.floor(me.joined) + R.packSay(++r.seq, kind, uid ? r.list.findIndex(p => p.uid === uid) + 1 : 0); r.link.push();
+    game.said({ kind, color: r.colors[r.link.uid], to: uid });
+  }
+  function heard(r) {
+    for (const p of r.list) {
+      const old = r.said.get(p.uid), { code, kind, to } = p.say; r.said.set(p.uid, code);
+      if (p.uid === r.link.uid || old === undefined || old === code || !R.SAYS[kind]) continue;   // nothing new, or from before we came
+      const at = to ? r.list[to - 1]?.uid : null;
+      game.said({ uid: p.uid, name: p.name, color: r.colors[p.uid], kind, to: at === r.link.uid ? 'me' : at, hurry: p.ready === r.n + 1 && me.ready !== r.n + 1 });
+    }
+  }
+  $('react').innerHTML = R.SAYS.slice(1).map((s, i) => `<button type="button" data-kind="${i + 1}" aria-label="${['Honk at everyone', 'Laugh', 'On fire', 'Cry', 'Clap'][i]}">${i ? s : HORN}</button>`).join('');
+  $('react').addEventListener('click', e => { const b = e.target.closest('button'); if (b) react(+b.dataset.kind); });
+  $('people').addEventListener('click', e => { const b = e.target.closest('button'); if (b) react(1, b.parentNode.dataset.uid); });
 
   // ---- the tournament. Everybody counts their own points, from the same finishing times.
   function kept(code) { // a reload, or a phone that closed the page, must not cost you your points
@@ -220,18 +243,19 @@ export function createFriends(game) {
     for (const [uid, li] of rows) if (!r.list.some(p => p.uid === uid)) { li.remove(); rows.delete(uid); }
     r.list.forEach((p, i) => {
       let li = rows.get(p.uid);
-      if (!li) { li = document.createElement('li'); li.append(document.createElement('b'), document.createElement('span'), document.createElement('em')); rows.set(p.uid, li); }
+      if (!li) { li = document.createElement('li'); li.append(document.createElement('b'), document.createElement('span'), document.createElement('em')); rows.set(p.uid, li); li.dataset.uid = p.uid; if (p.uid !== r.link.uid) li.insertAdjacentHTML('beforeend', `<button type="button">${HORN}</button>`); }
       if ($('people').children[i] !== li) $('people').insertBefore(li, $('people').children[i] || null);
       const ready = p.ready === go, busyNow = racing && inRace(p), k = busyNow ? p.t != null ? 1 : R.along(p.p || 0, grid[p.uid], race.text.length) : 0;
       li.style.setProperty('--c', COLORS[r.colors[p.uid]][0]); li.style.setProperty('--k', k);
       const [name, about, what] = li.children, put = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+      if (li.children[3]) li.children[3].ariaLabel = `Honk at ${p.name}`;
       put(name, p.uid === r.link.uid ? `${p.name} (you)` : p.name);
       const points = now ? R.pointsOf(p, r.cup, r.n) : 0;
       put(about, [now ? `${points} points${top && points === top ? now.race < now.of ? ', in front' : ', first' : ''}` : p.wins ? `${p.wins} ${p.wins === 1 ? 'win' : 'wins'}` : '', s.fair ? p.usual ? `${Math.round(p.usual)} wpm` : 'speed not known yet' : ''].filter(Boolean).join(', '));
       put(what, ready ? 'Ready' : busyNow ? p.t != null ? 'Finished' : `Racing ${Math.round(k * 100)}%` : 'Not ready');
       li.classList.toggle('ready', ready); li.classList.toggle('racing', busyNow);
     });
-    $('lobby').classList.toggle('alone', r.list.length < 2);
+    $('lobby').classList.toggle('alone', r.list.length < 2); $('react').hidden = r.list.length < 2;
     for (const i of document.querySelectorAll('[name=room-pack]')) i.checked = i.value === s.pack;
     $('room-packs').style.setProperty('--at', Object.keys(PACKS).indexOf(s.pack)); $('fair').checked = s.fair;
     for (const i of document.querySelectorAll('[name=cup]')) i.checked = +i.value === (r.cup.races || 1);
@@ -275,7 +299,7 @@ export function createFriends(game) {
   // ---- what the game tells us
   let sent = 0, later;
   return {
-    ask, enter, ready, leave,
+    ask, enter, ready, leave, react,
     result() { if (!room) return; room.shownAt = performance.now(); $('cup-list').replaceChildren(); waitingForYou(); showCup(); },
     away(hidden) { // nobody should be raced against while they are in another app
       if (!room?.waiting) return; me.ready = hidden ? 0 : room.n + 1; room.link.push(); if (!hidden) update();

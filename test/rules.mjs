@@ -8,6 +8,7 @@ let bad=0;const t=async(name,want,p)=>{const got=await p;if(got!==want){bad++;co
 await t('outsider starts',false,put(b,R+'/race',race(1)));
 await t('own player',true,put(a,R+'/players/'+a.id,P));
 await t('wins with a tournament inside',true,put(a,R+'/players/'+a.id,{...P,wins:12.00700043134}));
+await t('a honk behind the joining time',true,put(a,R+'/players/'+a.id,{...P,joined:1766650000123.2578125}));
 await t('someone else',false,put(b,R+'/players/'+a.id,P));
 await t('remove someone else',false,put(b,R+'/players/'+a.id,null));
 await t('long name',false,put(a,R+'/players/'+a.id,{...P,name:'x'.repeat(15)}));
@@ -25,5 +26,5 @@ await t('bad pack',false,put(a,R+'/set',{pack:'x',fair:true}));
 await t('bad code',false,put(a,'rooms/ABC/players/'+a.id,P));
 await t('wipe room',false,put(a,R,null));await t('root write',false,put(a,'x',1));
 await t('read signed out',false,get(null,R));await t('list rooms',false,get(a,'rooms'));await t('read room',true,get(a,R));
-console.log('rules:',bad?bad+' wrong':'23 checks ok');
+console.log('rules:',bad?bad+' wrong':'24 checks ok');
 process.exitCode = bad ? 1 : 0;
