@@ -52,6 +52,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [35, 34]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -63,13 +67,13 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 36
+          api-level: ${{ matrix.api }}
           target: google_apis_playstore
           arch: x86_64
           profile: pixel_6
           cores: 4
           ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -feature -Vulkan -noaudio -no-boot-anim -no-snapshot
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: timeout 240 bash android/look.sh
       - name: Small copies in the log
         if: always()
@@ -79,5 +83,5 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: pictures
+          name: pictures-${{ matrix.api }}
           path: look

@@ -2,6 +2,7 @@
 # Installs the app on the virtual phone, opens it and takes pictures. Chrome is told to trust the site without the signing key.
 mkdir -p look
 pic() { timeout 20 adb exec-out screencap -p > "look/$1.png" || echo "no picture $1"; }
+sleep 40   # a phone that has just started is still busy
 adb install out/raceboard.apk
 echo 'chrome --disable-fre --no-first-run --no-default-browser-check --disable-digital-asset-link-verification-for-url="https://raceboard.web.app"' > flags
 adb push flags /data/local/tmp/chrome-command-line
