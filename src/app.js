@@ -85,7 +85,8 @@ function layout() {
   if (view === 'race') {
     // A phone keyboard hides about half the screen, and inside a frame the page is not told. So the race
     // always fits in the top half on touch screens.
-    const room = touch ? Math.min(innerHeight, visualViewport?.height ?? innerHeight, tallest * 0.54) : innerHeight;
+    const seen = Math.min(innerHeight, visualViewport ? visualViewport.height * visualViewport.scale : innerHeight);   // a tablet with a mouse can open a keyboard too
+    const room = touch ? Math.min(seen, tallest * 0.54) : seen;
     $('lines').style.setProperty('--n', room < 270 ? 1 : room < 340 ? 2 : 3);
     const wait = race?.phase === 'wait', words = wait ? $('wait').offsetHeight + $('react').offsetHeight + 34 : $('lines').offsetHeight + (touch ? 16 : 70);
     st.height = Math.max(110, Math.min(room - words, touch ? 340 : room * 0.64)) + 'px';
