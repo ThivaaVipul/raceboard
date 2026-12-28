@@ -13,3 +13,7 @@ test('the manifest names real files, and the site publishes what it needs', () =
   for (const { src } of [...m.icons, ...m.screenshots]) assert.ok(existsSync(new URL(src, root)), src);
   for (const f of ['index.html', 'manifest.webmanifest', 'sw.js', 'icons', 'src', 'fonts', 'sounds', 'vendor', 'style.css', 'logo.svg', 'privacy', '.well-known']) assert.ok(copy.includes(f), f);
 });
+
+test('the colours work in browsers from before 2024', () => { // old phones keep an old Chrome, which would show a white page
+  assert.doesNotMatch(readFileSync(new URL('../style.css', import.meta.url), 'utf8').replace(/\/\*.*?\*\//gs, ''), /light-dark\(/);
+});

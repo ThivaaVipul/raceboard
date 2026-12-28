@@ -52,10 +52,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     continue-on-error: true
-    strategy:
-      fail-fast: false
-      matrix:
-        api: [35, 34]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -67,7 +63,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ matrix.api }}
+          api-level: 34   # newer ones crash without a real graphics chip
           target: google_apis_playstore
           arch: x86_64
           profile: pixel_6
@@ -83,5 +79,5 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: pictures-${{ matrix.api }}
+          name: pictures
           path: look
