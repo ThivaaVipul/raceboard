@@ -25,10 +25,13 @@ under the licence named here, not under the MIT licence of the rest of the game.
 | `scrub.mp3` | [Brushing of the Teeth](https://freesound.org/people/steviebones/sounds/144468/) | steviebones | CC0 |
 | `splash.mp3` | [Water splash 2](https://freesound.org/people/Adam_N/sounds/164593/) | Adam_N | CC0 |
 | `bucket.mp3` | [Splashing Water](https://freesound.org/people/rafael45/sounds/241846/) | rafael45 | CC0 |
+| `boom-1.mp3`, `boom-2.mp3`, `boom-big.mp3` | [Fireworks - explode and fizz.wav](https://freesound.org/s/117615/) | soundmary | CC0 |
+| `launch.mp3`, `crackle.mp3` | [Fireworks July 4, 2012](https://freesound.org/s/160614/) | daveincamas | CC0 |
+| `waves.mp3` | [sea waves atmo.wav](https://freesound.org/s/208810/) | monotraum | CC0 |
 | `deer.mp3` | deer_scared.ogg from [Wildlife](https://github.com/Sheriff-Unit-3/wildlife) | Copyright (c) 2019 TheTermos | MIT, below |
 | `drum-low.mp3`, `drum-high.mp3`, `drum-slap.mp3` | [tabla_ghe8](https://freesound.org/people/dio_333/sounds/130414/), [tabla_na_s](https://freesound.org/people/dio_333/sounds/130428/), [tabla_te1](https://freesound.org/people/dio_333/sounds/130429/) | dio_333 | CC0 |
 
-Where they came through: the dogs, the engine, the bus engine, the train wheels, the clapping and the water through the
+Where they came through: the dogs, the engine, the bus engine, the train wheels, the clapping, the water, the fireworks and the sea through the
 [ESC-50](https://github.com/karolpiczak/ESC-50) collection by Karol J. Piczak, the hen and the egg through
 [VoxeLibre](https://github.com/VoxeLibre/VoxeLibre), the two horns, the cheer and the ooh through [OpenSFX](https://github.com/OpenTTD/OpenSFX), the drums through
 [Sonic Pi](https://github.com/sonic-pi-net/sonic-pi), and the rest straight from [0 A.D.](https://github.com/0ad/0ad).

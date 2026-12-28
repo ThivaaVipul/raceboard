@@ -43,7 +43,7 @@ export function press(run, ch, now) {
 }
 
 export const speed = (letters, seconds) => seconds > 0 ? letters / 5 / (seconds / 60) : 0;
-export const accuracy = run => run.i ? Math.round(100 * (run.i - run.missed.size) / run.i) : 100;
+export const accuracy = run => run.i ? Math.min(run.missed.size ? 99 : 100, Math.round(100 * (run.i - run.missed.size) / run.i)) : 100;   // 100 only without a slip
 
 export function missedLetters(run) {
   const count = {};

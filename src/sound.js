@@ -9,7 +9,7 @@ export function wake() { // must run inside a tap, or phones keep the page silen
   } catch { /* no audio here */ }
 }
 // ---- recordings
-const TAPES = ['bucket', 'bus-horn', 'bus-run', 'cheer', 'claps', 'deer', 'dog-1', 'dog-2', 'drum-high', 'drum-low', 'drum-slap', 'egg', 'elephant', 'elephant-low', 'elephant-step', 'engine', 'hen-bok', 'hen-cross', 'hooves-1', 'hooves-2', 'ooh', 'pony', 'pony-snort', 'rain', 'scrub', 'splash', 'train-horn', 'train-run'], tapes = {};
+const TAPES = ['boom-1', 'boom-2', 'boom-big', 'bucket', 'bus-horn', 'bus-run', 'cheer', 'claps', 'crackle', 'deer', 'dog-1', 'dog-2', 'drum-high', 'drum-low', 'drum-slap', 'egg', 'elephant', 'elephant-low', 'elephant-step', 'engine', 'hen-bok', 'hen-cross', 'hooves-1', 'hooves-2', 'launch', 'ooh', 'pony', 'pony-snort', 'rain', 'scrub', 'splash', 'train-horn', 'train-run', 'waves'], tapes = {};
 const load = n => fetch(`sounds/${n}.mp3`).then(r => { if (!r.ok) throw r; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(b => { tapes[n] = b; }).catch(() => { /* that one stays silent */ });
 // rate: 1 as recorded, more is higher and faster. far: 0 beside you, 1 down the road. side: -1 left, 1 right. passing: it drives by, so
 // the pitch falls and it is gone.
@@ -21,7 +21,7 @@ function tape(name, vol, { wait = 0, rate = 1, far = 0, side = 0, passing = fals
 }
 const near1 = (k = 0.05) => 1 - k + Math.random() * 2 * k;   // no two barks are quite alike
 // A recording that goes round and round, `len` seconds each time. how: { vol, rate, cut } or null for off. cut: what is higher is dulled.
-const LOOPS = { engine: 2.376667, 'bus-run': 1.495873, 'train-run': 2.451474, rain: 4.2, claps: 2.4, scrub: 1.020408 }, going = {};
+const LOOPS = { engine: 2.376667, 'bus-run': 1.495873, 'train-run': 2.451474, rain: 4.2, waves: 4.2, claps: 2.4, scrub: 1.020408 }, going = {};
 function loop(name, how) {
   let l = going[name];
   if (!how || !on) { if (l) { delete going[name]; l.g.gain.setTargetAtTime(0, ac.currentTime, 0.12); l.o.stop(ac.currentTime + 0.8); } return; }
@@ -34,6 +34,8 @@ export const mute = () => { for (const n in going) loop(n, null); };
 export const engine = rev => loop('engine', rev == null ? null : { vol: 0.055 + rev * 0.035, rate: 1.25 + rev * 1.5, cut: 700 + rev * 2300 });
 // `near`: 1 while you drive in it, less on the start screen, 0 for dry weather.
 export const rain = near => loop('rain', near ? { vol: 0.13 * near, rate: 1, cut: 2200 + 5000 * near } : null);
+// The sea at night, for the firework show.
+export const sea = near => loop('waves', near ? { vol: 0.09 * near, rate: 0.8, cut: 2600 } : null);
 // People who clap for you on two wheels, by how many there are, 0 to 1.
 export const clapping = many => loop('claps', many ? { vol: 0.03 + 0.09 * many, rate: 1, cut: 2600 + 3400 * many } : null);
 function note(f, len, type = 'triangle', vol = 0.12, wait = 0, to = f) {
@@ -153,5 +155,14 @@ export const sounds = {
   bucket: () => tape('splash', 0.4, { rate: 0.82, side: -0.5 }),
   splash: () => tape('bucket', 0.62, { rate: near1(0.04) }),
   shine: () => [784, 988, 1319, 1568, 2093].forEach((f, i) => { note(f, 0.24, 'triangle', 0.08, 0.12 + i * 0.075); note(f * 2, 0.16, 'sine', 0.03, 0.12 + i * 0.075); }),
+  // the firework show. A boom comes a little after the light, as it does from over the sea
+  launch: (size, side, loud = 1) => tape('launch', 0.14 * loud, { rate: (1.32 - size * 0.42) * near1(), side }),
+  fizzle: side => { tape('launch', 0.13, { rate: 0.66, side }); note(520, 0.5, 'sine', 0.035, 0.1, 170); },
+  bang: (size, side, loud = 1) => size > 0.72 ? tape('boom-big', 0.4 * loud * Math.min(1.15, 0.6 + size * 0.45), { wait: 0.13, rate: (1.2 - size * 0.24) * near1(0.04), side }) : tape(Math.random() < 0.5 ? 'boom-1' : 'boom-2', (0.13 + size * 0.3) * loud, { wait: 0.09, rate: (1.3 - size * 0.4) * near1(0.06), side }),
+  crackle: loud => tape('crackle', 0.3 * loud, { wait: 0.12, rate: near1(0.08) }),
+  plop: side => tape('splash', 0.13, { rate: 1.25 * near1(), side }),
+  wow: () => tape('ooh', 0.32, { rate: near1(0.04) }),
+  hooray: loud => tape('cheer', 0.42 * loud, { rate: near1(0.03) }),
+  finale: () => [392, 523, 659, 784, 1047].forEach((f, i) => { note(f, 0.3, 'triangle', 0.1, i * 0.09); note(f * 2, 0.2, 'sine', 0.03, i * 0.09); }),
   end: () => [392, 523].forEach((f, i) => note(f, 0.22, 'triangle', 0.11, i * 0.13)),
 };

@@ -5,7 +5,7 @@ import { CHASERS } from './chasers.js';
 import { PITCH, egg, hen, leanAt, rack, splat, stack } from './hen.js';
 import { box, colorsOf, dot } from './places.js';
 
-export const MODES = { race: 'Race', chase: 'Chase', eggs: 'Egg delivery', daily: 'Daily race', trip: 'Road trip', friends: 'Friends' };
+export const MODES = { race: 'Race', chase: 'Chase', eggs: 'Egg delivery', sky: 'Firework show', daily: 'Daily race', trip: 'Road trip', friends: 'Friends' };
 const W = 140, H = 84, SIDE = 60, mod = (a, b) => ((a % b) + b) % b;   // every picture is drawn in this size, with some road to spare at the sides for a wide card
 const PATH = [[14, 66], [31, 50], [50, 58], [64, 38], [83, 46], [97, 26], [115, 34], [127, 17]];   // the eight towns
 
@@ -37,6 +37,17 @@ const DRAW = {
     if (k > 0.5 && k < 3) { c.save(); c.translate(32 - (k - 0.5) * 62, 78); splat(c, { age: k - 0.5, size: 0.42, turn: 1 }); c.restore(); }
     put(c, x, 79, z, { ...s.party, ...s.me, load: q => { rack(q); stack(q, [0, 1, 2].map(n => ({ slots: n === 2 && k < 3.6 ? [0, ...slots.slice(1)] : slots, lift: 0 })), bend, t); q.translate(leanAt(bend, 2), -3 * PITCH - (k < 0.5 ? Math.sin(k * 2 * Math.PI) * 9 : 0)); hen(q, { mood: k < 1.3 ? 'cross' : 'calm', flap: k < 0.45 ? 1 : 0, tick: t, hat: s.party.hat }); } }, t);
     if (k < 0.5) egg(c, x - z * 43 - k * 48, 79 - z * 117 + k * k * 210, 1, k * 9, z);
+  },
+  sky(c, s, P, t) { // always night, and there is always one in the air
+    const g = c.createLinearGradient(0, 0, 0, 60); g.addColorStop(0, '#0b0926'); g.addColorStop(0.7, '#2a1650'); g.addColorStop(1, '#6b3560'); c.fillStyle = g; c.fillRect(-SIDE, -H, W + 2 * SIDE, H * 2);
+    c.fillStyle = '#fff4e6'; for (let i = 0; i < 26; i++) { c.globalAlpha = 0.25 + (i * 7 % 5) * 0.12; dot(c, mod(i * 47.3, W + 2 * SIDE) - SIDE, mod(i * 19.7, 40), 0.7); } c.globalAlpha = 1;
+    c.fillStyle = '#1d1547'; c.fillRect(-SIDE, 56, W + 2 * SIDE, 14); c.fillStyle = '#4a3452'; c.beginPath(); c.ellipse(70, 84, 170, 18, 0, 0, 7); c.fill(); c.lineCap = 'round';
+    [[98, 25, 24, '#ffb52e', '#fff0bd'], [54, 17, 17, '#ff5fae', '#ffd6ea'], [122, 14, 14, '#4d8dff', '#d3e4ff'], [22, 30, 15, '#3fe87c', '#d6ffe0']].forEach(([x, y, R, color, tip], i) => {
+      const k = mod(t * 0.34 + i * 0.27 + 0.3, 1), up = k / 0.2, b = (k - 0.2) / 0.8; c.strokeStyle = color; if (up < 1) { c.globalAlpha = 0.9; c.lineWidth = 1.4; const h = 70 - (70 - y) * (1 - (1 - up) ** 2); c.beginPath(); c.moveTo(x, Math.min(70, h + 11)); c.lineTo(x, h); c.stroke(); c.globalAlpha = 1; return; }
+      const r = R * (1 - (1 - b) ** 3), fall = b * b * 7; c.globalAlpha = Math.min(1, (1 - b) * 2); c.lineWidth = 1.5; c.beginPath(); for (let n = 0; n < 22; n++) { const a = n * 2.399, q = 0.45 + 0.55 * Math.sqrt((n + 0.5) / 22), dx = Math.cos(a) * q, dy = Math.sin(a) * q; c.moveTo(x + dx * r * 0.45, y + dy * r * 0.45 + fall * 0.3); c.lineTo(x + dx * r, y + dy * r + fall); } c.stroke();
+      c.fillStyle = tip; for (let n = 0; n < 22; n++) { const a = n * 2.399, q = 0.45 + 0.55 * Math.sqrt((n + 0.5) / 22); dot(c, x + Math.cos(a) * q * r, y + Math.sin(a) * q * r + fall, 0.95); } c.globalAlpha = 0.3 * Math.max(0, 1 - b * 3); c.fillStyle = color; dot(c, x, y, R * 1.1); c.fillRect(-SIDE, 56, W + 2 * SIDE, 12); c.globalAlpha = 1;
+    });
+    put(c, 44, 80, 0.44, { ...s.party, ...s.me }, 0);
   },
   daily(c, s, P, t) {
     hills(c, P, 60, t); road(c, P, 60, t); c.save(); c.translate(70, 34); c.rotate(Math.sin(t * 1.6) * 0.045);

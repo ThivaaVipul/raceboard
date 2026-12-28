@@ -14,7 +14,8 @@
 - **Race your best self.** After a race, tap **Race my best** and a see-through copy of your own tuk drives your fastest run of that text, with the pace of every word. Your best races wait on **My progress**.
 - **Chase.** Somebody is behind you and there is no finish line. Every town has its own chaser: a private bus in Colombo, a bread tuk in Galle, drummers in Kandy, dogs in Jaffna, the train in Ella, a runaway pony in Nuwara Eliya, a hungry elephant in Sigiriya and deer in Trincomalee. They start a bit slower than you usually type and speed up every 12 seconds. A slip lets them come closer, four clean words in a row give you a boost, and what counts is how far you get. Tap **Challenge** to dare a friend to get further.
 - **Egg delivery.** Trays of eggs on your roof with a hen on top, and no clock. You pass a shop every few words, get one more tray at each, and carry up to six. A slip breaks one egg from every tray, so a big load is worth more and is easier to lose. The trip ends at 18 broken eggs, and only eggs that reached a shop count. You can send your best trip to a friend as a link.
-- **One Play button.** A new player sees a tuk, one line of help and Play. After the first race there is a card for each way to play: Race, Chase, Egg delivery, Daily race, Road trip and Friends. Play starts the one you played last. The text, the rivals and the colour are under Settings.
+- **Firework show.** No race and no clock. You park on the beach at night, and every word typed without a slip fires a rocket over the sea. Longer words make bigger ones, some words draw a picture in the sky, and a whole text without a slip brings a grand finale. Press X when you have seen enough.
+- **One Play button.** A new player sees a tuk, one line of help and Play. After the first race there is a card for each way to play: Race, Chase, Egg delivery, Firework show, Daily race, Road trip and Friends. Play starts the one you played last. The text, the rivals and the colour are under Settings.
 - **Road trip.** Eight short races round the island, from Colombo to Jaffna by way of Galle, Ella, Nuwara Eliya, Kandy, Sigiriya and Trincomalee. Come 2nd or better for the town's stamp, win and it is gold. The rivals get faster from town to town, measured against your own speed when you set off, and ease off a little after every miss. The towns you reach open up for other races on your own.
 - **Rivals match you.** They drive at about your own usual speed, slower or faster if you choose. Phone and laptop speeds are kept apart.
 - **Daily race.** One text and three rivals, the same for everyone, new at midnight. Your first finish counts, and you can share it as coloured squares: green for a clean word, yellow for one slip, red for more. It works without a server.
@@ -69,6 +70,10 @@ To try friend rooms on your own computer, also run `npm run rooms`, which starts
 | `src/eggs.js` | The rules of Egg delivery: trays, shops, broken eggs and the challenge link. No page code, fully tested |
 | `src/delivery.js` | The ride: the leaning stack, falling eggs, trays that fly to a shop, and the result |
 | `src/hen.js` | How the hen, the eggs, the trays and the shops look |
+| `src/show.js` | The rules of the Firework show: which rocket a word makes, the finale and the counts. No page code, fully tested |
+| `src/fireshow.js` | The show: when rockets go up, the fuse, the sounds and the result |
+| `src/rockets.js` | The fireworks: every spark, the pictures and the writing in the sky |
+| `src/beach.js` | The beach at night: sea, moon, town, families and the rack of rockets |
 | `src/wheels.js` | The rules and the balance of driving on two wheels. No page code, fully tested |
 | `src/under.js` | What shows when a tuk leans: its floor, axle and slanted wheels |
 | `src/crowd.js` | The people on the pavement who cheer for you |

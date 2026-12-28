@@ -20,7 +20,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 export class Scene {
   constructor(canvas) {
     this.cv = canvas; this.c = canvas.getContext('2d'); this.bits = []; this.cache = new Map();
-    this.time = 0; this.scroll = 0; this.night = false; this.calm = false; this.place = 'colombo'; this.fade = 0; this.zoom = this.zoomTo = 1; this.feast = this.show = null; this.signs = []; this.stalls = []; this.ground = []; this.above = null; this.rails = false; this.folk = null; this.shake = this.fast = 0; this.resize();
+    this.time = 0; this.scroll = 0; this.night = false; this.calm = false; this.place = 'colombo'; this.fade = 0; this.zoom = this.zoomTo = 1; this.feast = this.show = null; this.signs = []; this.stalls = []; this.ground = []; this.above = null; this.rails = false; this.folk = this.world = null; this.shake = this.fast = 0; this.resize();
   }
   resize() {
     const r = this.cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
@@ -35,9 +35,12 @@ export class Scene {
   // Off to another place: the old picture melts into the new one, which starts near its landmark.
   setPlace(place) {
     if (place === this.place || !PLACES[place]) return;
-    if (this.W && !this.calm) { const o = this.old = document.createElement('canvas'); o.width = this.cv.width; o.height = this.cv.height; o.getContext('2d').drawImage(this.cv, 0, 0); this.fade = 1; }
-    this.place = place; this.cache.clear(); this.scroll = 0;
+    this.keep(); this.place = place; this.cache.clear(); this.scroll = 0;
   }
+  keep() { if (this.W && !this.calm) { const o = this.old = document.createElement('canvas'); o.width = this.cv.width; o.height = this.cv.height; o.getContext('2d').drawImage(this.cv, 0, 0); this.fade = 1; } }
+  melt(dt) { if (this.fade <= 0) return; const { c, W, H } = this; c.globalAlpha = Math.min(1, this.fade); c.drawImage(this.old, 0, 0, W, H); c.globalAlpha = 1; if ((this.fade -= dt * 2.2) <= 0) this.old = null; }
+  // Somewhere that is not a road: draw(dt) paints everything, until null.
+  setWorld(draw) { if (draw === this.world) return; this.keep(); this.world = draw; }
   // A festival dresses the road: { id, year } or null. treat() starts its show.
   setFeast(day) { if (day?.id === this.feast?.id) return; this.feast = day && { ...FEASTS[day.id], ...day }; this.show = null; this.cache.clear(); }
   treat() { if (!this.feast || this.calm || this.show) return false; this.show = { t: 0, dropped: -1 }; return true; }
@@ -62,6 +65,7 @@ export class Scene {
   // tuks: [{lane, x, color, spin, tilt, hop, stall, rush, rev, me}]; finish: x of the line, or null;
   // start: { x, lit } where lit is how many of the three lamps are on, or 4 for green
   frame(dt, move, tuks, finish, start) {
+    if (this.world) { this.time += dt; this.world(dt); this.drawBits(dt, 0); return this.melt(dt); }
     const { c, W, H, s } = this, here = PLACES[this.place], feast = this.feast, P = this.palette = colorsOf(this.place, this.night);
     if (feast?.snow) { P.path = this.night ? '#a9a6cf' : '#eef4fb'; P.kerb = this.night ? '#c9c6e6' : '#ffffff'; }
     this.time += dt; this.scroll += move; this.fast += ((this.calm || !dt ? 0 : Math.max(0, Math.min(1, (move / dt / s - 150) / 420))) - this.fast) * Math.min(1, dt * 5); P.fast = this.fast; P.at = this.calm ? 40 : this.scroll / s;
@@ -159,7 +163,7 @@ export class Scene {
     for (const t of tuks) if (t.say) this.bubble(t);
     this.drawBits(dt, move); this.above?.(c);
     if (this.show) { this.show.t += dt; feast.show(this, this.show.t, dt); if (this.show.t > LONG) this.show = null; }
-    if (this.fade > 0) { c.globalAlpha = Math.min(1, this.fade); c.drawImage(this.old, 0, 0, W, H); c.globalAlpha = 1; if ((this.fade -= dt * 2.2) <= 0) this.old = null; }
+    this.melt(dt);
   }
   shadow(x, w) { // what stands on the pavement keeps the sun off it
     const { c, s } = this, y = this.roadY - 9 * s; c.fillStyle = this.night ? 'rgba(6,2,20,.3)' : 'rgba(50,16,62,.24)'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w - 15 * s, y + 8 * s); c.lineTo(x - 17 * s, y + 8 * s); c.fill();
