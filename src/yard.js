@@ -1,6 +1,7 @@
 // What stands in your yard and what brought it there. No page code in here, so all of it can be tested in Node.
 // Every thing grows in steps: a second cup, a third hen. Like the trims of your tuk, all of it is for playing often or cleanly.
 import { ROUTE } from './trip.js';
+import { meal } from './cook.js';
 
 const days = saved => new Set(saved.days).size, plural = n => n === 1 ? '' : 's';
 // name: on its button. steps: how many it takes for the first, the second... count: how many you have. ask: what to do for step n.
@@ -18,6 +19,7 @@ export const THINGS = [
   { id: 'pots', name: 'Flowers', steps: [2, 5, 10, 20, 35, 50], count: s => s.races, more: 'race', ask: n => `Finish ${n} races`, got: n => n === 1 ? 'A pot of flowers, for your races.' : `${n} pots of flowers, for your races.` },
   { id: 'tea', name: 'Tea', steps: [1, 3, 8], count: s => s.tally.friends, more: 'race with friends', ask: n => n === 1 ? 'Race a friend' : `Race your friends ${n} times`, got: n => ['A chair and tea for you.', 'A second chair, for a friend.', 'Three chairs. Who else is coming?'][n - 1] },
   { id: 'kites', name: 'Kites', steps: [1, 5], count: s => s.tally.bests, more: 'new best speed', ask: n => n === 1 ? 'Beat your own best speed' : `Beat your own best speed ${n} times`, got: n => n === 1 ? 'You beat your best, and up it went.' : 'Two kites. You keep getting better.' },
+  { id: 'food', name: 'Dinner', steps: [1, 3, 6, 10], count: s => s.cook.plates, more: 'meal', ask: n => n === 1 ? 'Cook a meal with Amma' : `Cook ${n} meals with Amma`, got: (n, s) => [`${meal(s.cook.last?.id)?.name || 'Dinner'} on the table. Tap it for a bite!`, 'And a whole pot of curry, for whoever comes.', 'Bananas too. Nobody leaves hungry.', 'Curd and treacle on the table. What a dinner!'][n - 1] },
 ];
 export const thing = id => THINGS.find(t => t.id === id);
 export const levelOf = (saved, t) => { const n = t.count(saved) || 0; return t.steps.filter(x => n >= x).length; };
@@ -38,7 +40,7 @@ export function look(saved) { const list = news(saved); for (const x of list) sa
 const goal = (saved, t) => t.steps[levelOf(saved, t)], left = (saved, t) => goal(saved, t) - (t.count(saved) || 0);
 export function next(saved, t) { // what brings the next one, or '' when there is no more to come
   const at = goal(saved, t), n = t.count(saved) || 0; if (!at) return '';
-  return `${t.ask(at)} to get ${levelOf(saved, t) ? 'the next' : t.id === 'tea' ? 'some tea' : t.id === 'line' ? 'a clean shirt here' : t.id === 'pots' ? 'your first flowers' : `your first ${{ cups: 'cup', hens: 'hen', rockets: 'rocket', stamps: 'stamp', trophies: 'trophy', tree: 'araliya', dog: 'dog', swing: 'swing', kites: 'kite' }[t.id]}`}.${n && at > 1 ? ` ${n} of ${at} so far.` : ''}`;
+  return `${t.ask(at)} to get ${levelOf(saved, t) ? 'the next' : t.id === 'tea' ? 'some tea' : t.id === 'line' ? 'a clean shirt here' : t.id === 'pots' ? 'your first flowers' : t.id === 'food' ? 'dinner on this table' : `your first ${{ cups: 'cup', hens: 'hen', rockets: 'rocket', stamps: 'stamp', trophies: 'trophy', tree: 'araliya', dog: 'dog', swing: 'swing', kites: 'kite' }[t.id]}`}.${n && at > 1 ? ` ${n} of ${at} so far.` : ''}`;
 }
 export const nextUp = (saved, t) => { const at = goal(saved, t), n = t.count(saved) || 0; return at ? `${t.ask(at)}.${n && at > 1 ? ` ${n} of ${at} so far.` : ''}` : ''; };
 export function tell(saved, t) { const n = levelOf(saved, t), more = next(saved, t); return [n ? t.got(n, saved) : '', more || 'That is all of them!'].filter(Boolean).join(' '); }
@@ -48,5 +50,5 @@ export function closest(saved) { // the thing that comes next if you go on as yo
 // One line for the result: what is new at home.
 export function newsLine(saved) {
   const list = news(saved), n = newCount(saved); if (!n) return ''; if (n > 1) return `${n} new things in your yard`;
-  return { cups: 'A new cup on your shelf', hens: ['A hen in your yard', 'A second hen in your yard', 'Chicks in your yard!', 'A third hen in your yard', 'A rooster in your yard'][list[0].to - 1], rockets: 'A rocket left over, by your wall', stamps: 'A town on your gate', trophies: 'A trophy on your shelf', tree: list[0].to > 1 ? 'Your araliya has grown' : 'An araliya in your yard', dog: ['A dog in your yard', 'A house for your dog', 'A second dog in your yard'][list[0].to - 1], line: 'Clean washing in your yard', swing: list[0].to > 1 ? 'Somebody is on your swing' : 'A swing in your yard', pots: 'New flowers in your yard', tea: list[0].to > 1 ? 'A new chair in your yard' : 'Tea is ready in your yard', kites: 'A kite over your yard' }[list[0].id];
+  return { cups: 'A new cup on your shelf', hens: ['A hen in your yard', 'A second hen in your yard', 'Chicks in your yard!', 'A third hen in your yard', 'A rooster in your yard'][list[0].to - 1], rockets: 'A rocket left over, by your wall', stamps: 'A town on your gate', trophies: 'A trophy on your shelf', tree: list[0].to > 1 ? 'Your araliya has grown' : 'An araliya in your yard', dog: ['A dog in your yard', 'A house for your dog', 'A second dog in your yard'][list[0].to - 1], line: 'Clean washing in your yard', swing: list[0].to > 1 ? 'Somebody is on your swing' : 'A swing in your yard', pots: 'New flowers in your yard', tea: list[0].to > 1 ? 'A new chair in your yard' : 'Tea is ready in your yard', kites: 'A kite over your yard', food: ['Dinner is on the table in your yard', 'A pot of curry on your table', 'Bananas on your table', 'Curd and treacle on your table'][list[0].to - 1] }[list[0].id];
 }

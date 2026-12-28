@@ -31,10 +31,17 @@ under the licence named here, not under the MIT licence of the rest of the game.
 | `rooster.mp3` | [20081231.rooster.flac](https://freesound.org/s/65750/) | dobroide | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | `birds.mp3` | [Birds of the Weerribben-2.aiff](https://freesound.org/s/155578/) | ducksingel | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | `crickets.mp3` | [crickets](https://freesound.org/s/129678/) | FreethinkerAnon | CC0 |
+| `chop-1.mp3`, `chop-2.mp3` | [Bassdrum_Shell_Ticks.aif](https://freesound.org/people/RutgerMuller/sounds/103995/) | RutgerMuller | CC0 |
+| `pound.mp3` | [Wood_Knocks_2.aif](https://freesound.org/people/RutgerMuller/sounds/103999/) | RutgerMuller | CC0 |
+| `scrape.mp3` | [Wood saw.wav](https://freesound.org/people/Ohrwurm/sounds/96606/) | Ohrwurm | CC0 |
+| `fire.mp3` | [Fire Crackling 01.wav](https://freesound.org/people/kingsrow/sounds/181563/) | kingsrow | CC0 |
+| `sizzle.mp3` | [burning-fire-steam.wav](https://freesound.org/people/laribum/sounds/213802/) | laribum | CC0 |
+| `pour.mp3` | [WATER_INTO_GLASS_CLOSE_01.wav](https://freesound.org/people/justingregoire/sounds/205589/) | justingregoire | CC0 |
+| `cough.mp3` | [woman cough.wav](https://freesound.org/people/bowlingballout/sounds/87412/) | bowlingballout | CC0 |
 | `deer.mp3` | deer_scared.ogg from [Wildlife](https://github.com/Sheriff-Unit-3/wildlife) | Copyright (c) 2019 TheTermos | MIT, below |
 | `drum-low.mp3`, `drum-high.mp3`, `drum-slap.mp3` | [tabla_ghe8](https://freesound.org/people/dio_333/sounds/130414/), [tabla_na_s](https://freesound.org/people/dio_333/sounds/130428/), [tabla_te1](https://freesound.org/people/dio_333/sounds/130429/) | dio_333 | CC0 |
 
-Where they came through: the dogs, the engine, the bus engine, the train wheels, the clapping, the water, the fireworks, the sea, the rooster, the birds and the crickets through the
+Where they came through: the dogs, the engine, the bus engine, the train wheels, the clapping, the water, the fireworks, the sea, the rooster, the birds, the crickets and all of the kitchen through the
 [ESC-50](https://github.com/karolpiczak/ESC-50) collection by Karol J. Piczak, the hen and the egg through
 [VoxeLibre](https://github.com/VoxeLibre/VoxeLibre), the two horns, the cheer and the ooh through [OpenSFX](https://github.com/OpenTTD/OpenSFX), the drums through
 [Sonic Pi](https://github.com/sonic-pi-net/sonic-pi), and the rest straight from [0 A.D.](https://github.com/0ad/0ad).

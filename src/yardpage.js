@@ -4,6 +4,9 @@ import { DOGS, dog } from './chasers.js';
 import { hen } from './hen.js';
 import * as G from './gifts.js';
 import { cleanName, makeCode } from './rooms.js';
+import { plate } from './food.js';
+import { meal } from './cook.js';
+import { cleanLine, finished } from './parrot.js';
 import { THINGS, TOTAL, closest, levelOf, look, newCount, news, newsLine, nextUp, tell, thing, total } from './yard.js';
 
 const $ = id => document.getElementById(id);
@@ -21,6 +24,7 @@ const PICTURE = {
   line(c, n) { c.strokeStyle = '#fff7e6'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(2, 7); c.quadraticCurveTo(39, 13, 76, 7); c.stroke(); for (let i = 0; i < Math.min(3, n); i++) at(c, n === 1 ? 24 : n === 2 ? 11 + i * 29 : 1 + i * 26, 8, 0.98, q => A.washed(q, [0, 1, 4][i])); },
   swing(c, n) { if (n > 1) return at(c, 18, 2, 1.02, q => { q.save(); q.translate(3, 17); A.tyre(q); q.restore(); A.boy(q); }); c.fillStyle = '#c9a77a'; c.fillRect(38, 0, 2.400, 20); at(c, 18, 13, 1.24, A.tyre); },
   pots(c, n) { if (n > 1) at(c, 6, 9, 1.05, q => A.pot(q, 1)); if (n > 2) at(c, 44, 9, 1.05, q => A.pot(q, 3)); at(c, 20, 1, 1.28, q => A.pot(q, 0)); },
+  food(c) { const p = PICTURE.last || { id: 'dhal', marks: [2, 2, 2] }; at(c, 38, 36, 0.72, q => plate(q, meal(p.id).dishes.map((d, i) => ({ id: d.id, mark: p.marks[i], n: 1 })))); },
   tea(c) { at(c, 11, 1, 1.4, A.table); },
   mango(c, n) { at(c, 5, 0, 1.44, q => A.basket(q, n)); },
   lamp(c) { for (const [x, y, k] of [[3, 26, 1.5], [46, 26, 1.5], [18, 28, 2.6]]) at(c, x, y, k, q => { A.lamp(q); q.translate(13.4, 1.6); A.flame(q, 1); }); },
@@ -41,8 +45,9 @@ export function createYardPage(game) { // game: { saved, save, sounds, wake, sho
   const kind = id => G.gift(id), upper = t => t[0].toUpperCase() + t.slice(1);
   function hello() {
     if (guest) return say(guest.gave ? `${guest.name} will find it when they look at their yard. Come back tomorrow with another gift.` : `Drag to look around. Tap anything. Then leave ${guest.name} a gift.`); const t = closest(saved); say(`${total(saved) ? 'Drag to look around. Tap anything.' : 'This is your place. What you do in the game fills it up.'} ${t ? `Next up: ${t.name}. ${nextUp(saved, t)}` : 'Everything is here. What a yard!'}`); }
-  function mark(id) { on = id; for (const b of [...$('things').children, ...guest ? [] : $('gifts').children]) b.ariaPressed = String(b.dataset.id === id); }
+  function mark(id) { on = id; lesson(id === 'parrot' && !guest && saved.yard.gifts.n.parrot > 0); for (const b of [...$('things').children, ...guest ? [] : $('gifts').children]) b.ariaPressed = String(b.dataset.id === id); }
   function draw(fresh) {
+    PICTURE.last = saved.cook.last;
     $('yard-count').textContent = `${total(saved)} of ${TOTAL}`; $('things').replaceChildren(...THINGS.map(t => {
       const n = levelOf(saved, t), all = t.steps.length, b = el('button', { type: 'button', className: n ? '' : 'none', ariaPressed: 'false', ariaLabel: `${t.name}, ${n} of ${all}` }, picture(t.id, n), el('span', { textContent: t.name }), el('small', { textContent: `${n}/${all}` }));
       b.dataset.id = t.id; b.classList.toggle('full', n === all); b.classList.toggle('new', fresh.some(x => x.id === t.id)); b.onclick = () => { game.wake(); up(); yard.show(t.id); }; return b;
@@ -83,22 +88,32 @@ export function createYardPage(game) { // game: { saved, save, sounds, wake, sho
   const brought = () => G.visits(saved).map(v => ({ ...v, shout: `${v.who.name}!` }));
   function moved(what, x) { // the yard tells what happened in it
     if (what === 'gift') { mark(guest ? null : x.id); say(x.line); }
-    else if (what === 'spot' && guest) { mark(x); say(x === 'tuk' ? `The tuk of ${guest.name}. Tap it for the horn.` : x === 'amma' ? `The Amma of ${guest.name}. She likes visitors.` : kind(x) ? `${guest.gifts[x] ? 'Gifts from friends.' : 'Your gift!'}` : G.guestLine(guest.name, x, guest.levels[x])); }
-    else if (what === 'spot' && kind(x)) { mark(x); say(G.giftLine(saved, x)); }
+    else if (what === 'spot' && guest) { mark(x); say(x === 'parrot' && guest.line ? `The parrot of ${guest.name} says: "${guest.line}"` : x === 'tuk' ? `The tuk of ${guest.name}. Tap it for the horn.` : x === 'amma' ? `The Amma of ${guest.name}. She likes visitors.` : kind(x) ? `${guest.gifts[x] ? 'Gifts from friends.' : 'Your gift!'}` : G.guestLine(guest.name, x, guest.levels[x])); }
+    else if (what === 'spot' && kind(x)) { mark(x); say(`${G.giftLine(saved, x)}${x !== 'parrot' || !saved.yard.gifts.n.parrot ? '' : saved.yard.line ? ` ${saved.yard.gifts.n.parrot > 1 ? 'They say' : 'It says'}: "${saved.yard.line}"` : ` Teach ${saved.yard.gifts.n.parrot > 1 ? 'them' : 'it'} to talk!`}`); }
     else if (what === 'spot') { mark(x); say(x === 'tuk' ? 'Your tuk, parked at home. Tap it for the horn.' : x === 'amma' ? 'Amma. She always has something to say.' : tell(saved, thing(x))); }
     else if (what === 'new') { mark(x.id); say(thing(x.id).got(x.to, saved)); } else if (what === 'end') { mark(null); hello(); } else if (on) { mark(null); hello(); } arrows();
   }
-  function open() {
+  // ---- teaching the parrot: it repeats every word you finish, and then the whole line
+  let typed = ''; const field = $('teach-line');
+  function lesson(open) { if ($('teach').hidden === !open) return; $('teach').hidden = !open; if (open) { field.value = typed = saved.yard.line; } else { if (document.activeElement === field) field.blur(); yard.teach(false); } }
+  field.addEventListener('focus', () => { yard.teach(true); field.select(); }); field.addEventListener('blur', () => yard.teach(false));
+  field.addEventListener('input', () => { const word = finished(typed, field.value); typed = field.value; if (word) yard.hear(word); });
+  $('teach').addEventListener('submit', e => {
+    e.preventDefault(); game.wake(); const line = cleanLine(field.value), had = saved.yard.line; if (!line && !had) return field.focus(); saved.yard.line = line; game.save(); field.value = typed = line; field.blur(); up(); yard.see('parrot'); yard.learn(line);
+    say(line ? `Your parrot is learning: "${line}" It says it to everybody who opens the link to your yard. Send it again so they hear it.` : 'Your parrot has forgotten it.');
+  });
+  function open(place) {
     guest = chosen = null; own(); const list = look(saved), visits = brought(); told = 0; game.save(); game.wake(); game.show('yard'); $('toast').classList.remove('on'); draw(list); cards(visits); yard.open(list, visits); mark(null); check(); if (game.calm() && visits.length) say(visits.map(v => v.line).join(' ')); else if (visits.length && !list.length && !game.calm()) say('Listen, a tuk is coming!'); else if (list.length && !game.calm()) say(list.length > 1 ? 'Look what is new here!' : thing(list[0].id).got(list[0].to, saved)); else hello(); arrows();
-    $('yard-title').focus({ preventScroll: true });
+    $('yard-title').focus({ preventScroll: true }); if (place && !list.length && !visits.length) yard.see(place);
   }
   function own() { // what only the owner sees
+    game.sounds.voices();
     for (const id of ['things', 'yard-send']) $(id).hidden = !!guest; $('sign').hidden = true; after = null; $('yard-title').firstChild.textContent = guest ? `${guest.name}'s yard ` : 'My yard ';
   }
   function call(v) { // you came in through a friend's link
     if (v.code === saved.yard.code) { history.replaceState(null, '', location.pathname); open(); return game.toast('This is your own yard. Send the link to a friend.', 4500); }
-    guest = { ...v, gave: G.gaveToday(saved, v.code) }; chosen = null; dealing = false; own(); game.show('yard'); $('yard-count').textContent = `${THINGS.reduce((s, t) => s + v.levels[t.id], 0)} of ${TOTAL}`; cards(); const names = Object.keys(game.colors);
-    yard.open([], [], { n: { ...v.levels, ...v.gifts }, gate: v.gate, color: names[v.color] || 'red', look: v.look, name: v.name }); mark(null); hello(); arrows(); $('yard-title').focus({ preventScroll: true });
+    guest = { ...v, gave: G.gaveToday(saved, v.code) }; chosen = null; dealing = false; own(); game.show('yard'); $('yard-count').textContent = `${THINGS.reduce((s, t) => s + (v.levels[t.id] || 0), 0)} of ${TOTAL}`; cards(); const names = Object.keys(game.colors);
+    yard.open([], [], { n: { ...v.levels, ...v.gifts }, gate: v.gate, color: names[v.color] || 'red', look: v.look, name: v.name, plate: v.plate, line: v.line }); mark(null); hello(); arrows(); $('yard-title').focus({ preventScroll: true });
   }
   const stage = $('stage'), here = e => { const b = stage.getBoundingClientRect(); return [e.pointerId, e.clientX - b.left, e.clientY - b.top]; }, mine = e => game.view() === 'yard' && !e.target.closest?.('button');
   stage.addEventListener('pointerdown', e => { if (!mine(e) || e.button > 0 || !e.isPrimary) return; game.wake(); stage.setPointerCapture(e.pointerId); yard.down(...here(e)); });
@@ -106,7 +121,7 @@ export function createYardPage(game) { // game: { saved, save, sounds, wake, sho
   stage.addEventListener('pointerup', e => { if (game.view() === 'yard') yard.up(...here(e)); }); stage.addEventListener('pointercancel', e => { if (game.view() === 'yard') yard.up(...here(e), true); });
   $('yard-left').onclick = () => { game.wake(); yard.look(-1); }; $('yard-right').onclick = () => { game.wake(); yard.look(1); };
   addEventListener('keydown', e => { if (game.view() !== 'yard' || e.altKey || e.ctrlKey || e.metaKey || !/^Arrow(Left|Right)$/.test(e.key)) return; e.preventDefault(); yard.look(e.key === 'ArrowLeft' ? -1 : 1); });
-  $('yard-go').onclick = open; $('yard-done').onclick = () => game.home();
+  $('yard-go').onclick = () => open(); $('yard-done').onclick = () => game.home();
   addEventListener('visibilitychange', () => { if (!document.hidden && !game.room() && game.view() !== 'race') check(); });
   const page = {
     world: yard.draw, open, visit: call, check,

@@ -4,8 +4,10 @@ import { drawTuk } from './scene.js';
 import { CHASERS } from './chasers.js';
 import { PITCH, egg, hen, leanAt, rack, splat, stack } from './hen.js';
 import { box, colorsOf, dot } from './places.js';
+import * as A from './kitchenart.js';
+import { bit } from './food.js';
 
-export const MODES = { race: 'Race', chase: 'Chase', eggs: 'Egg delivery', sky: 'Firework show', daily: 'Daily race', trip: 'Road trip', friends: 'Friends' };
+export const MODES = { race: 'Race', chase: 'Chase', eggs: 'Egg delivery', cook: 'Cook with Amma', sky: 'Firework show', daily: 'Daily race', trip: 'Road trip', friends: 'Friends' };
 const W = 140, H = 84, SIDE = 60, mod = (a, b) => ((a % b) + b) % b;   // every picture is drawn in this size, with some road to spare at the sides for a wide card
 const PATH = [[14, 66], [31, 50], [50, 58], [64, 38], [83, 46], [97, 26], [115, 34], [127, 17]];   // the eight towns
 
@@ -48,6 +50,15 @@ const DRAW = {
       c.fillStyle = tip; for (let n = 0; n < 22; n++) { const a = n * 2.399, q = 0.45 + 0.55 * Math.sqrt((n + 0.5) / 22); dot(c, x + Math.cos(a) * q * r, y + Math.sin(a) * q * r + fall, 0.95); } c.globalAlpha = 0.3 * Math.max(0, 1 - b * 3); c.fillStyle = color; dot(c, x, y, R * 1.1); c.fillRect(-SIDE, 56, W + 2 * SIDE, 12); c.globalAlpha = 1;
     });
     put(c, 44, 80, 0.44, { ...s.party, ...s.me }, 0);
+  },
+  cook(c, s, P, t, stamp) { // Amma stirs, and something falls into the pot
+    c.fillStyle = s.night ? '#5c5470' : '#fbe6b8'; c.fillRect(-SIDE, -H, W + 2 * SIDE, H * 2); c.fillStyle = s.night ? '#3f5663' : '#5fb0a4'; c.fillRect(-SIDE, 44, W + 2 * SIDE, 30); c.fillStyle = s.night ? '#8d7f8f' : '#fff7e6'; c.fillRect(-SIDE, 42.6, W + 2 * SIDE, 1.6);
+    const k = 0.6, at = (x, y, z, draw) => { c.save(); c.translate(x, y); c.scale(z, z); draw(c); c.restore(); }, a = t * 2.6, h = [Math.cos(a) * 11, Math.sin(a) * 3], cry = mod(t, 5) < 1.3; at(-22, 8, 0.55, q => { box(q, -30, 0, 64, 62, 2, '#7a4a2c'); q.fillStyle = P.sky[1]; q.fillRect(-25, 5, 54, 52); q.fillStyle = P.leaf[0]; q.beginPath(); q.ellipse(0, 58, 28, 16, 0, Math.PI, 0); q.fill(); q.fillStyle = '#95602f'; for (const x of [-12, 1, 14]) q.fillRect(x, 5, 3, 52); });
+    at(42, 34, k, q => { q.save(); q.translate(-42, -12); A.body(q); q.restore(); q.save(); q.translate(0, -8); q.rotate(Math.sin(t * 2.6) * 0.04); q.translate(-33, -46); A.head(q, cry ? 'happy' : 'calm', cry ? 0 : 1, mod(t, 3.1) < 0.12); q.restore(); });
+    c.fillStyle = s.night ? '#8a3f3b' : '#cf6a47'; c.fillRect(-SIDE, 70, W + 2 * SIDE, 20); c.fillStyle = 'rgba(255,230,200,.5)'; c.fillRect(-SIDE, 70, W + 2 * SIDE, 0.8);
+    at(96, 76, 0.62, q => { q.save(); q.translate(-55, -36); A.hearth(q); q.restore(); A.fire(q, t, 1); q.translate(0, -63); A.potBack(q); q.save(); q.beginPath(); q.ellipse(0, 1, 30, 6, 0, 0, 7); q.fillStyle = '#e88a24'; q.fill(); q.clip(); for (let i = 0; i < 5; i++) { q.save(); q.translate(Math.cos(i * 1.3 + a * 0.3) * 19, 1 + Math.sin(i * 1.3 + a * 0.3) * 3); bit(q, i % 2 ? 'leaves' : 'pumpkin', i); q.restore(); } q.restore(); });
+    at(0, 0, 1, q => { let H1, H2; q.save(); q.translate(42, 34); q.scale(k, k); H1 = A.arm(q, 1, [21, 10], [(96 - 42) / k - 8 + h[0], 0 + h[1] - 20]); q.save(); q.translate(...H1[0]); q.rotate(-0.14); A.ladle(q); q.restore(); A.hand(q, H1[0], H1[1]); H2 = A.arm(q, -1, [-21, 10], [-30, 60]); A.hand(q, H2[0], H2[1]); q.restore(); }); at(96, 76 - 63 * 0.62, 0.62, q => { q.translate(-48, -8); A.potFront(q); });
+    for (let i = 0; i < 4; i++) { const u = mod(t * 0.5 + i * 0.25, 1); c.globalAlpha = 0.4 * Math.sin(u * Math.PI); c.fillStyle = '#fffaf0'; dot(c, 86 + i * 7 + Math.sin(t + i * 2) * 3, 34 - u * 28, 3 + u * 6); } c.globalAlpha = 1;
   },
   daily(c, s, P, t) {
     hills(c, P, 60, t); road(c, P, 60, t); c.save(); c.translate(70, 34); c.rotate(Math.sin(t * 1.6) * 0.045);

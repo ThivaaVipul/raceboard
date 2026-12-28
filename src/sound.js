@@ -9,7 +9,7 @@ export function wake() { // must run inside a tap, or phones keep the page silen
   } catch { /* no audio here */ }
 }
 // ---- recordings
-const TAPES = ['birds', 'boom-1', 'boom-2', 'boom-big', 'bucket', 'bus-horn', 'bus-run', 'cheer', 'claps', 'crackle', 'crickets', 'deer', 'dog-1', 'dog-2', 'drum-high', 'drum-low', 'drum-slap', 'egg', 'elephant', 'elephant-low', 'elephant-step', 'engine', 'hen-bok', 'hen-cross', 'hooves-1', 'hooves-2', 'launch', 'ooh', 'pony', 'pony-snort', 'rain', 'rooster', 'scrub', 'splash', 'train-horn', 'train-run', 'waves'], tapes = {};
+const TAPES = ['birds', 'boom-1', 'boom-2', 'boom-big', 'bucket', 'bus-horn', 'bus-run', 'cheer', 'chop-1', 'chop-2', 'claps', 'cough', 'crackle', 'crickets', 'deer', 'dog-1', 'dog-2', 'drum-high', 'drum-low', 'drum-slap', 'egg', 'elephant', 'elephant-low', 'elephant-step', 'engine', 'fire', 'hen-bok', 'hen-cross', 'hooves-1', 'hooves-2', 'launch', 'ooh', 'pony', 'pony-snort', 'pound', 'pour', 'rain', 'rooster', 'scrape', 'scrub', 'sizzle', 'splash', 'train-horn', 'train-run', 'waves'], tapes = {};
 const load = n => fetch(`sounds/${n}.mp3`).then(r => { if (!r.ok) throw r; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(b => { tapes[n] = b; }).catch(() => { /* that one stays silent */ });
 // rate: 1 as recorded, more is higher and faster. far: 0 beside you, 1 down the road. side: -1 left, 1 right. passing: it drives by, so
 // the pitch falls and it is gone.
@@ -21,7 +21,7 @@ function tape(name, vol, { wait = 0, rate = 1, far = 0, side = 0, passing = fals
 }
 const near1 = (k = 0.05) => 1 - k + Math.random() * 2 * k;   // no two barks are quite alike
 // A recording that goes round and round, `len` seconds each time. how: { vol, rate, cut } or null for off. cut: what is higher is dulled.
-const LOOPS = { birds: 4.599977, crickets: 4.2, engine: 2.376667, 'bus-run': 1.495873, 'train-run': 2.451474, rain: 4.2, waves: 4.2, claps: 2.4, scrub: 1.020408 }, going = {};
+const LOOPS = { birds: 4.599977, crickets: 4.2, engine: 2.376667, 'bus-run': 1.495873, 'train-run': 2.451474, rain: 4.2, waves: 4.2, claps: 2.4, scrub: 1.020408, fire: 4.2, sizzle: 4.2, pour: 3.6 }, going = {};
 function loop(name, how) {
   let l = going[name];
   if (!how || !on) { if (l) { delete going[name]; l.g.gain.setTargetAtTime(0, ac.currentTime, 0.12); l.o.stop(ac.currentTime + 0.8); } return; }
@@ -29,7 +29,10 @@ function loop(name, how) {
   if (!l) { const o = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); o.buffer = tapes[name]; o.loop = true; o.loopStart = 0.1; o.loopEnd = 0.1 + LOOPS[name]; o.playbackRate.value = how.rate; f.type = 'lowpass'; f.frequency.value = how.cut; g.gain.value = 0; o.connect(f).connect(g).connect(out); o.start(0, 0.1); l = going[name] = { o, g, f }; }
   const t = ac.currentTime; if (t - (l.at ?? -1) < 0.09) return; l.at = t; l.o.playbackRate.setTargetAtTime(how.rate, t, 0.18); l.f.frequency.setTargetAtTime(how.cut, t, 0.18); l.g.gain.setTargetAtTime(how.vol, t, 0.15);
 }
-export const mute = () => { for (const n in going) loop(n, null); };
+export const mute = () => { for (const n in going) loop(n, null); try { speechSynthesis.cancel(); } catch { /* no voices here */ } };
+function voiceFor(text) { // one that is on this device and speaks the letters of the text
+  const lang = /[\u0b80-\u0bff]/.test(text) ? 'ta' : /[\u0d80-\u0dff]/.test(text) ? 'si' : 'en'; try { const all = speechSynthesis.getVoices().filter(v => v.localService && v.lang.toLowerCase().startsWith(lang)); return all.find(v => /in$|lk$/i.test(v.lang)) || all[0] || null; } catch { return null; }
+}
 // Your own engine. `rev`: 0 standing still, 1 flat out, null for off.
 export const engine = rev => loop('engine', rev == null ? null : { vol: 0.055 + rev * 0.035, rate: 1.25 + rev * 1.5, cut: 700 + rev * 2300 });
 // `near`: 1 while you drive in it, less on the start screen, 0 for dry weather.
@@ -40,6 +43,8 @@ export const sea = near => loop('waves', near ? { vol: 0.09 * near, rate: 0.8, c
 export const outside = when => { loop('birds', when === 'day' ? { vol: 0.11, rate: 1, cut: 7000 } : null); loop('crickets', when === 'night' ? { vol: 0.1, rate: 1, cut: 6000 } : null); };
 // People who clap for you on two wheels, by how many there are, 0 to 1.
 export const clapping = many => loop('claps', many ? { vol: 0.03 + 0.09 * many, rate: 1, cut: 2600 + 3400 * many } : null);
+// The kitchen: a wood fire, oil that sizzles and a stream from a jug, each 0 to 1. null for silence.
+export const cooking = k => { loop('fire', k ? { vol: 0.13 * k.fire, rate: 1, cut: 7000 } : null); loop('sizzle', k?.sizzle > 0.02 ? { vol: 0.2 * k.sizzle, rate: 1.12, cut: 3500 + 6000 * k.sizzle } : null); loop('pour', k?.pour > 0.04 ? { vol: 0.24 * k.pour, rate: 1, cut: 8000 } : null); };
 function note(f, len, type = 'triangle', vol = 0.12, wait = 0, to = f) {
   if (!on || !ac || ac.state !== 'running') return;
   const t = ac.currentTime + wait, o = ac.createOscillator(), g = ac.createGain();
@@ -165,6 +170,22 @@ export const sounds = {
   plop: side => tape('splash', 0.13, { rate: 1.25 * near1(), side }),
   wow: () => tape('ooh', 0.32, { rate: near1(0.04) }),
   hooray: loud => tape('cheer', 0.42 * loud, { rate: near1(0.03) }),
+  // the kitchen
+  chop: (side, through) => tape(through || Math.random() < 0.5 ? 'chop-1' : 'chop-2', through ? 0.5 : 0.34, { rate: (through ? 0.92 : 1.12) * near1(0.05), side }),
+  scrape: (side, n) => tape('scrape', 0.26, { rate: (n % 2 ? 1.05 : 1.3) * near1(0.05), side }),
+  pound: side => tape('pound', 0.6, { rate: near1(0.06), side }),
+  swish: side => tape('splash', 0.13, { rate: 1.6 * near1(0.12), side }),
+  drip: (side, n) => note(700 + n * 97 % 260, 0.07, 'sine', 0.06, 0, 1500),
+  bubble: (side, n) => { note(210 + n * 61 % 130, 0.09, 'sine', 0.09, 0, 520); note(170 + n * 43 % 90, 0.08, 'sine', 0.06, 0.07, 400); },
+  spit: (side, loud) => tape('crackle', 0.2 * loud, { rate: 1.35 * near1(0.12), side }),
+  stir: (side, n) => { if (n % 3 === 0) tape('pound', 0.12, { rate: 1.7 * near1(0.05), side }); },   // the spoon against the pot
+  dollop: side => { tape('bucket', 0.2, { rate: 1.5 * near1(), side }); note(170, 0.12, 'sine', 0.12, 0, 80); },
+  munch: () => [0, 0.16, 0.33].forEach((wait, i) => { tape('egg', 0.2, { wait, rate: (0.62 + i * 0.05) * near1(0.05) }); tape('chop-2', 0.1, { wait: wait + 0.02, rate: 1.7 * near1(0.06) }); }),
+  // A parrot: a squawk, a little tune with a note for every vowel, and over it the voice of the phone itself, high up. Voices that live on
+  // the internet are never used, so what you teach your parrot stays here.
+  voices: () => { try { speechSynthesis.getVoices(); } catch { /* none here */ } },   // the list is empty the first time, so ask early
+  talk: text => { if (!on) return; const beats = Math.min(12, (text.match(/[aeiouy]+|[^\x00-\x7f]{2,3}/gi) || ['']).length); const voice = voiceFor(text); for (let i = 0; i < (voice ? 2 : beats); i++) { const f = 1250 + (i * 7 % 5) * 170; note(f, 0.09, 'sawtooth', 0.03, i * 0.135, f * (i % 2 ? 1.35 : 0.72)); note(f * 1.5, 0.08, 'triangle', 0.05, i * 0.135, f * 1.1); } if (voice) try { const u = new SpeechSynthesisUtterance(text); Object.assign(u, { voice, lang: voice.lang, pitch: 1.9, rate: 1.15, volume: 0.85 }); speechSynthesis.cancel(); setTimeout(() => { if (on && !document.hidden) speechSynthesis.speak(u); }, 240); } catch { /* it only chirps then */ } },
+  cough: () => tape('cough', 0.36, { rate: 1.06 * near1(0.03), side: -0.1 }),
   // the yard
   bark: (small, loud = 1) => { tape(small ? 'dog-2' : 'dog-1', 0.55 * loud, { rate: (small ? 1.3 : 1) * near1(), side: -0.3 }); if (loud > 0.6) tape(small ? 'dog-2' : 'dog-1', 0.4 * loud, { wait: 0.55, rate: (small ? 1.36 : 1.06) * near1(), side: -0.3 }); },
   rooster: () => tape('rooster', 0.5, { rate: near1(0.03) }),

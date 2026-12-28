@@ -3,7 +3,10 @@
 import { get, put } from './dare.js';
 import { codeOf, lookOf } from './look.js';
 import { cleanName, packUsual, say, unpackUsual } from './rooms.js';
+import { packPlate, readPlate } from './cook.js';
+import { cleanLine, packLine, readLine } from './parrot.js';
 import { THINGS, levels } from './yard.js';
+const FIRST = THINGS.slice(0, 12);   // these twelve were in the first links; what came later stands at the end
 
 export const GIFTS = [ // max: how many of them find a place in the yard
   { id: 'mango', name: 'Mango', one: 'a mango', many: 'mangoes', max: 6 },
@@ -15,19 +18,20 @@ export const GIFTS = [ // max: how many of them find a place in the yard
 ];
 export const gift = id => GIFTS.find(x => x.id === id);
 
-// ---- the link: name, mailbox, how much there is of everything, the stamps on the gate, the tuk, and the gifts so far
+// ---- the link: name, mailbox, how much there is of everything, the stamps on the gate, the tuk, the gifts so far, the dinner on the
+// table, and what the parrot says. Links from before there was dinner still open.
 const HEAD = '#yard-';
 export const isYard = hash => hash.startsWith(HEAD);
 export function makeYard(saved, color) {
-  const who = encodeURIComponent(saved.name).replace(/[!'()*~._-]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase()), n = levels(saved);
-  return `${HEAD}${who}.${saved.yard.code}${THINGS.map(t => put(n[t.id], 1)).join('')}${put(saved.yard.gate.reduce((a, x) => a * 3 + x, 0), 3)}${put(codeOf(saved.look), 2)}${put(color, 1)}${put(GIFTS.reduce((a, t) => a * 8 + shown(saved.yard.gifts.n)[t.id], 0), 3)}z`;
+  const who = encodeURIComponent(saved.name).replace(/[!'()*~._-]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase()), n = levels(saved), kept = shown(saved.yard.gifts.n), line = kept.parrot ? saved.yard.line : '';
+  return `${HEAD}${who}.${saved.yard.code}${FIRST.map(t => put(n[t.id], 1)).join('')}${put(saved.yard.gate.reduce((a, x) => a * 3 + x, 0), 3)}${put(codeOf(saved.look), 2)}${put(color, 1)}${put(GIFTS.reduce((a, t) => a * 8 + kept[t.id], 0), 3)}${put(n.food * 256 + packPlate(saved.cook.last), 2)}${line ? `.${packLine(line)}` : ''}z`;
 }
 export function readYard(hash) { // null when it is cut short or made up
-  const m = hash.match(/^#yard-([^.]+)\.([a-z]{6})([\w-]{12})([\w-]{3})([\w-]{2})([\w-])([\w-]{3})z$/); if (!m) return null;
+  const m = hash.match(/^#yard-([^.]+)\.([a-z]{6})([\w-]{12})([\w-]{3})([\w-]{2})([\w-])([\w-]{3})(?:([\w-]{2})(?:\.([^.]+))?)?z$/); if (!m) return null;
   let name; try { name = cleanName(decodeURIComponent(m[1])); } catch { return null; }
-  const n = Object.fromEntries(THINGS.map((t, i) => [t.id, get(m[3][i])])), g = get(m[4]), kept = get(m[7]), gifts = Object.fromEntries(GIFTS.map((t, i) => [t.id, Math.floor(kept / 8 ** (5 - i)) % 8])), gate = Array.from({ length: 8 }, (_, i) => Math.floor(g / 3 ** (7 - i)) % 3);
-  if (!name || g >= 3 ** 8 || THINGS.some(t => n[t.id] > t.steps.length) || gate.filter(Boolean).length !== n.stamps || GIFTS.some(t => gifts[t.id] > t.max)) return null;
-  return { name, code: m[2], levels: n, gate, look: lookOf(get(m[5])), color: get(m[6]), gifts };
+  const more = m[8] ? get(m[8]) : 0, plate = readPlate(more % 256), line = m[9] ? readLine(m[9]) : '', n = { ...Object.fromEntries(FIRST.map((t, i) => [t.id, get(m[3][i])])), food: Math.floor(more / 256) }, g = get(m[4]), kept = get(m[7]), gifts = Object.fromEntries(GIFTS.map((t, i) => [t.id, Math.floor(kept / 8 ** (5 - i)) % 8])), gate = Array.from({ length: 8 }, (_, i) => Math.floor(g / 3 ** (7 - i)) % 3);
+  if (!name || g >= 3 ** 8 || THINGS.some(t => n[t.id] > t.steps.length) || gate.filter(Boolean).length !== n.stamps || GIFTS.some(t => gifts[t.id] > t.max) || line === null || !n.food !== !plate) return null;
+  return { name, code: m[2], levels: n, gate, look: lookOf(get(m[5])), color: get(m[6]), gifts, plate, line: gifts.parrot ? line : '' };
 }
 
 // ---- a gift in the mailbox. It looks like a player who joined: `ready` below zero says which gift it is, and that it is one
@@ -43,7 +47,7 @@ export function readGifts(players, colors) { // everything in a mailbox, the old
 // ---- the gifts you have. n: how many of each came, seen: how many of them you have looked at, list: the latest ones, had: what was already taken in
 const whole = n => Number.isInteger(n) && n > 0 ? n : 0, NAMED = 40;
 export function firstGifts(saved, old) { // called by firstYard with what was stored
-  const g = old?.gifts, y = saved.yard; y.code = /^[a-z]{6}$/.test(old?.code) ? old.code : ''; y.given = Object.fromEntries(Object.entries(old?.given || {}).filter(([c, d]) => /^[a-z]{6}$/.test(c) && whole(d)).slice(-60));
+  const g = old?.gifts, y = saved.yard; y.line = cleanLine(old?.line); y.code = /^[a-z]{6}$/.test(old?.code) ? old.code : ''; y.given = Object.fromEntries(Object.entries(old?.given || {}).filter(([c, d]) => /^[a-z]{6}$/.test(c) && whole(d)).slice(-60));
   const count = x => Object.fromEntries(GIFTS.map(t => [t.id, whole(x?.[t.id])])); y.gifts = { n: count(g?.n), seen: count(g?.seen), list: (Array.isArray(g?.list) ? g.list : []).filter(x => gift(x?.id) && x.name).slice(-NAMED), had: Array.isArray(g?.had) ? g.had : [] };
 }
 export function take(saved, players, colors) { // brings in what is new in the mailbox and gives it back
@@ -60,7 +64,7 @@ export function lookGifts(saved) { // like look() in yard.js: what came since th
 }
 function names(list) { const all = [...new Set(list.map(x => x.name).reverse())]; return all.length > 3 ? `${all.slice(0, 2).join(', ')} and ${all.length - 2} more` : say(all); }
 export function giftLine(saved, id) { // under the yard, when you tap one
-  const t = gift(id), { n, list } = saved.yard.gifts, c = n[id], who = names(list.filter(x => x.id === id)); if (!c) return `No ${t.many} yet. Send your yard to a friend, and they can leave you a gift.`;
+  const t = gift(id), { n, list } = saved.yard.gifts, c = n[id], who = names(list.filter(x => x.id === id)); if (!c) return `No ${t.many} yet. Send your yard to a friend, and they can leave you a gift.${id === 'parrot' ? ' A parrot can learn to talk!' : ''}`;
   const what = c === 1 ? t.one : `${c} ${t.many}`; return `${what[0].toUpperCase()}${what.slice(1)}${who ? ` from ${who}` : ''}.`;
 }
 // The visits you see when you look: who brought it, how many arrive, and what is said.
@@ -79,5 +83,5 @@ export function guestLine(name, id, n) {
   if (!n) return `Nothing here yet. ${name} is still working on it.`;
   return { cups: n === 1 ? `${name} won this cup.` : `${n} cups, all won by ${name}.`, hens: n === 1 ? 'The hen from Egg delivery lives here.' : 'The hens from Egg delivery live here.', rockets: `Left over from the firework shows of ${name}. Tap again!`, stamps: `${name} drove to ${n === 1 ? 'this town' : `these ${n} towns`}.`,
     trophies: `${name} won ${n === 1 ? 'a tournament' : `${n} tournaments`} with friends.`, tree: `An araliya. It grows with every daily race of ${name}.`, dog: `He ran after ${name} in Chase, and stayed.`, line: `${name} races without a slip. Clean clothes!`, swing: `${name} can ride on two wheels, so one tyre was free.`,
-    pots: `Flowers for the races of ${name}.`, tea: `${name} drinks tea here with friends.`, kites: `${name} set a new best speed, and up it went.` }[id];
+    pots: `Flowers for the races of ${name}.`, tea: `${name} drinks tea here with friends.`, kites: `${name} set a new best speed, and up it went.`, food: `${name} cooked this with Amma. Tap again for another bite!` }[id];
 }

@@ -82,6 +82,7 @@
       <h2 id="yard-title" tabindex="-1">My yard <small id="yard-count"></small></h2>
       <p id="yard-say" role="status"></p>
       <form id="sign" hidden><label for="sign-name" id="sign-ask"></label><input id="sign-name" type="text" maxlength="14" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button class="key">Go on</button></form>
+      <form id="teach" hidden><label for="teach-line">What should your parrot say?</label><input id="teach-line" type="text" maxlength="40" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="done" placeholder="Machan, wash your tuk!"><button class="key" id="teach-go">Teach</button></form>
       <button class="key" id="yard-send" type="button">Invite a friend to my yard</button>
       <div id="things" class="cards"></div>
       <h3 id="gifts-title"></h3>
@@ -111,6 +112,7 @@
       <section id="wheels-box"><h3>On two wheels</h3><dl><div><dt>longest ride</dt><dd id="p-ride"></dd></div><div><dt>rides</dt><dd id="p-rides"></dd></div></dl></section>
       <section id="eggs-box"><h3>Egg delivery</h3><dl><div><dt>best trip</dt><dd id="p-eggs"></dd></div><div><dt>shops on it</dt><dd id="p-shops"></dd></div><div><dt>perfect shops</dt><dd id="p-full"></dd></div></dl><button class="key" id="eggs-go" type="button">Deliver eggs</button></section>
       <section id="sky-box"><h3>Firework show</h3><dl><div><dt>rockets so far</dt><dd id="p-rockets"></dd></div><div><dt>biggest show</dt><dd id="p-most"></dd></div><div><dt>grand finales</dt><dd id="p-finales"></dd></div></dl><button class="key" id="sky-go" type="button">Start a show</button></section>
+      <section id="cook-box"><h3>Cook with Amma</h3><p>A star is for a dish that came out just right. Tap a recipe to cook it.</p><ul id="recipes"></ul></section>
       <section id="best-box"><h3>Best races</h3><p>Tap one to race against that run.</p><ul id="best"></ul>
         <details><summary>Latest races</summary><table><thead><tr><th>When</th><th>Speed</th><th>Right</th><th>Place</th></tr></thead><tbody id="latest"></tbody></table></details></section>
       <button class="key big" id="progress-back" type="button">Back</button>
