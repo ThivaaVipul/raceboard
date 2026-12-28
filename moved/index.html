@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raceboard has moved</title>
+<meta name="referrer" content="origin">
+<link rel="canonical" href="https://raceboard.web.app/">
+<meta property="og:title" content="Raceboard, a tuk-tuk typing race">
+<meta property="og:description" content="Type in English, Tanglish or Singlish and race your three-wheeler down a Colombo road.">
+<meta property="og:image" content="https://raceboard.web.app/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; box-sizing: border-box; text-align: center; font: 18px/1.5 system-ui, sans-serif; background: #35bfd0; color: #1b1440; }
+  h1 { margin: 0; font-size: 28px; } p { margin: 0; max-width: 32ch; }
+  a { display: inline-block; margin-top: 8px; padding: 12px 24px; border-radius: 14px; background: #2b2338; color: #fff7e6; font-weight: 700; text-decoration: none; }
+</style>
+</head>
+<body>
+<h1>Raceboard has moved</h1>
+<p>It is now at raceboard.web.app. Your progress comes with you.</p>
+<a id="go" href="https://raceboard.web.app/">Go there</a>
+<script type="module">
+import { moveTo } from './move.js';
+let kept = null; try { kept = localStorage.getItem('raceboard.v1') || localStorage.getItem('takatuk.v1'); } catch { /* private window */ }
+const to = moveTo(kept, location.hash); document.getElementById('go').href = to;
+// This address keeps its own copy of the progress. The new service worker takes the place of the old game's
+try { await Promise.race([navigator.serviceWorker?.register('sw.js', { updateViaCache: 'none' }), new Promise(r => setTimeout(r, 1500))]); } catch { /* no offline copy, then */ }
+location.replace(to);
+</script>
+</body>
+</html>

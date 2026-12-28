@@ -22,17 +22,23 @@ jobs:
           mkdir site && cp -r index.html manifest.webmanifest sw.js logo.svg share.jpg style.css src fonts sounds icons vendor site/
           sed -i "s/const VERSION = 'dev'/const VERSION = '${GITHUB_SHA::12}'/" site/sw.js
           grep -q "'${GITHUB_SHA::12}'" site/sw.js
+      - name: Collect the page that sends people on from the old address
+        run: |
+          mkdir old && cp moved/index.html moved/sw.js src/move.js old/ && cp share.jpg old/
+          sed -i "s/const VERSION = 'dev'/const VERSION = '${GITHUB_SHA::12}'/" old/sw.js
+          grep -q "'${GITHUB_SHA::12}'" old/sw.js
       - uses: actions/upload-artifact@v7
         with:
           name: site
           path: site
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: old
 
+  # the old address, thivaavipul.github.io/raceboard: only the page that sends people on
   publish:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: test
+    needs: [test, hosting]
     runs-on: ubuntu-latest
     permissions:
       pages: write

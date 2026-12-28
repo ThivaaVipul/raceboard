@@ -37,6 +37,7 @@ import { aheadBy, bestOf, firstGhosts, keepRun } from './ghost.js';
 import { FESTIVALS, festivalOn } from './festivals.js';
 import { createJourney } from './journey.js';
 import { BOOK, ROUTE, baseOf, finishLeg, firstTrip, nextLeg, stamps, textFor, tripRivals } from './trip.js';
+import { arriveFrom } from './move.js';
 import { makeCode, codeFrom, cleanName, along, say, isAre, packUsual, SAYS } from './rooms.js';
 
 const $ = id => document.getElementById(id);
@@ -48,6 +49,7 @@ const UNIT = 58;           // road covered by one letter
 
 // ---- what we remember, on this device only
 const KEY = 'raceboard.v1', saved = { pack: 'english', level: 'even', color: 'red', sound: true, races: 0, best: 0, keys: [], touch: [], seen: [], daily: {}, days: [] };
+let came = null; try { came = arriveFrom(location.hash, document.referrer, localStorage); } catch { /* private window */ } if (came) history.replaceState(null, '', location.pathname + location.search + came.hash);   // sent on from the old address
 try { // the second key is from before the game was renamed
   Object.assign(saved, JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('takatuk.v1') || '{}')); } 
 catch { /* private window: play without memory */ }
@@ -842,5 +844,6 @@ let last = performance.now();
 function loop(now) { const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now; step(dt); requestAnimationFrame(loop); }
 paintSound(); afterDaily(); home(); show('home');
 install = createInstall({ saved, save, touch, toast, view: () => view, installed() { toast('Raceboard is on your home screen.', 4000); sounds.win(); scene.confetti(); } });
+if (came?.came) toast('Raceboard has a new address. Your progress came with you.', 6000);
 if (!navigator.onLine) toast('You are offline. You can still race alone.', 3500);
 if (arrive() && saved.name) friends.enter(codeFrom(location.hash)); else yard.check(); requestAnimationFrame(loop);

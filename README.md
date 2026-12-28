@@ -4,6 +4,8 @@
 
 **A typing race with tuk-tuks.** Type the words to drive your three-wheeler through Colombo, Kandy, Galle and Jaffna, against three computer drivers, on a phone or a laptop.
 
+**Play it: https://raceboard.web.app**
+
 ![Four tuk-tuks racing past seaside shops, with a Tanglish text to type below](docs/race.jpg)
 
 ## How it works
@@ -94,6 +96,7 @@ To try friend rooms on your own computer, also run `npm run rooms`, which starts
 | `src/thatha.js` | Thatha, at his table and on his bench in the yard |
 | `src/bubble.js` | What Amma and Thatha say while you type |
 | `src/food.js` | The food, whole, cut and cooked, the plate and the dinner table |
+| `src/move.js` | Brings progress along from the old address, inside the link. No page code, fully tested |
 | `src/yard.js` | What stands in your yard and what brings it there. No page code, fully tested |
 | `src/yardart.js` | The drawings of the yard: the house, the shelf, the gate, the trees and all that stands around |
 | `src/garden.js` | What is in the yard from the first day: the mountain and the dagoba, the flower beds, the pond, the peacock, the squirrel and the grass in front |
@@ -140,7 +143,7 @@ To try friend rooms on your own computer, also run `npm run rooms`, which starts
 
 ## Hosting
 
-`.github/workflows/site.yml` tests every push and publishes `main` to GitHub Pages. Turn it on once under **Settings → Pages → Source: GitHub Actions**.
+`.github/workflows/site.yml` tests every push and publishes `main` to https://raceboard.web.app. The old address, on GitHub Pages, holds only `moved/`: a page that sends people on and takes their progress along.
 
 ## Licence
 
