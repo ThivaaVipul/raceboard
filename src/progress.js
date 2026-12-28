@@ -1,5 +1,6 @@
 // The page about you: your speed over time, a keyboard that shows which letters slip, and your best races.
 import { MEALS } from './cook.js';
+import { SHAPES } from './lantern.js';
 import { far } from './chase.js';
 import { CHASERS } from './chasers.js';
 import { ALL, PLACES } from './places.js';
@@ -42,6 +43,7 @@ export function createProgress(game) {
     $('eggs-box').hidden = !saved.eggs.best; $('p-eggs').textContent = saved.eggs.best; $('p-shops').textContent = saved.eggs.shops; $('p-full').textContent = saved.eggs.full; $('eggs-go').onclick = game.eggs;
     $('sky-box').hidden = !saved.sky.rockets; $('p-rockets').textContent = saved.sky.rockets; $('p-most').textContent = saved.sky.most; $('p-finales').textContent = saved.sky.finales; $('sky-go').onclick = game.sky;
     $('cook-box').hidden = !saved.cook.plates; $('recipes').replaceChildren(...MEALS.map(m => { const n = saved.cook.made[m.id] || 0, best = saved.cook.best[m.id] || 0, b = el('button', { type: 'button', className: n ? '' : 'shut' }, el('span', {}, m.name, el('small', { textContent: n ? `Cooked ${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`}` : 'Not yet' })), el('i', { ariaHidden: 'true' }, el('b', { textContent: '★'.repeat(best) }), '★'.repeat(3 - best))); b.ariaLabel = `${m.name}, ${n ? `${best} of 3 dishes just right` : 'not cooked yet'}. Cook it.`; b.onclick = () => game.cook(m.id); return el('li', {}, b); }));
+    $('lantern-box').hidden = !saved.lanterns.total; $('shapes').replaceChildren(...SHAPES.map(m => { const n = saved.lanterns.made[m.id] || 0, clean = saved.lanterns.best[m.id] === 2, b = el('button', { type: 'button', className: n ? '' : 'shut' }, el('span', {}, m.name, el('small', { textContent: n ? `Made ${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`}` : 'Not yet' })), el('i', { ariaHidden: 'true' }, el('b', { textContent: clean ? '★' : '' }), clean ? '' : '★')); b.ariaLabel = `${m.name}, ${n ? clean ? 'made without a slip' : 'made' : 'not made yet'}. Make it.`; b.onclick = () => game.lantern(m.id); return el('li', {}, b); }));
     // ---- the keyboard
     $('heat').replaceChildren(...['qwertyuiop', 'asdfghjkl', 'zxcvbnm', ' '].map(row => el('div', {}, ...[...row].map(c => {
       const r = rates[c], k = el('button', { type: 'button', textContent: c === ' ' ? 'space' : c, className: r == null ? 'none' : r === 0 ? '' : Math.round(r) < 3 ? 'h1' : Math.round(r) < 7 ? 'h2' : 'h3' });

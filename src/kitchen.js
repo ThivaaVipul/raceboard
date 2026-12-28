@@ -5,6 +5,7 @@ import * as F from './food.js';
 import * as A from './kitchenart.js';
 import * as M from './model.js';
 import { colorsOf } from './places.js';
+import { bubble } from './bubble.js';
 
 const { TOP, BOARD, FIRE, PLATE, RIM, SHOULDER } = A, rand = (a, b) => a + Math.random() * (b - a), one = list => list[Math.floor(Math.random() * list.length)], clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mixed = (a, b, k) => a + (b - a) * k, ease = (dt, k) => 1 - Math.exp(-dt * k), soft = k => { const x = clamp(k); return x * x * (3 - 2 * x); }, spring = k => k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
 const SAUCE = { dhal: '#f0a024', fish: '#a8401c', chicken: '#b05a20', potato: '#f2c33a', pumpkin: '#e88a24', jackfruit: '#5b2a14', prawn: '#ec7d34', milkrice: '#fdf3e0', white: '#f6efe2', red: '#c98a6e', yellow: '#ffcb3d', sambol: '#ef7434', chilli: '#b3202a', green: '#5fa552', cucumber: '#cfe8a6', brinjal: '#8a5a34', papadam: '#f6c766', mango: '#ffc21f', banana: '#ffd84a' };
@@ -151,11 +152,7 @@ export function createKitchen(g) {
     for (const dark of [false, true]) { const o = pic(dark ? 'smoke' : 'steam', 40, 40, v => { const e = v.createRadialGradient(20, 20, 0, 20, 20, 20), f = dark ? '58,44,60' : '255,252,246'; e.addColorStop(0, `rgba(${f},.75)`); e.addColorStop(0.5, `rgba(${f},.34)`); e.addColorStop(1, `rgba(${f},0)`); v.fillStyle = e; v.fillRect(0, 0, 40, 40); }); for (const p of k.puffs) if (p.dark === dark) { const u = p.t / p.life, R = p.r * (0.7 + u * 1.7) * s; c.globalAlpha = Math.min(1, u * 6) * (1 - u) * (dark ? 0.72 : 0.5); c.drawImage(o, X(p.x) - R, Y(p.y) - R, R * 2, R * 2); } } c.globalAlpha = 1;
     if (k.haze) { c.fillStyle = `rgba(58,44,60,${0.3 * k.haze})`; c.fillRect(0, 0, W, H); } if (scene.night) { const v = pic('dusk', w + 1, h + 1, o => { const e = o.createRadialGradient(w / 2 + FIRE, h - 90, 60, w / 2 + FIRE, h - 90, Math.max(w * 0.62, 230)); e.addColorStop(0, 'rgba(12,6,40,0)'); e.addColorStop(1, 'rgba(12,6,40,.5)'); o.fillStyle = e; o.fillRect(0, 0, w + 1, h + 1); }); lay(v, 0, 0); }
     c.setTransform(d, 0, 0, d, 0, 0);
-    if (k.word) speak(k, still ? 1 : spring(Math.min(1, k.word.t / 0.28)) * Math.min(1, (k.word.long - k.word.t) * 6), OX(k.ax), OY(SHOULDER - 54), OY(SHOULDER - 10), near ? z : 1);
-  }
-  function speak(k, p, x, top, mouth, z) { // over her head, or beside it where the screen is low
-    const { c, W, s } = scene, u = Math.max(s, 0.86), low = top < 88; c.save(); c.font = '800 17px "Baloo Thambi 2", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const w = c.measureText(k.word.text).width + 22, half = w * u / 2, gap = 25 * s * z, right = x + gap + half * 2 < W - 4, cx = low ? right ? x + gap + half : x - gap - half : Math.max(half + 5, Math.min(W - half - 5, x + 12)), cy = low ? Math.max(66, mouth - 22 * s * z) : top - 22 * u, tx = low ? right ? x + gap - 8 * s : x - gap + 8 * s : x + 2;
-    c.translate(tx, low ? cy + 8 * u : top + 2); c.scale(p, p); c.translate(-tx, -(low ? cy + 8 * u : top + 2)); c.fillStyle = '#fff7e6'; c.beginPath(); if (low) { const e = right ? cx - half + 3 : cx + half - 3; c.moveTo(e, cy - 5 * u); c.lineTo(e, cy + 10 * u); c.lineTo(tx, cy + 9 * u); } else { c.moveTo(tx + 1, cy + 11 * u); c.lineTo(tx + 17, cy + 11 * u); c.lineTo(tx + 2, top + 2); } c.fill(); c.beginPath(); c.roundRect(cx - half, cy - 14 * u, half * 2, 28 * u, 11 * u); c.fill(); c.fillStyle = '#2b2338'; c.translate(cx, cy + 1.5 * u); c.scale(u, u); c.fillText(k.word.text, 0, 0); c.restore();
+    if (k.word) bubble(scene, k.word.text, still ? 1 : spring(Math.min(1, k.word.t / 0.28)) * Math.min(1, (k.word.long - k.word.t) * 6), OX(k.ax), OY(SHOULDER - 54), OY(SHOULDER - 10), near ? z : 1);
   }
   function drawPlate(k, r, at, z) { // painted anew only when something on it has changed
     const parts = k.meal.dishes.map((x, i) => ({ id: x.id, mark: k.marks ? k.marks[i] : C.mark(k.slips[i]), n: Math.round(k.fill[i] * 10) / 10 })), key = `${JSON.stringify(parts)} ${scene.s * scene.d} ${scene.night} ${z > 1.4}`; const q = scene.s * scene.d * (z > 1.4 ? 1.8 : 1), wide = 112, high = 56;

@@ -38,6 +38,10 @@ under the licence named here, not under the MIT licence of the rest of the game.
 | `sizzle.mp3` | [burning-fire-steam.wav](https://freesound.org/people/laribum/sounds/213802/) | laribum | CC0 |
 | `pour.mp3` | [WATER_INTO_GLASS_CLOSE_01.wav](https://freesound.org/people/justingregoire/sounds/205589/) | justingregoire | CC0 |
 | `cough.mp3` | [woman cough.wav](https://freesound.org/people/bowlingballout/sounds/87412/) | bowlingballout | CC0 |
+| `bend-1.mp3`, `bend-2.mp3` | [kast_extreem_kraken.mp3](https://freesound.org/people/stijnjobse/sounds/103401/) | stijnjobse | CC0 |
+| `snip.mp3` | [default_shears_cut](https://freesound.org/people/SmartWentCody/sounds/179015/) | SmartWentCody | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| `strike.mp3` | [66457](https://freesound.org/people/Benboncan/sounds/66457/) | Benboncan | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| `paper-1.mp3`, `paper-2.mp3` | Two cloth sounds from the [SnowSong sound and music pack](https://opengameart.org/content/snowsong-sound-and-music-pack) | Alecia Shepherd | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | `deer.mp3` | deer_scared.ogg from [Wildlife](https://github.com/Sheriff-Unit-3/wildlife) | Copyright (c) 2019 TheTermos | MIT, below |
 | `drum-low.mp3`, `drum-high.mp3`, `drum-slap.mp3` | [tabla_ghe8](https://freesound.org/people/dio_333/sounds/130414/), [tabla_na_s](https://freesound.org/people/dio_333/sounds/130428/), [tabla_te1](https://freesound.org/people/dio_333/sounds/130429/) | dio_333 | CC0 |
 

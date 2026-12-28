@@ -16,7 +16,8 @@
 - **Egg delivery.** Trays of eggs on your roof with a hen on top, and no clock. You pass a shop every few words, get one more tray at each, and carry up to six. A slip breaks one egg from every tray, so a big load is worth more and is easier to lose. The trip ends at 18 broken eggs, and only eggs that reached a shop count. You can send your best trip to a friend as a link.
 - **Firework show.** No race and no clock. You park on the beach at night, and every word typed without a slip fires a rocket over the sea. Longer words make bigger ones, some words draw a picture in the sky, and a whole text without a slip brings a grand finale. Press X when you have seen enough.
 - **Cook with Amma.** No race and no clock, just her kitchen. Every line is a step of the recipe: chop the onions, scrape the coconut, fry the curry leaves, wash the rice. Your letters do the work, and a slip lets the pot smoke a little. There are eight meals, from rice and dhal to milk rice and Jaffna prawn curry, with up to three stars for each. The plate goes on the table in your yard.
-- **One Play button.** A new player sees a tuk, one line of help and Play. After the first race there is a card for each way to play: Race, Chase, Egg delivery, Firework show, Cook with Amma, Daily race, Road trip and Friends. Play starts the one you played last. The text, the rivals and the colour are under Settings.
+- **Lantern night.** Thatha sits on his veranda in the dark and makes a paper lantern, and your letters are his hands: bend the bamboo, tie the corners, paste the paper, cut the tails and light the candle. There is no clock. A slip puts a wrinkle in the paper, and without one the lantern gets extra patterns. There are eight shapes, from a star to a tuk tuk. Every lantern hangs over the roof of your yard and glows at night, or you give it to a friend as a link.
+- **One Play button.** A new player sees a tuk, one line of help and Play. After the first race there is a card for each way to play: Race, Chase, Egg delivery, Firework show, Cook with Amma, Lantern night, Daily race, Road trip and Friends. Play starts the one you played last. The text, the rivals and the colour are under Settings.
 - **Road trip.** Eight short races round the island, from Colombo to Jaffna by way of Galle, Ella, Nuwara Eliya, Kandy, Sigiriya and Trincomalee. Come 2nd or better for the town's stamp, win and it is gold. The rivals get faster from town to town, measured against your own speed when you set off, and ease off a little after every miss. The towns you reach open up for other races on your own.
 - **Rivals match you.** They drive at about your own usual speed, slower or faster if you choose. Phone and laptop speeds are kept apart.
 - **Daily race.** One text and three rivals, the same for everyone, new at midnight. Your first finish counts, and you can share it as coloured squares: green for a clean word, yellow for one slip, red for more. It works without a server.
@@ -27,8 +28,8 @@
 - **My tuk.** Paint, lights, flags and stickers to earn by racing often and cleanly, never by being fast. Friends see them in a room, and in your challenge links.
 - **Two wheels.** Type 20 letters without a slip and your tuk tips up onto two wheels, with sparks on the road and a cheering crowd. The longer you stay clean, the higher it leans. One slip and it bounces back down. It works in every way to play, and your longest ride is on **Progress**.
 - **Muddy tuk.** Driving makes your tuk dusty, and rain makes it muddy. In **My tuk** you rub it clean with your finger, or tap **Wash it**.
-- **My yard.** A small home of your own, with your tuk parked in it. What you do in the game fills it up: cups for wins, hens from Egg delivery, leftover rockets, the towns of the road trip on the gate, a tree that grows with every daily race, a dog, washing, flowers, tea, kites and the dinner you cooked. Drag to look around, tap anything and it answers. There are 67 things to collect.
-- **Visit a friend's yard.** Send your yard as a link. Your friend walks around in it, taps things and leaves you a gift: a mango, a clay lamp, a balloon, a parrot, a wooden elephant or a ball. The next time you look, their tuk stops behind your wall and throws it over.
+- **My yard.** A small home of your own, with your tuk parked in it. What you do in the game fills it up: cups for wins, hens from Egg delivery, leftover rockets, the towns of the road trip on the gate, a tree that grows with every daily race, a dog, washing, flowers, tea, kites, the dinner you cooked and the lanterns you made. Drag to look around, tap anything and it answers. Tap Amma to cook with her, or Thatha to make a lantern. There are 74 things to collect.
+- **Visit a friend's yard.** Send your yard as a link. Your friend walks around in it, taps things and leaves you a gift: a mango, a clay lamp, a balloon, a parrot, a wooden elephant, a ball or a lantern you made. The next time you look, their tuk stops behind your wall and throws it over.
 - **Teach your parrot.** When a friend has brought you a parrot, type a line for it, like "Machan, wash your tuk!" It repeats every word while you type, gets it wrong once, and then says it when you tap it and to everybody who visits your yard. If your device has a voice of its own, you hear it too.
 - **Progress.** Your speed over time, a keyboard that shows which letters slip, a race to practise them, and your best races to try again. It stays on your device.
 - **Honk.** Every tuk colour has its own horn, from the plain peep-peep to an old rubber bulb. Tap a friend's tuk to honk at them, or send everyone a 😂 🔥 😭 👏. Nobody hears it while they are typing.
@@ -44,7 +45,9 @@ Racing alone uses no server, account or tracking. Your speeds, slips and choices
 
 A challenge link holds the name you typed, your tuk's colour, the place, which text it was and when you finished each word. It is all in the link itself, so only people you send it to can see it.
 
-A yard link holds the name you typed, your tuk, what stands in your yard, the last meal you cooked and what you taught your parrot, again in the link itself. The parrot speaks only with voices that are on your device, so what you teach it is not sent to a speech service. Gifts wait in Firebase, in a mailbox with a random six-letter name that is part of the link. A gift holds the giver's name, their tuk's colour and decorations, what it is and when it was left. Anyone with the link can see these, and they stay there. The game looks into your mailbox only after you have sent your yard to somebody.
+A yard link holds the name you typed, your tuk, what stands in your yard, the last meal you cooked, the lanterns over your roof and what you taught your parrot, again in the link itself. The parrot speaks only with voices that are on your device, so what you teach it is not sent to a speech service. Gifts wait in Firebase, in a mailbox with a random six-letter name that is part of the link. A gift holds the giver's name, their tuk's colour and decorations, what it is, how it looks if it is a lantern, and when it was left. Anyone with the link can see these, and they stay there. The game looks into your mailbox only after you have sent your yard to somebody.
+
+A lantern link holds the name you typed, your tuk's colour and decorations, how the lantern looks and six random letters that tell it from others, all in the link itself.
 
 A friend room uses Google's Firebase to pass messages between players: the name you type, your tuk's colour and decorations, your usual speed, how far along the text you are, your wins and points, and your latest honk or reaction. Anyone with the room's link can see these. Your entry is removed when you leave or close the page. Nothing you type is sent, only how many letters you have done.
 
@@ -83,6 +86,12 @@ To try friend rooms on your own computer, also run `npm run rooms`, which starts
 | `src/cook.js` | The rules of Cook with Amma: the recipes, the steps, the marks and the plate you take home. No page code, fully tested |
 | `src/kitchen.js` | The cooking: what every letter does, where things go, the smoke, the sounds and the result |
 | `src/kitchenart.js` | Amma, her kitchen, the hearth, the pots and the tools |
+| `src/lantern.js` | The rules of Lantern night: the shapes, the steps, the wrinkles, and how a lantern fits in a link. No page code, fully tested |
+| `src/workshop.js` | Making the lantern: what every letter does, his hands, the light, the sounds and the result |
+| `src/workshopart.js` | The veranda at night, the table and the tools |
+| `src/lanternart.js` | The eight lanterns, from bare sticks to glowing paper |
+| `src/thatha.js` | Thatha, at his table and on his bench in the yard |
+| `src/bubble.js` | What Amma and Thatha say while you type |
 | `src/food.js` | The food, whole, cut and cooked, the plate and the dinner table |
 | `src/yard.js` | What stands in your yard and what brings it there. No page code, fully tested |
 | `src/yardart.js` | The drawings of the yard: the house, the shelf, the gate, the trees and all that stands around |
@@ -116,7 +125,7 @@ To try friend rooms on your own computer, also run `npm run rooms`, which starts
 | `src/install.js` | The install button and changing over to a new version |
 | `sw.js` | Keeps a complete copy of the game on the device. List every new file in it (a test checks) |
 | `src/sound.js` | All sounds: the horns are made in the browser, most of the rest are recordings |
-| `sounds/` | Real recordings: animals, engines, horns, drums, rain and a kitchen. `CREDITS.md` says who made them and under which licence |
+| `sounds/` | Real recordings: animals, engines, horns, drums, rain, a kitchen and a workshop. `CREDITS.md` says who made them and under which licence |
 | `src/app.js` | Screens, typing and the race itself |
 
 ## Friend rooms on your own Firebase

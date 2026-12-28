@@ -6,8 +6,11 @@ import { PITCH, egg, hen, leanAt, rack, splat, stack } from './hen.js';
 import { box, colorsOf, dot } from './places.js';
 import * as A from './kitchenart.js';
 import { bit } from './food.js';
+import * as T from './thatha.js';
+import { GLOW, lantern } from './lanternart.js';
+import { SHAPES } from './lantern.js';
 
-export const MODES = { race: 'Race', chase: 'Chase', eggs: 'Egg delivery', cook: 'Cook with Amma', sky: 'Firework show', daily: 'Daily race', trip: 'Road trip', friends: 'Friends' };
+export const MODES = { race: 'Race', chase: 'Chase', eggs: 'Egg delivery', cook: 'Cook with Amma', lantern: 'Lantern night', sky: 'Firework show', daily: 'Daily race', trip: 'Road trip', friends: 'Friends' };
 const W = 140, H = 84, SIDE = 60, mod = (a, b) => ((a % b) + b) % b;   // every picture is drawn in this size, with some road to spare at the sides for a wide card
 const PATH = [[14, 66], [31, 50], [50, 58], [64, 38], [83, 46], [97, 26], [115, 34], [127, 17]];   // the eight towns
 
@@ -50,6 +53,13 @@ const DRAW = {
       c.fillStyle = tip; for (let n = 0; n < 22; n++) { const a = n * 2.399, q = 0.45 + 0.55 * Math.sqrt((n + 0.5) / 22); dot(c, x + Math.cos(a) * q * r, y + Math.sin(a) * q * r + fall, 0.95); } c.globalAlpha = 0.3 * Math.max(0, 1 - b * 3); c.fillStyle = color; dot(c, x, y, R * 1.1); c.fillRect(-SIDE, 56, W + 2 * SIDE, 12); c.globalAlpha = 1;
     });
     put(c, 44, 80, 0.44, { ...s.party, ...s.me }, 0);
+  },
+  lantern(c, s, P, t) { // Thatha looks up at a lantern. It comes on, and then there is another one
+    const g = c.createLinearGradient(0, 0, 0, 70); g.addColorStop(0, '#120c33'); g.addColorStop(0.7, '#3a2a66'); g.addColorStop(1, '#6a4a7c'); c.fillStyle = g; c.fillRect(-SIDE, -H, W + 2 * SIDE, H * 2); c.fillStyle = '#fff4e6'; for (let i = 0; i < 22; i++) { c.globalAlpha = 0.25 + (i * 7 % 5) * 0.12; dot(c, mod(i * 47.3, W + 2 * SIDE) - SIDE, mod(i * 17.7, 46), 0.7); } c.globalAlpha = 1;
+    c.fillStyle = '#231c48'; for (let x = -SIDE; x < W + SIDE; x += 34) { c.beginPath(); c.ellipse(x, 66, 26, 11 + (x % 3) * 2, 0, Math.PI, 0); c.fill(); } const k = mod(t / 4.6 + 0.4, 1), i = Math.floor(t / 4.6 + 0.4), on = Math.min(1, Math.max(0, (k - 0.16) / 0.08)), l = { id: SHAPES[[0, 2, 5, 1, 4, 7, 3, 6][mod(i, 8)]].id, hue: [0, 4, 3, 1, 5, 2][mod(i, 6)], mark: 2 }, x = 96;
+    const shine = (px, py, r, a, hue) => { const v = c.createRadialGradient(px, py, 0, px, py, r); v.addColorStop(0, `rgba(${GLOW[hue]},${a})`); v.addColorStop(1, `rgba(${GLOW[hue]},0)`); c.fillStyle = v; c.fillRect(px - r, py - r, r * 2, r * 2); }; for (const [px, hue] of [[8, 1], [136, 0], [-34, 3], [172, 4]]) { shine(px, 52, 11, 0.8, hue); c.fillStyle = '#fff3d0'; dot(c, px, 52, 1.3); }
+    if (on) shine(x, 36, 74 * on, 0.62 * on, l.hue); c.save(); c.translate(38, 38); c.scale(0.62, 0.62); c.save(); c.translate(-42, -12); T.body(c); c.restore(); c.save(); c.translate(0, -8); c.rotate(0.07 + Math.sin(t * 1.6) * 0.03); c.translate(-33, -46); T.head(c, on ? 'happy' : 'calm', 1, mod(t, 3.3) < 0.12); c.restore(); c.restore();
+    c.fillStyle = '#84535a'; c.fillRect(-SIDE, 74, W + 2 * SIDE, 20); c.fillStyle = 'rgba(255,215,185,.4)'; c.fillRect(-SIDE, 74, W + 2 * SIDE, 0.8); const still = k < 0.06 ? k / 0.06 : k > 0.95 ? (1 - k) / 0.05 : 1; c.save(); c.globalAlpha = still; c.translate(x, -14); c.rotate(Math.sin(t * 1.5) * 0.05); c.scale(0.62, 0.62); lantern(c, l, { lit: on > 0.5, string: 30, wave: (v, n) => Math.sin(t * 2.2 + n + v) * 3 }); c.restore();
   },
   cook(c, s, P, t, stamp) { // Amma stirs, and something falls into the pot
     c.fillStyle = s.night ? '#5c5470' : '#fbe6b8'; c.fillRect(-SIDE, -H, W + 2 * SIDE, H * 2); c.fillStyle = s.night ? '#3f5663' : '#5fb0a4'; c.fillRect(-SIDE, 44, W + 2 * SIDE, 30); c.fillStyle = s.night ? '#8d7f8f' : '#fff7e6'; c.fillRect(-SIDE, 42.6, W + 2 * SIDE, 1.6);

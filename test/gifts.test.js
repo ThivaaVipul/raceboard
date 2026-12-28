@@ -9,15 +9,16 @@ import { firstShow } from '../src/show.js';
 import { firstChase } from '../src/chase.js';
 import { firstWheels } from '../src/wheels.js';
 import { firstCook } from '../src/cook.js';
+import { firstLantern } from '../src/lantern.js';
 
 const COLORS = ['red', 'yellow', 'green', 'blue', 'pink'];
-function player(o = {}) { const s = { races: 0, days: [], runs: [], ...o }; firstLook(s); firstTrip(s); firstEggs(s); firstShow(s); firstChase(s); firstWheels(s); firstCook(s); G.firstGifts(s, Y.firstYard(s)); return s; }
+function player(o = {}) { const s = { races: 0, days: [], runs: [], ...o }; firstLook(s); firstTrip(s); firstEggs(s); firstShow(s); firstChase(s); firstWheels(s); firstCook(s); firstLantern(s); G.firstGifts(s, Y.firstYard(s)); return s; }
 const drop = (id, name, at, o = {}) => ({ ...G.packGift(id, { name, color: 'blue', look: [1, 0, 2, 5] }), joined: at, ...o });
 
 test('a yard survives its trip in a link', () => {
   const s = player({ name: "D'Silva 😀.-", races: 60, tally: { wins: 120, clean: 3, friends: 9, cups: 2, bests: 1 }, eggs: { runs: 6 }, sky: { rockets: 600, shows: 3 }, trip: { got: [2, 1, 0, 0, 0, 0, 0, 0], trips: 0 } }); s.yard.code = 'abcdef'; s.look = [5, 4, 3, 2]; s.yard.gifts.n.mango = 2; s.yard.gifts.n.ball = 30;
   const link = G.makeYard(s, 3), y = G.readYard(link); assert.match(link, /^#yard-[\w%]+\.[\w-]+z$/); assert.ok(link.length < 120);
-  assert.deepEqual(y, { name: "D'Silva 😀.-", code: 'abcdef', levels: Y.levels(s), gate: s.yard.gate, look: [5, 4, 3, 2], color: 3, gifts: { mango: 2, lamp: 0, balloon: 0, parrot: 0, elephant: 0, ball: 3 }, plate: null, line: '' });
+  assert.deepEqual(y, { name: "D'Silva 😀.-", code: 'abcdef', levels: Y.levels(s), gate: s.yard.gate, look: [5, 4, 3, 2], color: 3, gifts: { mango: 2, lamp: 0, balloon: 0, parrot: 0, elephant: 0, ball: 3, lantern: 0 }, plate: null, lanterns: { own: [], gifts: [] }, line: '' });
   assert.equal(y.levels.cups, 12); assert.deepEqual(G.readYard(G.makeYard({ ...player({ name: 'A' }), yard: { ...player().yard, code: 'zzzzzz' } }, 0)).levels, Y.levels(player()));
 });
 test('dinner and what the parrot says go along, and links from before still open', () => {
@@ -27,14 +28,30 @@ test('dinner and what the parrot says go along, and links from before still open
   const old = G.makeYard(player({ name: 'Old' }), 0).replace(/^(#yard-Old\.)\.?/, '$1abcdef').replace(/..z$/, 'z'), o = G.readYard(old); assert.ok(o, old); assert.deepEqual([o.levels.food, o.plate, o.line], [0, null, '']);
   assert.equal(G.readYard(l.replace('.Machan', '.%0AMachan')), null); assert.equal(G.readYard(l.replace(/([\w-]{2})\.Machan/, '__.Machan')), null);
 });
+const L1 = { id: 'fish', hue: 3, mark: 2 }, L2 = { id: 'tuk', hue: 0, mark: 0 };
+test('the lanterns over a roof go along in the link', () => {
+  const s = player({ name: 'Nimal', races: 9, lanterns: { total: 2, hung: [L1, L2] } }); s.yard.code = 'abcdef'; s.yard.line = 'Aiyo!'; Object.assign(s.yard.gifts.n, { parrot: 1, lantern: 9 }); s.yard.gifts.lanterns = Array(5).fill(L2);
+  const l = G.makeYard(s, 0), y = G.readYard(l); assert.deepEqual(y.lanterns, { own: [L1, L2], gifts: Array(5).fill(L2) }); assert.deepEqual([y.levels.lanterns, y.gifts.lantern, y.line], [2, 5, 'Aiyo!']); assert.ok(l.length < 130); for (let i = 20; i < l.length; i++) assert.equal(G.readYard(l.slice(0, i)), null);
+});
+test('a lantern in a link hangs once in the yard of whoever opens it', () => {
+  const me = { name: '~Nim_al*', color: 3, look: [1, 0, 2, 5] }, l = G.makeLight(me, L1, 'qwerty'), x = G.readLight(l, COLORS); assert.match(l, /^#lantern-[\w%]+\.\w[\w-]+z$/); assert.ok(G.isLight(l) && !G.isLight('#yard-x')); assert.deepEqual(x, { name: '~Nim_al*', color: 'blue', look: [1, 0, 2, 5], lantern: L1, key: 'qwerty' });
+  for (let i = 9; i < l.length; i++) assert.equal(G.readLight(l.slice(0, i), COLORS), null); assert.equal(G.readLight(G.makeLight({ ...me, color: 9 }, L1, 'qwerty'), COLORS), null); assert.equal(G.readLight(G.makeLight({ ...me, name: ' ' }, L1, 'qwerty'), COLORS), null);
+  const s = player(); assert.equal(G.receive(s, x), true); assert.equal(G.receive(s, x), false); assert.equal(s.yard.gifts.n.lantern, 1); assert.deepEqual(s.yard.gifts.lanterns, [L1]); assert.equal(G.giftLine(s, 'lantern'), 'A blue fish from ~Nim_al*.');
+  const [v] = G.visits(s); assert.equal(v.line, '~Nim_al* left you a lantern, a blue fish!'); assert.deepEqual([v.from, v.to], [0, 1]); const t = JSON.parse(JSON.stringify(s)); G.firstGifts(t, Y.firstYard(t)); assert.deepEqual(t.yard, s.yard);
+  for (const c of 'abcdefg') G.receive(s, { ...x, key: c, lantern: L2 }); assert.equal(s.yard.gifts.lanterns.length, 5); assert.equal(s.yard.gifts.n.lantern, 8); assert.match(G.giftLine(s, 'lantern'), /^8 lanterns from/);
+});
+test('a lantern in the mailbox keeps its looks, and one without looks is left out', () => {
+  const s = player(), got = G.take(s, { a: { ...G.packGift('lantern', { name: 'Selvi', color: 'pink', look: [0, 0, 0, 0] }, L2), joined: 5 }, b: drop('lantern', 'X', 6), c: drop('lantern', 'X', 7, { wins: 900 }) }, COLORS); assert.deepEqual(got.map(x => [x.name, x.lantern]), [['Selvi', L2]]); assert.equal(G.news(got), 'Selvi left you a lantern, a red tuk tuk!');
+  const p = G.packGift('lantern', { name: 'A', color: 'red', look: [0, 0, 0, 0] }, L1); assert.ok(p.wins >= 0 && p.wins < 1000 && p.ready === -7); assert.ok(!('wins' in G.packGift('mango', { name: 'A', color: 'red', look: [0, 0, 0, 0] })));
+});
 test('a broken or made up link is no yard', () => {
   const s = player({ name: 'Nimal' }); s.yard.code = 'abcdef'; const l = G.makeYard(s, 0);
   for (const bad of ['#yard-', l.slice(0, -1), l.slice(0, -4), l.replace('abcdef', 'ABCDEF'), l.replace('Nimal', ''), l.replace('Nimal', '%E0%A4'), l.replace('Nimal', '%20'), l.replace('abcdefA', 'abcdef9'), l.replace('abcdefAAAA', 'abcdefAAAB'), l.replace(/...z$/, '__9z'.slice(-3) + 'z')]) assert.equal(G.readYard(bad), null, bad);
   assert.ok(!G.isYard('#abcdef') && G.isYard(l));
 });
 test('every gift comes out of the mailbox as it went in, once', () => {
-  const s = player(), box = Object.fromEntries(G.GIFTS.map((g, i) => ['user' + i + 'xxxxxxxxxx', drop(g.id, 'Selvi', 1766650000000 + i * 5000)]));
-  const got = G.take(s, box, COLORS); assert.deepEqual(got.map(x => x.id), G.GIFTS.map(g => g.id)); assert.deepEqual(got[0].look, [1, 0, 2, 5]); assert.equal(got[0].color, 'blue'); assert.equal(G.unseen(s), 6);
+  const s = player(), box = Object.fromEntries(G.GIFTS.map((g, i) => ['user' + i + 'xxxxxxxxxx', drop(g.id, 'Selvi', 1766650000000 + i * 5000, g.id === 'lantern' ? { wins: 7 } : {})]));
+  const got = G.take(s, box, COLORS); assert.deepEqual(got.map(x => x.id), G.GIFTS.map(g => g.id)); assert.deepEqual(got[0].look, [1, 0, 2, 5]); assert.equal(got[0].color, 'blue'); assert.equal(G.unseen(s), 7);
   assert.deepEqual(G.take(s, box, COLORS), []); box.late = drop('ball', 'Fazeel', 1766650000001); assert.equal(G.take(s, box, COLORS).length, 1); assert.equal(s.yard.gifts.n.ball, 2);
   assert.equal(G.take(s, null, COLORS).length, 0); assert.equal(s.yard.gifts.n.ball, 2);
 });
@@ -59,4 +76,7 @@ test('it says who brought what', () => {
 test('what is kept comes back, and rubbish does not', () => {
   const s = player(); s.yard.code = 'abcdef'; G.take(s, { u: drop('lamp', 'Selvi', 9e11) }, COLORS); G.gave(s, 'qqqqqq', 20000); const t = JSON.parse(JSON.stringify(s)); G.firstGifts(t, Y.firstYard(t)); assert.deepEqual(t.yard, s.yard);
   assert.ok(G.gaveToday(t, 'qqqqqq', 20000) && !G.gaveToday(t, 'qqqqqq', 20001)); const w = player({ yard: { code: '<b>', gifts: { n: { ball: -4, lamp: 'x' }, list: [{ id: 'bomb', name: 'x' }, null], had: 7 }, given: { X: 1 } } }); assert.deepEqual(w.yard, player().yard);
+});
+test('a gift whose name is long forgotten does not stop the yard', () => {
+  const s = player(); s.yard.gifts.n.mango = 1; assert.deepEqual(G.visits(s), []); assert.equal(G.unseen(s), 0); assert.equal(G.giftLine(s, 'mango'), 'A mango.');
 });

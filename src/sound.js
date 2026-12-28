@@ -9,7 +9,7 @@ export function wake() { // must run inside a tap, or phones keep the page silen
   } catch { /* no audio here */ }
 }
 // ---- recordings
-const TAPES = ['birds', 'boom-1', 'boom-2', 'boom-big', 'bucket', 'bus-horn', 'bus-run', 'cheer', 'chop-1', 'chop-2', 'claps', 'cough', 'crackle', 'crickets', 'deer', 'dog-1', 'dog-2', 'drum-high', 'drum-low', 'drum-slap', 'egg', 'elephant', 'elephant-low', 'elephant-step', 'engine', 'fire', 'hen-bok', 'hen-cross', 'hooves-1', 'hooves-2', 'launch', 'ooh', 'pony', 'pony-snort', 'pound', 'pour', 'rain', 'rooster', 'scrape', 'scrub', 'sizzle', 'splash', 'train-horn', 'train-run', 'waves'], tapes = {};
+const TAPES = ['bend-1', 'bend-2', 'birds', 'boom-1', 'boom-2', 'boom-big', 'bucket', 'bus-horn', 'bus-run', 'cheer', 'chop-1', 'chop-2', 'claps', 'cough', 'crackle', 'crickets', 'deer', 'dog-1', 'dog-2', 'drum-high', 'drum-low', 'drum-slap', 'egg', 'elephant', 'elephant-low', 'elephant-step', 'engine', 'fire', 'hen-bok', 'hen-cross', 'hooves-1', 'hooves-2', 'launch', 'ooh', 'paper-1', 'paper-2', 'pony', 'pony-snort', 'pound', 'pour', 'rain', 'rooster', 'scrape', 'scrub', 'sizzle', 'snip', 'splash', 'strike', 'train-horn', 'train-run', 'waves'], tapes = {};
 const load = n => fetch(`sounds/${n}.mp3`).then(r => { if (!r.ok) throw r; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(b => { tapes[n] = b; }).catch(() => { /* that one stays silent */ });
 // rate: 1 as recorded, more is higher and faster. far: 0 beside you, 1 down the road. side: -1 left, 1 right. passing: it drives by, so
 // the pitch falls and it is gone.
@@ -181,6 +181,15 @@ export const sounds = {
   stir: (side, n) => { if (n % 3 === 0) tape('pound', 0.12, { rate: 1.7 * near1(0.05), side }); },   // the spoon against the pot
   dollop: side => { tape('bucket', 0.2, { rate: 1.5 * near1(), side }); note(170, 0.12, 'sine', 0.12, 0, 80); },
   munch: () => [0, 0.16, 0.33].forEach((wait, i) => { tape('egg', 0.2, { wait, rate: (0.62 + i * 0.05) * near1(0.05) }); tape('chop-2', 0.1, { wait: wait + 0.02, rate: 1.7 * near1(0.06) }); }),
+  // the workshop of Thatha: bamboo, string, paper, scissors, a match. Every word you finish is a note of a little music box
+  bend: (side, n) => tape(n % 3 ? 'bend-2' : 'bend-1', n % 3 ? 0.16 : 0.3, { rate: (1.05 + n % 4 * 0.09) * near1(0.05), side }),
+  tie: (side, n) => { tape('paper-2', 0.09, { rate: 1.9 * near1(0.08), side }); note(300 + n % 3 * 45, 0.05, 'triangle', 0.05, 0, 420); },
+  paper: (side, loud = 1) => tape(Math.random() < 0.5 ? 'paper-1' : 'paper-2', 0.17 * loud, { rate: 1.25 * near1(0.1), side }),
+  crumple: side => { tape('paper-1', 0.42, { rate: 0.8 * near1(0.06), side }); tape('paper-2', 0.34, { wait: 0.09, rate: 0.95 * near1(0.06), side }); },
+  snip: side => tape('snip', 0.5, { rate: near1(0.08), side }),
+  strike: () => { tape('strike', 0.4, { rate: 0.94 }); tape('sizzle', 0.1, { wait: 0.12, rate: 1.5 }); },
+  chime: (n, loud = 1) => { const f = [523, 659, 784, 880, 1047, 784, 988, 1175][n % 8]; note(f, 0.5, 'sine', 0.07 * loud); note(f * 2.01, 0.28, 'sine', 0.022 * loud); note(f * 4.02, 0.07, 'sine', 0.012 * loud); },
+  glow: () => { tape('launch', 0.05, { rate: 0.7 }); [262, 392, 523, 659, 784, 1047, 1319].forEach((f, i) => { note(f, 0.9, 'sine', 0.06, i * 0.1); note(f * 2.01, 0.4, 'sine', 0.018, i * 0.1); }); },
   // A parrot: a squawk, a little tune with a note for every vowel, and over it the voice of the phone itself, high up. Voices that live on
   // the internet are never used, so what you teach your parrot stays here.
   voices: () => { try { speechSynthesis.getVoices(); } catch { /* none here */ } },   // the list is empty the first time, so ask early
