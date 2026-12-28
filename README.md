@@ -23,6 +23,8 @@
 - **Chase with friends.** Pick **Chase** in the room and one chaser is behind all of you. It is as fast as each of you usually types, so anybody can win. When it has you, you are out and watch the others. The last tuk left wins. It counts for tournaments too.
 - **Tournaments.** Choose 3, 5 or 7 races in the room. Each race gives 10, 7, 5, 3 and 1 points in finishing order, and the last one ends at a podium. Level on points, the faster in the last race wins.
 - **My tuk.** Paint, lights, flags and stickers to earn by racing often and cleanly, never by being fast. Friends see them in a room, and in your challenge links.
+- **Two wheels.** Type 20 letters without a slip and your tuk tips up onto two wheels, with sparks on the road and a cheering crowd. The longer you stay clean, the higher it leans. One slip and it bounces back down. It works in every way to play, and your longest ride is on **My progress**.
+- **Muddy tuk.** Driving makes your tuk dusty, and rain makes it muddy. In **My tuk** you rub it clean with your finger, or tap **Wash it**.
 - **My progress.** Your speed over time, a keyboard that shows which letters slip, a race to practise them, and your best races to try again. It stays on your device.
 - **Honk.** Every tuk colour has its own horn, from the plain peep-peep to an old rubber bulb. Tap a friend's tuk to honk at them, or send everyone a 😂 🔥 😭 👏. Nobody hears it while they are typing.
 - **On your phone.** Tap **Get the app** for an icon on the home screen, no browser bars, and racing alone without internet. New versions arrive by themselves, between races. Brave on Android can only make a shortcut that opens in the browser; Chrome installs the full app.
@@ -67,6 +69,9 @@ To try friend rooms on your own computer, also run `npm run rooms`, which starts
 | `src/eggs.js` | The rules of Egg delivery: trays, shops, broken eggs and the challenge link. No page code, fully tested |
 | `src/delivery.js` | The ride: the leaning stack, falling eggs, trays that fly to a shop, and the result |
 | `src/hen.js` | How the hen, the eggs, the trays and the shops look |
+| `src/wheels.js` | The rules and the balance of driving on two wheels. No page code, fully tested |
+| `src/under.js` | What shows when a tuk leans: its floor, axle and slanted wheels |
+| `src/crowd.js` | The people on the pavement who cheer for you |
 | `src/bus.js` | Draws the bus, and the signs along the road |
 | `src/festivals.js` | Which festival it is today, with the moon worked out for Vesak, Deepavali and Eid. No page code, fully tested |
 | `src/festive.js` | Draws the festivals: decorations, roadside guests and the surprises |
@@ -76,6 +81,9 @@ To try friend rooms on your own computer, also run `npm run rooms`, which starts
 | `src/look.js` | What a tuk can wear and how it is earned. No page code, fully tested |
 | `src/trim.js` | Draws what a tuk wears |
 | `src/garage.js` | The page where you dress your tuk |
+| `src/mud.js` | Where the dirt on your tuk is, how it gets there and how it comes off. No page code, fully tested |
+| `src/coat.js` | Paints that dirt |
+| `src/wash.js` | Washing the tuk: the sponge, the suds and the bucket |
 | `src/progress.js` | The page about your progress |
 | `src/rooms.js` | The rules of a friend room. No page or network code, fully tested |
 | `src/together.js` | The rules of the chase with friends, and how it travels without a change to the database rules |

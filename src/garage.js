@@ -8,7 +8,7 @@ const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7.500a5
 const WINDOW = [[2, -46, 0.62], [4, -47, 0.47], [-60, -92, 1], [33, -36, 2]];   // the part of the tuk worth showing for each slot: middle and zoom
 
 export function createGarage(game) {
-  const { saved } = game; let slot = 0, trying = null, fresh = [];
+  const { saved, wash } = game; let slot = 0, trying = null, fresh = [];
   function picture(w, h, at, n) {
     const cv = el('canvas', { width: w * 2, height: h * 2 }), c = cv.getContext('2d'), [x, y, k] = WINDOW[at], look = [...PLAIN]; look[at] = n; cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.ariaHidden = 'true';
     c.setTransform(2 * k, 0, 0, 2 * k, w - x * 2 * k, h - y * 2 * k); drawTuk(c, { color: saved.color, look, spin: 0.4, lane: 0, still: true }); return cv;
@@ -31,12 +31,13 @@ export function createGarage(game) {
   }
   const say = t => { $('trim-say').textContent = t; };
   function hello() {
+    if (wash.busy) return say('Your tuk is dirty. Rub it with your finger until it shines.');
     const x = nextItem(saved); say(x ? `Closest: ${x.name}. To get it, ${ask(x)}. ${soFar(saved, x)}` : 'You have everything. What a tuk!');
   }
   $('slots').innerHTML = SLOTS.map((s, i) => `<label><input type="radio" name="slot" id="slot-${i}" value="${i}"><span>${s.name}</span></label>`).join('');
   $('slots').addEventListener('change', e => { slot = +e.target.value; trying = null; game.wake(); game.sounds.key(4); draw(); hello(); });
   function open(at = slot) {
-    slot = at; trying = null; fresh = news(); game.wake(); saved.peeked = [...saved.got]; game.save(); game.show('garage'); draw(); hello(); $('garage-title').focus({ preventScroll: true });
+    slot = at; trying = null; fresh = news(); game.wake(); saved.peeked = [...saved.got]; game.save(); game.show('garage'); document.body.toggleAttribute('data-wash', wash.open()); draw(); hello(); $('garage-title').focus({ preventScroll: true });
   }
   const news = () => saved.got.filter(id => !(saved.peeked || []).includes(id));
   $('garage-go').onclick = () => { const first = ITEMS.find(x => news().includes(x.id)); open(first ? first.slot : slot); };
@@ -44,7 +45,7 @@ export function createGarage(game) {
 
   return {
     look: () => { if (trying && game.view() === 'garage') { const l = [...saved.look]; l[slot] = trying.n; return l; } return saved.look; },
-    paint() { const n = news().length; $('garage-go').classList.toggle('news', n > 0); $('garage-go').ariaLabel = n ? `My tuk, ${n} new ${n === 1 ? 'thing' : 'things'} to put on` : 'My tuk'; trying = null; },
+    paint() { const n = news().length; $('garage-go').classList.toggle('news', n > 0); $('garage-go').ariaLabel = n ? `My tuk, ${n} new ${n === 1 ? 'thing' : 'things'} to put on` : 'My tuk'; trying = null; const dirty = wash.muddy(); $('garage-go').classList.toggle('muddy', dirty); if (dirty) $('garage-go').ariaLabel += '. It is muddy'; wash.close(); document.body.removeAttribute('data-wash'); },
     almost: () => almost(saved),
     clear() { $('won').hidden = true; $('won').replaceChildren(); },
     award() { // on the result screen: what you just earned, ready to put on

@@ -27,7 +27,7 @@ export function createDelivery(g) {
   function hen(e, mood, seconds, say) { e.hen.mood = mood; e.hen.until = e.time + seconds; if (say) { e.hen.say = say; e.hen.sayAt = e.time; } }
 
   // ---- where things are on the screen
-  const roof = (r, u, up) => [r.eggs.x0 + (-18 + u) * scene.s, scene.laneY(3) - (90 + up + (r.hop || 0)) * scene.s];
+  const roof = (r, u, up) => [r.eggs.x0 + (-18 + u) * scene.s, scene.laneY(3) - (90 + up + (r.hop || 0) + (r.rise || 0)) * scene.s];
   const stallX = (r, s) => r.eggs.x0 + (s.at - r.p) * g.UNIT * scene.s + 62 * scene.s;
   const landed = e => e.stack.filter(t => !t.wait && t.lift < 1).length;
 
@@ -135,7 +135,7 @@ export function createDelivery(g) {
     $('order').classList.remove('calm'); $('order').innerHTML = list.length < 2 ? '' : list.map((x, n) => `<li class="${x.me ? 'me' : x.past ? 'past' : ''}" style="--c:${COLORS[x.color][0]};--on:${x.color === 'yellow' ? '#2b2338' : '#fff'};--w:${x.n / (list[0].n || 1) * 100}%;--d:${n * 80}ms"><span>${g.esc(x.name)}</span><div><b>${x.n}</b></div></li>`).join('');
     $('bill').innerHTML = t.bill.map((b, n) => `<li class="${b.full ? 'full' : ''}" style="--d:${250 + n * 90}ms"><span>${b.shop}</span><b>${b.eggs}${b.full ? '' : `<small> of ${b.of}</small>`}</b></li>`).join(''); $('bill').hidden = !t.bill.length;
     $('r-speed').textContent = Math.round(M.speed(i, r.run.time)); $('r-acc').textContent = M.accuracy(r.run) + '%'; $('r-time').textContent = t.bill.length;
-    $('advice').textContent = [whole ? `${whole === t.bill.length && whole > 1 ? 'Every' : whole} ${whole === 1 || whole === t.bill.length ? 'shop' : 'shops'} got all the eggs.` : '', slips.length ? `You slipped on: ${slips.join(', ')}.` : ''].filter(Boolean).join(' ');
+    $('advice').textContent = [whole ? `${whole === t.bill.length && whole > 1 ? 'Every' : whole} ${whole === 1 || whole === t.bill.length ? 'shop' : 'shops'} got all the eggs.` : '', slips.length ? `You slipped on: ${slips.join(', ')}.` : ''].filter(Boolean).join(' ') + g.extras(r); g.save();
     g.finish(r, !!t.delivered);
   }
   function send(r) {

@@ -37,6 +37,7 @@ export function createProgress(game) {
       const open = game.reached().includes(p), best = saved.chase.best[p], b = el('button', { type: 'button', className: open ? '' : 'shut' }, el('i', { textContent: CHASERS[p].icon, ariaHidden: 'true' }), el('span', {}, PLACES[p].name, el('small', { textContent: best ? far(best) : open ? 'Not yet' : 'Road trip' })));
       b.onclick = () => open ? game.chase(p) : game.trip(); return el('li', {}, b);
     }));
+    $('wheels-box').hidden = !saved.wheels.rides; $('p-ride').textContent = far(saved.wheels.best); $('p-rides').textContent = saved.wheels.rides;
     $('eggs-box').hidden = !saved.eggs.best; $('p-eggs').textContent = saved.eggs.best; $('p-shops').textContent = saved.eggs.shops; $('p-full').textContent = saved.eggs.full; $('eggs-go').onclick = game.eggs;
     // ---- the keyboard
     $('heat').replaceChildren(...['qwertyuiop', 'asdfghjkl', 'zxcvbnm', ' '].map(row => el('div', {}, ...[...row].map(c => {

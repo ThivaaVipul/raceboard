@@ -6,6 +6,9 @@ import { bananas } from './chasers.js';
 import { splat } from './hen.js';
 import { TILE, asphalt, cloud, dice, kerb, paving, relight, shine, skin, smear, streak, sun, wheel } from './light.js';
 import { BODY, stamp, flag, glow, lights, paint, sticker } from './trim.js';
+import { coat, tyre } from './coat.js';
+import { side, underside } from './under.js';
+import { WIDE, rise } from './wheels.js';
 export const COLORS = {
   red: ['#e0313a', '#a91c31'], yellow: ['#ffc91f', '#d89200'], green: ['#1fa86a', '#0f7450'],
   blue: ['#2f7de1', '#1c539f'], pink: ['#f0609e', '#b83873'],
@@ -17,7 +20,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 export class Scene {
   constructor(canvas) {
     this.cv = canvas; this.c = canvas.getContext('2d'); this.bits = []; this.cache = new Map();
-    this.time = 0; this.scroll = 0; this.night = false; this.calm = false; this.place = 'colombo'; this.fade = 0; this.zoom = this.zoomTo = 1; this.feast = this.show = null; this.signs = []; this.stalls = []; this.ground = []; this.above = null; this.rails = false; this.shake = this.fast = 0; this.resize();
+    this.time = 0; this.scroll = 0; this.night = false; this.calm = false; this.place = 'colombo'; this.fade = 0; this.zoom = this.zoomTo = 1; this.feast = this.show = null; this.signs = []; this.stalls = []; this.ground = []; this.above = null; this.rails = false; this.folk = null; this.shake = this.fast = 0; this.resize();
   }
   resize() {
     const r = this.cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
@@ -128,6 +131,7 @@ export class Scene {
     if (here.rain && !feast?.snow) this.puddles(P);
     this.wires(lamps, P); for (const x of lamps) lamp(c, x, this.roadY - 2 * s, s, P, this.night);
     if (feast) for (const x of lamps) { const o = this.stamp('hang', 34, 48, feast.hang), a = this.calm ? 0 : Math.sin(this.time * 1.7 + x * 0.01) * 0.07; c.save(); c.translate(x + 17 * s, this.roadY - 99 * s); c.rotate(a); c.drawImage(o, -17 * s, 0, 34 * s, 48 * s); c.restore(); }
+    this.folk?.draw();
     for (const m of this.signs) if (m.x > -90 * s && m.x < W + 90 * s) { c.save(); c.translate(m.x, this.roadY + 3 * s); c.scale(s, s); sign(c, m, P.ink); c.restore(); }
     for (const m of this.stalls) if (m.x > -90 * s && m.x < W + 90 * s) { c.save(); c.translate(m.x, this.roadY + 3 * s); c.scale(s, s); m.draw(c); c.restore(); }   // shops of Egg delivery
     this.ground = this.ground.filter(b => (b.x -= move) > -40 * s); for (const b of this.ground) { b.age += dt; c.save(); c.translate(b.x, b.y); splat(c, b); c.restore(); }
@@ -141,7 +145,9 @@ export class Scene {
       if (!this.calm) {
         if (t.stall > 0 && Math.random() < dt * 22) this.puff(x - 54 * s, y - 16 * s, '#6f6880', 1.4);
         else if (t.rev && Math.random() < dt * 12) this.puff(x - 54 * s, y - 10 * s, this.night ? '#8d7fa3' : '#d9d2e3', 0.7);
-        else if (t.rush && Math.random() < dt * 26) this.puff(x - 54 * s, y - 10 * s, this.night ? '#ffb45c' : '#fff7e6', 0.8);
+        else if (t.rush && !(t.lean > 0.1) && Math.random() < dt * 26) this.puff(x - 54 * s, y - 10 * s, this.night ? '#ffb45c' : '#fff7e6', 0.8);
+        if (t.me && t.lean > 0.1 && this.fast > 0.02) this.scrape(x, y, dt, t.lean);
+        if (t.dirt && this.raining && this.fast > 0.05) this.spray(x, y, dt, t.lean > 0.1);
       }
       c.save(); c.translate(x, y); c.scale(s, s); if (t.ghost) c.globalAlpha = t.ghost === 'me' ? 0.5 : 0.78;
       t.hat = feast?.hat; t.snow = feast?.snow; tuk(c, t, P, this.night, this.time, this.calm ? 0.4 : this.time);
@@ -258,6 +264,16 @@ export class Scene {
     if (this.calm) return;
     for (let i = 0; i < n; i++) this.bits.push({ x: x + this.laneX(lane) - 40 * this.s, y: this.laneY(lane) - 6 * this.s, vx: rand(-190, -70), vy: rand(-120, -20), g: 420, r: rand(1.6, 3.2) * this.s, life: 0.45, max: 0.45, color: i % 2 ? '#ffcf24' : '#fff7e6' });
   }
+  // Steel on the road under a tuk on two wheels: hot at first, then falling behind.
+  scrape(x, y, dt, lean) {
+    const { c, s, fast } = this, foot = x - 40 * s, low = y - 2.500 * s; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (0.35 + 0.4 * Math.random()) * Math.min(1, 0.3 + fast); const o = this.stamp('hot', 60, 24, q => { q.translate(34, 14); q.scale(1, 0.4); const g = q.createRadialGradient(0, 0, 0, 0, 0, 26); g.addColorStop(0, 'rgba(255,240,190,1)'); g.addColorStop(0.3, 'rgba(255,180,70,.7)'); g.addColorStop(1, 'rgba(255,110,20,0)'); q.fillStyle = g; q.fillRect(-34, -34, 60, 68); }); this.lay(o, foot - 34 * s, low - 14 * s); c.restore();
+    for (let n = dt * (22 + 90 * fast + 60 * lean) + Math.random(); n >= 1; n--) this.bits.push({ hot: true, x: foot + rand(-5, 3) * s, y: low, floor: y + rand(1, 12) * s, vx: -rand(90, 210 + 330 * fast) * s, vy: -rand(20, 70 + 130 * lean) * s, g: 460 * s, r: rand(0.9, 2) * s, life: rand(0.25, 0.7), max: 0.7, color: ['#fff6d8', '#ffcf4a', '#ff9a2e'][Math.floor(Math.random() * 3)] });
+  }
+  spray(x, y, dt, up) { // water and mud off the wheels in the rain
+    const { s, fast } = this; for (let n = dt * 46 * fast + Math.random(); n >= 1; n--) { const front = !up && Math.random() < 0.4; this.bits.push({ x: x + ((front ? 34 : -44) + rand(-3, 3)) * s, y: y - rand(1, 9) * s, vx: -rand(60, 130 + 170 * fast) * s, vy: -rand(20, front ? 60 : 130) * s, g: 420 * s, r: rand(0.7, 2.1) * s, life: 0.5, max: 0.6, color: Math.random() < 0.45 ? '#7a5533' : '#dfeaf2' }); }
+  }
+  // Where a finger is, in the units of tuk `t`, whatever the camera does.
+  local(px, py, t) { const { s, W, H, zoom: z } = this, x = (px - (this.focus ?? W / 2) * (1 - z)) / z, y = (py - (H - 80 * s) * (1 - z)) / z; return [(x - t.x - this.laneX(t.lane)) / s, (y - this.laneY(t.lane)) / s + (t.hop || 0)]; }
   confetti() {
     if (this.calm) return;
     const cols = ['#ffcf24', '#e0313a', '#fff7e6', '#1fa86a', '#f0609e', '#2f7de1'];
@@ -276,6 +292,7 @@ export class Scene {
       else if (b.spark) { // a firework: quick at first, then hanging in the air, with a tail
         const slow = 1 - 2.6 * dt; b.vx *= slow; b.vy *= slow; c.globalAlpha = Math.min(1, b.life * 1.7); c.strokeStyle = b.color; c.lineWidth = b.r; c.lineCap = 'round'; c.beginPath(); c.moveTo(b.x - b.vx * 0.07, b.y - b.vy * 0.07); c.lineTo(b.x, b.y); c.stroke();
       }
+      else if (b.hot) { if (b.y > b.floor && b.vy > 0) { b.y = b.floor; b.vy *= -0.4; b.vx *= 0.75; } c.globalAlpha = Math.min(1, b.life * 3.4); c.strokeStyle = b.color; c.lineWidth = b.r; c.lineCap = 'round'; c.beginPath(); c.moveTo(b.x - b.vx * 0.03, b.y - b.vy * 0.03); c.lineTo(b.x, b.y); c.stroke(); }
       else if (b.star) { c.globalAlpha = Math.min(1, b.life); sparkle(c, b); }
       else if (b.what) { c.globalAlpha = Math.min(1, b.life * 2); c.font = `${b.r}px "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif`; c.textAlign = 'center'; c.fillText(b.what, b.x + Math.sin(b.life * 5 + b.sway) * 6, b.y); }
       else if (b.spin) { c.save(); c.translate(b.x, b.y); c.rotate(b.life * b.spin); c.fillRect(-b.r, -b.r / 2 * Math.abs(Math.sin(b.life * b.spin)), b.r * 2, b.r * Math.abs(Math.sin(b.life * b.spin)) + 1); c.restore(); }
@@ -346,21 +363,27 @@ function tuk(c, t, P, night, time, tick) {
   glow(c, t.look, tick);
   if (night) stamp(c, 'beam', [56, -53, 156, 62], p => { const g = p.createLinearGradient(56, 0, 210, 0); g.addColorStop(0, 'rgba(255,236,170,.6)'); g.addColorStop(1, 'rgba(255,236,170,0)'); p.fillStyle = g; p.beginPath(); p.moveTo(56, -34); p.lineTo(210, -52); p.lineTo(210, 8); p.lineTo(56, -26); p.fill(); });
   c.translate(0, -(t.hop || 0));
+  const a0 = t.lean > 0.02 ? t.lean : 0, spin = t.spin || 0, turn = Math.floor(mod(spin / (Math.PI * 0.4), 1) * 8), blur = Math.round((P.fast || 0) * 4);
+  c.save(); if (a0) { underside(c, a0, spin, blur); side(c, a0); }
   stamp(c, 'arches', [-64, -27, 120, 20], p => { p.fillStyle = '#0f0a18'; p.fillRect(-46, -26, 24, 12); p.fillRect(31, -26, 24, 12); p.fillRect(-58, -13, 9, 3.4); p.translate(-60, -10); p.fillStyle = skin(p, 'red').chrome; p.fillRect(-3, -1.8, 9, 3.6); });   // dark inside, and the exhaust
-  const turn = Math.floor(mod((t.spin || 0) / (Math.PI * 0.4), 1) * 8), blur = Math.round((P.fast || 0) * 4); for (const x of [-34, 43]) { c.save(); c.translate(x, -12); stamp(c, blur > 3 ? 'wheel' : `wheel ${turn} ${blur}`, [-13, -13, 26, 26], p => wheel(p, skin(p, 'red'), 0, 0, turn / 8 * Math.PI * 0.4, blur / 4)); c.restore(); }
+  if (!a0) for (const x of [-34, 43]) { c.save(); c.translate(x, -12); stamp(c, blur > 3 ? 'wheel' : `wheel ${turn} ${blur}`, [-13, -13, 26, 26], p => wheel(p, skin(p, 'red'), 0, 0, turn / 8 * Math.PI * 0.4, blur / 4)); if (t.dirt) tyre(c, t.dirt); c.restore(); }
   c.save(); c.translate(-34, -12); c.rotate(t.tilt || 0); c.translate(34, 12 + jig);
   flag(c, t.look, tick);
   const a = `${t.color} ${t.me ? 1 : 0}${sad ? 1 : 0}${t.hat ? 1 : 0}${t.beard ? 1 : 0} ${t.look?.[0] || 0}`, b = `${t.color} ${t.snow ? 1 : 0}${night ? 1 : 0}${red ? 1 : 0}`;
   if (t.me || P.at == null) { stamp(c, `under ${a}`, WHOLE, p => under(p, t, sad)); streak(c, P.at ?? 40); stamp(c, `over ${b}`, WHOLE, p => over(p, t, night, red)); }
   else stamp(c, `tuk ${a} ${b}`, WHOLE, p => { under(p, t, sad); over(p, t, night, red); });
-  if (t.load) { c.save(); c.translate(-18, -90); t.load(c); c.restore(); }   // whatever is on the roof
+  if (t.load && !a0) { c.save(); c.translate(-18, -90); t.load(c); c.restore(); }   // whatever is on the roof
   if (t.cargo) { bananas(c, -34, -93, 1.1); bananas(c, -14, -92, 1); }
-  sticker(c, t.look); lights(c, t.look, tick, night);
-  c.restore();
+  sticker(c, t.look); if (t.dirt) coat(c, t.dirt); lights(c, t.look, tick, night);
+  c.restore(); c.restore();
+  if (t.load && a0) { c.save(); c.translate(-18, rise(a0, -18, -90, WIDE / 2)); c.rotate(t.tilt || 0); t.load(c); c.restore(); }   // the tower is held upright
+  t.suds?.(c);
   if (t.name) {
     c.globalAlpha = 1;   // a see-through tuk still has a name you can read
     c.font = '800 15px "Baloo Thambi 2", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     const w = c.measureText(t.name).width + 14; box(c, -8 - w / 2, -113, w, 20, 7, t.ready ? '#ffcf24' : t.me ? '#fff7e6' : '#2b2338');
     c.fillStyle = t.ready || t.me ? '#2b2338' : '#fff7e6'; c.fillText(t.name, -8, -102);
+  } else if (t.plate && !t.load) { // how far on two wheels
+    c.globalAlpha = 1; c.font = '800 16px "Baloo Thambi 2", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const w = c.measureText(t.plate.text).width + 16, up = rise(a0, 0, -90, WIDE) - 26; box(c, -w / 2, up, w, 22, 8, t.plate.gold ? '#ffcf24' : '#fff7e6'); c.fillStyle = '#2b2338'; c.fillText(t.plate.text, 0, up + 12.500);
   } else if (t.me && !t.load) { c.fillStyle = '#ffcf24'; const b = Math.sin(time * 5) * 2; c.beginPath(); c.moveTo(-9, -108 + b); c.lineTo(9, -108 + b); c.lineTo(0, -97 + b); c.fill(); }
 }
