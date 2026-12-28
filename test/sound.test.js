@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
 import { HORNS, hornWave } from '../src/sound.js';
 
 const RATE = 48000, BANDS = [[100, 700], [700, 1500], [1500, 2300], [2300, 3700], [3700, 6000]];
@@ -17,4 +18,10 @@ test('the common one rings high, like a small disc horn', () => { const s = shap
 test('no two horns are alike', () => {
   const all = Object.entries(HORNS).map(([tuk, h]) => ({ tuk, h, s: shape(hornWave(RATE, h)) }));
   for (const a of all) for (const b of all) if (a.tuk < b.tuk) assert.ok(a.s.reduce((t, v, i) => t + Math.abs(v - b.s[i]), 0) > 0.3 || a.h.blasts.length !== b.h.blasts.length, `${a.tuk} and ${b.tuk}`);
+});
+test('every recording is there, small, credited, and the game asks for no other', () => {
+  const dir = new URL('../sounds/', import.meta.url), files = readdirSync(dir).filter(f => f.endsWith('.mp3')), credits = readFileSync(new URL('CREDITS.md', dir), 'utf8'), code = readFileSync(new URL('../src/sound.js', import.meta.url), 'utf8');
+  assert.deepEqual([...code.match(/TAPES = \[(.*?)\]/)[1].matchAll(/'([^']+)'/g)].map(m => `${m[1]}.mp3`).sort(), files.sort());
+  for (const f of files) { assert.ok(credits.includes(`\`${f}\``), f); assert.ok(readFileSync(new URL(f, dir)).length < 20000, f); }
+  for (const [, n] of code.matchAll(/tape\('([^']+)'/g)) assert.ok(files.includes(`${n}.mp3`), n);
 });

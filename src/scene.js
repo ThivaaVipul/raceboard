@@ -4,7 +4,8 @@ import { FEASTS, LONG, gift, santaHat, snowCap, sparkle } from './festive.js';
 import { shout, sign } from './bus.js';
 import { bananas } from './chasers.js';
 import { splat } from './hen.js';
-import { BODY, flag, glow, lights, paint, sticker } from './trim.js';
+import { TILE, asphalt, cloud, dice, kerb, paving, relight, shine, skin, smear, streak, sun, wheel } from './light.js';
+import { BODY, stamp, flag, glow, lights, paint, sticker } from './trim.js';
 export const COLORS = {
   red: ['#e0313a', '#a91c31'], yellow: ['#ffc91f', '#d89200'], green: ['#1fa86a', '#0f7450'],
   blue: ['#2f7de1', '#1c539f'], pink: ['#f0609e', '#b83873'],
@@ -16,7 +17,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 export class Scene {
   constructor(canvas) {
     this.cv = canvas; this.c = canvas.getContext('2d'); this.bits = []; this.cache = new Map();
-    this.time = 0; this.scroll = 0; this.night = false; this.calm = false; this.place = 'colombo'; this.fade = 0; this.zoom = this.zoomTo = 1; this.feast = this.show = null; this.signs = []; this.stalls = []; this.ground = []; this.above = null; this.rails = false; this.shake = 0; this.resize();
+    this.time = 0; this.scroll = 0; this.night = false; this.calm = false; this.place = 'colombo'; this.fade = 0; this.zoom = this.zoomTo = 1; this.feast = this.show = null; this.signs = []; this.stalls = []; this.ground = []; this.above = null; this.rails = false; this.shake = this.fast = 0; this.resize();
   }
   resize() {
     const r = this.cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
@@ -36,49 +37,54 @@ export class Scene {
   // A festival dresses the road: { id, year } or null. treat() starts its show.
   setFeast(day) { if (day?.id === this.feast?.id) return; this.feast = day && { ...FEASTS[day.id], ...day }; this.show = null; this.cache.clear(); }
   treat() { if (!this.feast || this.calm || this.show) return false; this.show = { t: 0, dropped: -1 }; return true; }
-  tuk(t) { tuk(this.c, t, { shade: 'rgba(0,0,0,0)' }, false, this.time, this.time); }
+  tuk(t) { tuk(this.c, t, { shade: '' }, false, this.time, this.time); }
   laneY(l) { return this.H - (74 - l * 20) * this.s; }
   laneX(l) { return (3 - l) * 26 * this.s; }           // lanes slant, so nobody hides behind anybody
 
-  // Shops and palms are drawn once and then stamped, which keeps cheap phones smooth.
+  // Shops and palms are drawn once and then stamped, which keeps cheap phones smooth. outside: true for what stands in the sun and
+  // the snow, 'lit' for the sun alone, 'solid' for what has no holes.
   stamp(key, w, h, draw, outside = false) {
     let o = this.cache.get(key); const k = this.s * this.d;
     if (!o) {
       o = document.createElement('canvas'); o.width = Math.ceil(w * k); o.height = Math.ceil(h * k);
-      const c = o.getContext('2d'); c.scale(k, k); draw(c); if (outside && this.feast?.snow) snowCap(o, k); this.cache.set(key, o);
+      const c = o.getContext('2d', { alpha: outside !== 'solid' }); c.scale(k, k); draw(c); if (outside && outside !== 'solid') relight(o, k, this.night); if (outside === true && this.feast?.snow) snowCap(o, k); this.cache.set(key, o);
     }
     return o;
   }
-  put(o, x, y) { this.c.drawImage(o, x, y - o.height / this.d, o.width / this.d, o.height / this.d); }
+  put(o, x, y) { this.lay(o, x, y - o.height / this.d); }
+  // Right on the pixels of the screen, never between two: that is many times faster, and sharper.
+  lay(o, x, y) { const d = this.d; this.c.drawImage(o, Math.round(x * d) / d, Math.round(y * d) / d, o.width / d, o.height / d); }
 
   // tuks: [{lane, x, color, spin, tilt, hop, stall, rush, rev, me}]; finish: x of the line, or null;
   // start: { x, lit } where lit is how many of the three lamps are on, or 4 for green
   frame(dt, move, tuks, finish, start) {
     const { c, W, H, s } = this, here = PLACES[this.place], feast = this.feast, P = this.palette = colorsOf(this.place, this.night);
     if (feast?.snow) { P.path = this.night ? '#a9a6cf' : '#eef4fb'; P.kerb = this.night ? '#c9c6e6' : '#ffffff'; }
-    this.time += dt; this.scroll += move;
+    this.time += dt; this.scroll += move; this.fast += ((this.calm || !dt ? 0 : Math.max(0, Math.min(1, (move / dt / s - 150) / 420))) - this.fast) * Math.min(1, dt * 5); P.fast = this.fast; P.at = this.calm ? 40 : this.scroll / s;
     const far = this.calm ? 0 : this.scroll;
     // up close, in the garage: everything grows around the middle of your tuk
     this.zoom = this.calm ? this.zoomTo : this.zoom + (this.zoomTo - this.zoom) * (1 - Math.exp(-dt * 7));
-    const z = this.d * this.zoom; const jolt = this.calm ? 0 : this.shake * s * this.d; c.setTransform(z, 0, 0, z, W / 2 * (this.d - z) + Math.sin(this.time * 47) * jolt, (H - 80 * s) * (this.d - z) + Math.sin(this.time * 61) * jolt);
+    const z = this.d * this.zoom; const jolt = this.calm ? 0 : this.shake * s * this.d; c.setTransform(z, 0, 0, z, (this.focus ?? W / 2) * (this.d - z) + Math.sin(this.time * 47) * jolt, (H - 80 * s) * (this.d - z) + Math.sin(this.time * 61) * jolt);
     const horizon = this.roadY - 44 * s;
-    let g = c.createLinearGradient(0, 0, 0, horizon); g.addColorStop(0, P.sky[0]); g.addColorStop(1, P.sky[1]);
-    c.fillStyle = g; c.fillRect(0, 0, W, horizon + 1);
-    // sun or moon
-    const sx = W * 0.8, sy = Math.max(horizon - 92 * s, H * 0.2), sr = 25 * s;
-    c.fillStyle = P.sun; c.globalAlpha = 0.25; dot(c, sx, sy, sr * 1.7); c.globalAlpha = 1; dot(c, sx, sy, sr);
-    // clouds
-    c.fillStyle = P.cloud; c.globalAlpha = this.night ? 0.5 : 0.85;
-    for (let i = 0; i < 4; i++) {
-      const span = W + 260 * s, x = mod(i * span / 4 + 40 - far * 0.04 - (this.calm ? 0 : this.time * 5), span) - 130 * s, y = horizon - (70 + (i % 3) * 38) * s, k = s * (0.7 + (i % 2) * 0.35);
-      c.beginPath(); c.ellipse(x, y, 44 * k, 11 * k, 0, 0, 7); c.ellipse(x - 12 * k, y - 9 * k, 20 * k, 14 * k, 0, 0, 7); c.ellipse(x + 14 * k, y - 6 * k, 16 * k, 10 * k, 0, 0, 7); c.fill();
+    let g; const sx = W * 0.8, sy = Math.max(horizon - 92 * s, H * 0.2);
+    this.lay(this.stamp('back', W / s + 1, horizon / s + 1, o => { // the sky, with the sun or the moon and all the light around it
+      const h = horizon / s, wide = W / s + 1, down = (y, ...stops) => { const q = o.createLinearGradient(0, 0, 0, y); for (const [at, v] of stops) q.addColorStop(at, v); o.fillStyle = q; o.fillRect(0, 0, wide, y + 1); };
+      down(h, [0, P.sky[0]], [1, P.sky[1]]); if (this.night) { const r = dice(3); o.fillStyle = '#fff4e6'; for (let i = 0; i < 60; i++) { o.globalAlpha = 0.2 + r() * 0.6; dot(o, r() * wide, r() * h * 0.62, 0.4 + r() * 0.8); } o.globalAlpha = 1; }
+      o.save(); o.translate(sx / s - 150, sy / s - 150); sun(o, { ...P, rain: here.rain }, this.night); o.restore(); down(86, [0, 'rgba(24,10,52,.32)'], [1, 'rgba(24,10,52,0)']);   // darker at the top, behind the buttons
+    }, 'solid'), 0, 0);
+    if (this.night && !this.calm) { const r = dice(5); c.fillStyle = '#fff4e6'; for (let i = 0; i < 7; i++) { c.globalAlpha = 0.5 + 0.5 * Math.sin(this.time * (1.4 + r()) + i * 2); dot(c, r() * W, r() * horizon * 0.5, 1.5 * s); } }
+    for (let i = 0; i < 5; i++) {
+      const z = 0.72 + (i * 5 % 3) * 0.3, k = s * z, span = W + 330 * s, x = mod(i * span / 5 + 40 * s - far * (0.03 + k * 0.012) - (this.calm ? 0 : this.time * (3 + k * 2)), span) - 230 * s, y = horizon - (54 + (i * 7 % 4) * 34) * s; if (x > W || x < -190 * k) continue;
+      c.globalAlpha = this.night ? 0.62 : 0.94; this.lay(this.stamp('cloud' + i, 190 * z, 80 * z, o => { o.scale(z, z); cloud(o, { ...P, rain: here.rain }, this.night, i % 3); }), x, y - 56 * k);
     }
     c.globalAlpha = 1;
-    const sky = this.stamp('sky', 760, 170, o => here.far(o, P, this.night));
+    const sky = this.stamp('sky', 760, 170, o => { here.far(o, P, this.night); haze(o, P, this.night); });
     for (let x = -mod(far * 0.07, 760 * s); x < W; x += 760 * s) this.put(sky, x, horizon + 1);
+    if (!this.night && !here.rain) this.crows(horizon);
     // the sea, or fields
     g = c.createLinearGradient(0, horizon, 0, this.roadY); g.addColorStop(0, P.sea[0]); g.addColorStop(1, P.sea[1]);
     c.fillStyle = g; c.fillRect(0, horizon, W, this.roadY - horizon);
+    if (here.sea) this.glitter(P, sx, horizon);
     if (here.near) { const o = this.stamp('near', 760, 46, o => here.near(o, P, this.night)); for (let x = -mod(far * 0.2, 760 * s); x < W; x += 760 * s) this.put(o, x, this.roadY); }
     c.fillStyle = P.glint;
     if (here.sea) for (let i = 0; i < 16; i++) {
@@ -88,7 +94,8 @@ export class Scene {
     c.globalAlpha = 1;
     here.live?.(this, P, horizon, this.night, far); feast?.back?.(this, horizon);
     // pavement and town
-    c.fillStyle = P.path; c.fillRect(0, this.roadY - 14 * s, W, 14 * s);
+    const snow = !!feast?.snow, tiles = (o, y, at) => { for (let x = -mod(at, TILE * s); x < W; x += TILE * s) this.lay(o, x, y); };
+    tiles(this.stamp('paving', TILE, 14, o => paving(o, P, snow), 'solid'), this.roadY - 14 * s, far * 0.55);
     const lamps = [], wide = t => t.gap || (t === 'tree' ? here.tree.step : t === 'lamp' ? 26 : t === 'wall' || t === 'landmark' ? here[t].w : here.shops[t].w + (here.shops[t].roof ? 14 : 6));
     const span = here.town.reduce((n, t) => n + wide(t), 0);
     for (let x0 = -mod(far * 0.55, span * s); x0 < W; x0 += span * s) {
@@ -96,9 +103,11 @@ export class Scene {
       for (const t of here.town) {
         const w = wide(t) * s, shown = x < W && x + w + 50 * s > 0, d = here[t];
         if (t === 'lamp') lamps.push(x + 12 * s);
+        else if (shown && d !== here.tree && !t.gap) this.shadow(x + 3 * s, w - 8 * s);
+        if (t === 'lamp') { /* later, over the road */ }
         else if (t.gap) { // room for a guest, on a festival
           const all = feast?.guests || [], g = [0, 1].map(i => all[(guests + i) % 2]).find(q => q && q[0] + 8 <= t.gap); if (g) guests = all.indexOf(g) + 1;
-          if (g && shown) this.put(this.stamp('guest' + all.indexOf(g), g[0], g[1], o => g[2](o, P, this.night, 0, feast.year)), x + (t.gap - g[0]) / 2 * s, this.roadY - 5 * s);
+          if (g && shown) this.put(this.stamp('guest' + all.indexOf(g), g[0], g[1], o => g[2](o, P, this.night, 0, feast.year), 'lit'), x + (t.gap - g[0]) / 2 * s, this.roadY - 5 * s);
         } else if (!shown) { /* nothing to see */ }
         else if (t === 'tree') this.put(this.stamp('tree', d.w, d.h, o => d.draw(o, P), true), x - 20 * s, this.roadY - 7 * s);
         else if (d) this.put(this.stamp(t, d.w, d.h, o => d.draw(o, P, this.night), true), x, this.roadY - 8 * s);
@@ -108,16 +117,15 @@ export class Scene {
     }
     if (feast) { const on = this.calm ? 0 : Math.floor(this.time * 1.6) % 2, o = this.stamp('string' + on, 180, 40, q => feast.string(q, P, this.night, on)); for (let x = -mod(far * 0.55, 180 * s); x < W; x += 180 * s) this.put(o, x, this.roadY - 82 * s); }
     // road
-    c.fillStyle = P.kerb; c.fillRect(0, this.roadY - 1, W, 5 * s);
-    c.fillStyle = P.road; c.fillRect(0, this.roadY + 4 * s - 1, W, H);
-    c.fillStyle = P.dash; c.globalAlpha = 0.75;
-    for (const yy of [40, 82]) for (let x = -mod(this.scroll + yy, 90 * s); x < W; x += 90 * s) {
-      const y = this.roadY + yy * s; c.beginPath(); c.moveTo(x + 4 * s, y); c.lineTo(x + 46 * s, y); c.lineTo(x + 42 * s, y + 4 * s); c.lineTo(x, y + 4 * s); c.fill();
-    }
-    c.globalAlpha = 1;
+    const top = this.roadY + 4 * s, deep = Math.ceil((H - top) / s) + 1, slab = this.stamp('road', TILE + 2, deep, o => { // the page goes on from the end of it
+      asphalt(o, P, this.night, deep); const q = o.createLinearGradient(0, deep - 27, 0, deep - 1), page = this.night ? '#1d1b26' : '#3c3a45'; q.addColorStop(0, fadeOf(page, 0)); q.addColorStop(1, page); o.fillStyle = q; o.fillRect(0, deep - 27, TILE + 2, 28);
+    }, 'solid'), fast = this.fast > 0.04;
+    if (this.fast < 0.96) tiles(slab, top, this.scroll);
+    if (fast) { let o = this.cache.get('smear'); if (!o) this.cache.set('smear', o = smear(slab, s * this.d)); c.globalAlpha = this.fast < 0.96 ? this.fast * 0.94 : 1; tiles(o, top, this.scroll); c.globalAlpha = 1; }
+    tiles(this.stamp('kerb', TILE, 7, o => kerb(o, P, snow), 'solid'), this.roadY - 2 * s, this.scroll);
     if (this.rails) { const y = this.laneY(1); c.fillStyle = '#7a5a48'; for (let x = -mod(this.scroll, 26 * s); x < W; x += 26 * s) { c.beginPath(); c.moveTo(x + 5 * s, y - 7 * s); c.lineTo(x + 14 * s, y - 7 * s); c.lineTo(x + 10 * s, y + 8 * s); c.lineTo(x, y + 8 * s); c.fill(); } c.fillStyle = '#b9bccb'; c.fillRect(0, y - 4 * s, W, 2 * s); c.fillRect(0, y + 1.5 * s, W, 2.8 * s); }
     if (here.rain && !feast?.snow) this.puddles(P);
-    for (const x of lamps) lamp(c, x, this.roadY - 2 * s, s, P, this.night);
+    this.wires(lamps, P); for (const x of lamps) lamp(c, x, this.roadY - 2 * s, s, P, this.night);
     if (feast) for (const x of lamps) { const o = this.stamp('hang', 34, 48, feast.hang), a = this.calm ? 0 : Math.sin(this.time * 1.7 + x * 0.01) * 0.07; c.save(); c.translate(x + 17 * s, this.roadY - 99 * s); c.rotate(a); c.drawImage(o, -17 * s, 0, 34 * s, 48 * s); c.restore(); }
     for (const m of this.signs) if (m.x > -90 * s && m.x < W + 90 * s) { c.save(); c.translate(m.x, this.roadY + 3 * s); c.scale(s, s); sign(c, m, P.ink); c.restore(); }
     for (const m of this.stalls) if (m.x > -90 * s && m.x < W + 90 * s) { c.save(); c.translate(m.x, this.roadY + 3 * s); c.scale(s, s); m.draw(c); c.restore(); }   // shops of Egg delivery
@@ -145,6 +153,22 @@ export class Scene {
     this.drawBits(dt, move); this.above?.(c);
     if (this.show) { this.show.t += dt; feast.show(this, this.show.t, dt); if (this.show.t > LONG) this.show = null; }
     if (this.fade > 0) { c.globalAlpha = Math.min(1, this.fade); c.drawImage(this.old, 0, 0, W, H); c.globalAlpha = 1; if ((this.fade -= dt * 2.2) <= 0) this.old = null; }
+  }
+  shadow(x, w) { // what stands on the pavement keeps the sun off it
+    const { c, s } = this, y = this.roadY - 9 * s; c.fillStyle = this.night ? 'rgba(6,2,20,.3)' : 'rgba(50,16,62,.24)'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w - 15 * s, y + 8 * s); c.lineTo(x - 17 * s, y + 8 * s); c.fill();
+  }
+  glitter(P, sx, horizon) { // the sun, or the moon, on the water
+    const { c, s } = this, deep = this.roadY - 14 * s - horizon; c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = this.night ? '#ffc9b0' : '#fff2c0';
+    for (let i = 0; i < 26; i++) { const f = i / 26, wide = (10 + f * 46) * s, on = this.calm ? 0.6 : 0.5 + 0.5 * Math.sin(this.time * (2.2 + i % 5 * 0.5) + i * 2.4), x = sx + Math.sin(i * 12.9) * wide * 0.7; c.globalAlpha = 0.36 * on * (1 - f * 0.45); c.beginPath(); c.ellipse(x, horizon + 2 * s + f * deep, (3 + i * 7 % 8 + f * 5) * s * (0.6 + on * 0.5), (0.6 + f * 0.7) * s, 0, 0, 7); c.fill(); }
+    c.restore();
+  }
+  crows(horizon) { // there are always crows
+    if (this.calm) return; const { c, s, W, time } = this, x0 = mod(time * 26 * s, W + 700 * s) - 120 * s; c.strokeStyle = 'rgba(38,28,52,.75)'; c.lineCap = 'round'; c.lineJoin = 'round';
+    for (let i = 0; i < 4; i++) { const x = x0 + [0, 24, 40, 71][i] * s, y = horizon - ([104, 116, 98, 110][i] + Math.sin(time * 0.8 + i) * 4) * s, z = [5.6, 4.6, 5, 4.2][i] * s, up = Math.sin(time * (7 + i) + i * 2) * z * 0.7; if (x > W + 20) continue; c.lineWidth = 1.5 * s; c.beginPath(); c.moveTo(x - z, y - up); c.quadraticCurveTo(x - z * 0.4, y - up * 0.4 - z * 0.25, x, y); c.quadraticCurveTo(x + z * 0.4, y - up * 0.4 - z * 0.25, x + z, y - up); c.stroke(); }
+  }
+  wires(lamps, P) { // from pole to pole, hanging a little
+    const { c, s, W } = this; c.strokeStyle = this.night ? 'rgba(14,8,30,.8)' : 'rgba(40,28,56,.55)'; const at = [...lamps].sort((a, b) => a - b), all = [at[0] - 300 * s, ...at, at.at(-1) + 300 * s];
+    for (const [up, wide] of [[108, 1.1], [102, 0.8]]) { c.lineWidth = wide * s; c.beginPath(); for (let i = 1; i < all.length; i++) { const a = all[i - 1] + 1.5 * s, b = all[i] + 1.5 * s; if (b < 0 || a > W) continue; const y = this.roadY - up * s; c.moveTo(a, y); c.quadraticCurveTo((a + b) / 2, y + Math.min(26 * s, (b - a) * 0.09), b, y); } c.stroke(); }
   }
   chaser(t, x, y, dt) { // the one behind you in Chase; x is its nose
     const { c, s, W } = this; const { who } = t; if (x < -10 * s || x > W + (who.long + 40) * s) return;
@@ -262,56 +286,75 @@ export class Scene {
 
 const HORN = new Path2D(HORN_PATH), spring = k => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
 const mod = (a, n) => ((a % n) + n) % n;
-function lamp(c, x, y, s, P, night) {
-  c.fillStyle = P.ink; c.fillRect(x, y - 104 * s, 3 * s, 104 * s); c.fillRect(x, y - 104 * s, 20 * s, 3 * s);
-  c.fillStyle = night ? '#fff0c0' : '#fff7e6'; c.fillRect(x + 12 * s, y - 101 * s, 10 * s, 4 * s);
-  if (night) { const g = c.createLinearGradient(0, y - 98 * s, 0, y + 20 * s); g.addColorStop(0, 'rgba(255,225,150,.42)'); g.addColorStop(1, 'rgba(255,225,150,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(x + 12 * s, y - 97 * s); c.lineTo(x + 22 * s, y - 97 * s); c.lineTo(x + 52 * s, y + 20 * s); c.lineTo(x - 18 * s, y + 20 * s); c.fill(); }
+// what is far away fades into the air
+function haze(c, P, night) { const g = c.createLinearGradient(0, 50, 0, 170); g.addColorStop(0, fadeOf(P.sky[1], 0)); g.addColorStop(1, fadeOf(P.sky[1], night ? 0.42 : 0.62)); c.globalAlpha = 1; c.globalCompositeOperation = 'source-atop'; c.fillStyle = g; c.fillRect(0, 0, 760, 170); }
+const fades = {}, fadeOf = (hex, a) => fades[hex + a] ||= `rgba(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join()},${a})`;
+function lamp(c, x, y, s, P, night) { // a concrete pole with a light on a curved arm
+  c.save(); c.translate(x, y); c.scale(s, s); c.fillStyle = night ? '#4a4163' : '#8d8794'; c.beginPath(); c.moveTo(-1, 0); c.lineTo(0, -110); c.lineTo(3, -110); c.lineTo(4.4, 0); c.fill(); c.fillStyle = 'rgba(20,8,40,.34)'; c.beginPath(); c.moveTo(-1, 0); c.lineTo(0, -110); c.lineTo(1.2, -110); c.lineTo(1.4, 0); c.fill();
+  c.strokeStyle = night ? '#4a4163' : '#77717f'; c.lineWidth = 2; c.beginPath(); c.moveTo(2, -92); c.quadraticCurveTo(3, -103, 15, -102); c.stroke(); c.fillStyle = P.ink; c.fillRect(-4, -109, 11, 1.8); c.fillStyle = '#e8e4ee'; for (const v of [-3, 5]) c.fillRect(v, -111.500, 1.6, 2.6);
+  c.beginPath(); c.moveTo(12, -101); c.lineTo(14, -104); c.lineTo(23, -103); c.lineTo(25, -100); c.closePath(); c.fillStyle = '#5a5468'; c.fill(); c.fillStyle = night ? '#fff3cf' : '#efe9dc'; c.fillRect(13, -101, 11, 2);
+  if (night) {
+    let g = c.createLinearGradient(0, -99, 0, 22); g.addColorStop(0, 'rgba(255,222,150,.42)'); g.addColorStop(1, 'rgba(255,222,150,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(13, -99); c.lineTo(24, -99); c.lineTo(56, 22); c.lineTo(-20, 22); c.fill(); c.globalCompositeOperation = 'lighter';
+    g = c.createRadialGradient(18, -100, 0, 18, -100, 24); g.addColorStop(0, 'rgba(255,226,160,.75)'); g.addColorStop(0.3, 'rgba(255,200,120,.24)'); g.addColorStop(1, 'rgba(255,200,120,0)'); c.fillStyle = g; dot(c, 18, -100, 24);
+    c.translate(18, 22); c.scale(1, 0.24); g = c.createRadialGradient(0, 0, 0, 0, 0, 78); g.addColorStop(0, 'rgba(255,206,130,.4)'); g.addColorStop(0.5, 'rgba(255,196,120,.16)'); g.addColorStop(1, 'rgba(255,196,120,0)'); c.fillStyle = g; dot(c, 0, 0, 78);   // its light on the road
+  }
+  c.restore();
 }
 
-function wheel(c, x, y, r, spin) {
-  c.fillStyle = '#17112a'; dot(c, x, y, r); c.fillStyle = '#cfc8da'; dot(c, x, y, r * 0.56); c.strokeStyle = '#6f6880'; c.lineWidth = 1.8;
-  c.beginPath(); for (let i = 0; i < 3; i++) { const a = spin + i * Math.PI / 3; c.moveTo(x - Math.cos(a) * r * 0.5, y - Math.sin(a) * r * 0.5); c.lineTo(x + Math.cos(a) * r * 0.5, y + Math.sin(a) * r * 0.5); } c.stroke();
-  c.fillStyle = '#fff'; dot(c, x, y, r * 0.18);
-}
-export const drawTuk = (c, t, time = 0) => tuk(c, t, { shade: 'rgba(20,12,35,.3)' }, false, time, time || 0.4);   // one for the buttons, standing still without a time
-function tuk(c, t, P, night, time, tick) {
-  const [col, dark] = COLORS[t.color], jig = t.still ? 0 : t.stall > 0 ? Math.sin(time * 60) * 1.6 : Math.sin(time * (t.rev ? 48 : 26) + t.lane) * (t.rev ? 1.2 : 0.5);
-  c.fillStyle = P.shade; c.beginPath(); c.ellipse(2, 1, 64 - (t.hop || 0) * 0.5, 6, 0, 0, 7); c.fill();
-  glow(c, t.look, tick);
-  if (night) { const g = c.createLinearGradient(56, 0, 210, 0); g.addColorStop(0, 'rgba(255,236,170,.6)'); g.addColorStop(1, 'rgba(255,236,170,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(56, -34); c.lineTo(210, -52); c.lineTo(210, 8); c.lineTo(56, -26); c.fill(); }
-  c.translate(0, -(t.hop || 0));
-  wheel(c, -34, -12, 12, t.spin); wheel(c, 43, -12, 12, t.spin);
-  c.save(); c.translate(-34, -12); c.rotate(t.tilt || 0); c.translate(34, 12 + jig);
-  flag(c, t.look, tick);
+export const drawTuk = (c, t, time = 0) => tuk(c, t, { shade: 'y' }, false, time, time || 0.4);   // one for the buttons, standing still without a time
+// A tuk is painted once for every colour, driver and trim, in two layers: what is behind the shine on its side, and what is over it.
+const WHOLE = [-68, -100, 138, 98];
+function under(c, t, sad) {
+  const S = skin(c, t.color);
   // cabin inside
-  c.fillStyle = '#2b2338'; c.beginPath(); c.moveTo(-50, -40); c.lineTo(-46, -78); c.lineTo(17, -78); c.lineTo(38, -40); c.fill();
+  c.fillStyle = S.inside; c.beginPath(); c.moveTo(-50, -40); c.lineTo(-46, -78); c.lineTo(17, -78); c.lineTo(38, -40); c.fill();
   // back seat, driver
-  box(c, -44, -52, 22, 16, 4, '#7a4a3a');
-  c.fillStyle = t.me ? '#fff7e6' : '#9fd8d2'; c.beginPath(); c.moveTo(-14, -34); c.quadraticCurveTo(-14, -56, 0, -56); c.quadraticCurveTo(9, -54, 10, -34); c.fill();
-  c.strokeStyle = '#9a5b3c'; c.lineWidth = 4.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(3, -48); c.lineTo(14, -42); c.lineTo(26, -45); c.stroke();
-  c.fillStyle = '#9a5b3c'; dot(c, 1, -64, 8.6); c.fillStyle = '#1d1626'; c.beginPath(); c.arc(0, -65.5, 9, Math.PI * 0.86, Math.PI * 1.92); c.quadraticCurveTo(2, -67, -8, -61); c.fill();
-  dot(c, 5.4, -64, 1.2); c.strokeStyle = '#1d1626'; c.lineWidth = 1.3; c.beginPath(); t.stall > 0 ? c.arc(5, -57.6, 2.2, Math.PI * 1.1, Math.PI * 1.9) : c.arc(4.4, -61, 2.8, 0.2, Math.PI * 0.75); c.stroke();
+  box(c, -44, -52, 22, 16, 4, S.seat); c.strokeStyle = 'rgba(30,10,14,.4)'; c.lineWidth = 0.9; c.beginPath(); for (const x of [-37, -30]) { c.moveTo(x, -51); c.lineTo(x, -38); } c.stroke();
+  c.fillStyle = t.me ? S.cream : S.teal; c.beginPath(); c.moveTo(-14, -34); c.quadraticCurveTo(-14, -56, 0, -56); c.quadraticCurveTo(9, -54, 10, -34); c.fill();
+  c.strokeStyle = 'rgba(60,30,50,.26)'; c.lineWidth = 1.1; c.lineCap = 'round'; c.beginPath(); c.moveTo(-8, -50); c.quadraticCurveTo(-5, -43, -8, -36); c.moveTo(1, -46); c.quadraticCurveTo(3, -41, 1, -36); c.stroke(); c.strokeStyle = '#7d4730'; c.lineWidth = 5; c.beginPath(); c.moveTo(3, -47.4); c.lineTo(14, -41.4); c.lineTo(26, -44.4); c.stroke();
+  c.strokeStyle = '#a3643f'; c.lineWidth = 3.2; c.beginPath(); c.moveTo(3, -48); c.lineTo(14, -42); c.lineTo(26, -45); c.stroke();
+  c.fillStyle = '#7d4730'; c.fillRect(-3, -59, 6, 5); c.fillStyle = S.face; dot(c, 1, -64, 8.6); dot(c, 9.2, -62.6, 1.5); c.fillStyle = '#7a452f'; dot(c, -2.6, -63, 1.7); c.fillStyle = '#1d1626'; c.beginPath(); c.arc(0, -65.5, 9, Math.PI * 0.86, Math.PI * 1.92); c.quadraticCurveTo(2, -67, -8, -61); c.fill();
+  dot(c, 5.4, -64, 1.2); c.strokeStyle = '#1d1626'; c.lineWidth = 1.3; c.beginPath(); sad ? c.arc(5, -57.6, 2.2, Math.PI * 1.1, Math.PI * 1.9) : c.arc(4.4, -61, 2.8, 0.2, Math.PI * 0.75); c.stroke();
   if (t.hat) santaHat(c, t.beard);
   c.strokeStyle = '#cfc8da'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(26, -47); c.lineTo(34, -32); c.stroke();
   // windscreen
-  c.fillStyle = 'rgba(200,244,246,.45)'; c.beginPath(); c.moveTo(19, -78); c.lineTo(42, -42); c.lineTo(31, -42); c.lineTo(12, -78); c.fill();
-  // body
-  c.fillStyle = col; c.fill(BODY); paint(c, t.look, t.color);
-  c.fillStyle = dark; c.beginPath(); c.moveTo(-19, -10); c.lineTo(29, -10); c.lineTo(30, -16); c.lineTo(-19.5, -16); c.fill(); c.fillRect(-58, -30, 9, 15);
-  c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(-56, -40.5, 32, 2.2); c.fillRect(22, -40.5, 21, 2.2);
+  c.fillStyle = S.glass; c.beginPath(); c.moveTo(19, -78); c.lineTo(42, -42); c.lineTo(31, -42); c.lineTo(12, -78); c.fill();
+  c.fillStyle = S.body; c.fill(BODY); paint(c, t.look, t.color); shine(c, S);
+}
+function over(c, t, night, red) {
+  const S = skin(c, t.color), dark = COLORS[t.color][1];
+  c.fillStyle = S.sill; c.beginPath(); c.moveTo(-19, -10); c.lineTo(29, -10); c.lineTo(30, -16); c.lineTo(-19.5, -16); c.fill(); c.fillStyle = dark; c.fillRect(-58, -30, 9, 15); c.fillStyle = 'rgba(20,0,40,.24)'; c.fillRect(-58, -30, 9, 1.4); c.strokeStyle = 'rgba(20,0,40,.3)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(-48, -41); c.lineTo(-48, -28); c.moveTo(22.500, -40); c.lineTo(20, -24); c.stroke();   // seams between the panels
+  c.save(); c.translate(59, -17.500); c.fillStyle = S.chrome; c.beginPath(); c.roundRect(-4, -2.2, 9, 4.4, 2); c.fill(); c.restore();
   // canopy
-  c.fillStyle = '#2b2338'; c.beginPath(); c.moveTo(-59, -42); c.lineTo(-55, -74); c.quadraticCurveTo(-53, -86, -42, -87); c.lineTo(8, -88); c.quadraticCurveTo(18, -88, 23, -77); c.lineTo(-40, -76); c.lineTo(-43, -42); c.fill();
-  c.fillStyle = col; c.beginPath(); c.moveTo(-54, -78); c.quadraticCurveTo(-51, -86, -42, -87); c.lineTo(8, -88); c.quadraticCurveTo(14, -88, 18, -83); c.lineTo(-54, -78); c.fill();
+  c.fillStyle = S.top; c.beginPath(); c.moveTo(-59, -42); c.lineTo(-55, -74); c.quadraticCurveTo(-53, -86, -42, -87); c.lineTo(8, -88); c.quadraticCurveTo(18, -88, 23, -77); c.lineTo(-40, -76); c.lineTo(-43, -42); c.fill(); c.fillStyle = S.cloth; c.beginPath(); c.moveTo(-59, -42); c.lineTo(-55, -74); c.lineTo(-40, -76); c.lineTo(-43, -42); c.fill(); c.strokeStyle = 'rgba(255,255,255,.1)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(-54, -44); c.quadraticCurveTo(-49, -58, -50, -74); c.moveTo(-24, -87); c.lineTo(-22, -77); c.moveTo(-4, -87.500); c.lineTo(-3, -77); c.stroke();
+  c.fillStyle = S.roof; c.beginPath(); c.moveTo(-54, -78); c.quadraticCurveTo(-51, -86, -42, -87); c.lineTo(8, -88); c.quadraticCurveTo(14, -88, 18, -83); c.lineTo(-54, -78); c.fill(); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-46, -85.600); c.quadraticCurveTo(-44, -86.300, -42, -86.400); c.lineTo(7, -87.300); c.stroke();
   if (t.snow) { c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(-51, -81); c.quadraticCurveTo(-52, -92, -39, -91); c.quadraticCurveTo(-28, -95, -16, -91.500); c.quadraticCurveTo(-4, -95, 7, -91.500); c.quadraticCurveTo(15, -91, 17, -84); c.quadraticCurveTo(11, -83, 8, -86); c.quadraticCurveTo(3, -81, -4, -85.500); c.quadraticCurveTo(-13, -80, -21, -85); c.quadraticCurveTo(-31, -79, -38, -84); c.quadraticCurveTo(-46, -78, -51, -81); c.fill(); }
-  if (t.load) { c.save(); c.translate(-18, -90); t.load(c); c.restore(); }   // whatever is on the roof
-  if (t.cargo) { bananas(c, -34, -93, 1.1); bananas(c, -14, -92, 1); }
-  c.strokeStyle = dark; c.lineWidth = 3; c.beginPath(); c.moveTo(20, -78); c.lineTo(43, -42); c.stroke();
+  c.strokeStyle = dark; c.lineWidth = 3.2; c.beginPath(); c.moveTo(20, -78); c.lineTo(43, -42); c.stroke(); c.strokeStyle = 'rgba(255,255,255,.42)'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(20.600, -78); c.lineTo(43.600, -42); c.stroke();
+  c.strokeStyle = '#1c1626'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(33, -56); c.lineTo(39, -59); c.stroke(); box(c, 37, -64, 4.4, 8, 1.6, '#1c1626'); box(c, 38, -63, 2.2, 6, 1, '#b9dbe4');   // the mirror
   // the key on its side, the mark of every tuk here
   box(c, -44, -40, 15, 14, 3, '#d89200'); box(c, -44, -41.5, 15, 13, 3, '#fff7e6'); c.strokeStyle = '#2b2338'; c.lineWidth = 2; c.lineCap = 'butt'; c.beginPath(); c.moveTo(-38.8, -31); c.lineTo(-38.8, -38); c.lineTo(-36.4, -38); c.arc(-36.2, -36, 2, -Math.PI / 2, Math.PI / 2); c.lineTo(-38.8, -34); c.moveTo(-36.6, -34); c.lineTo(-34.2, -31); c.stroke();
+  c.save(); c.translate(55, -31); if (night) { c.fillStyle = 'rgba(255,236,170,.28)'; dot(c, 1, 0, 12); } c.fillStyle = '#5b556c'; dot(c, 0, 0.5, 6.5); c.fillStyle = S.chrome; dot(c, 0, 0, 6); c.fillStyle = S.lamp; dot(c, 0, 0, 4.7); c.strokeStyle = 'rgba(150,100,30,.35)'; c.lineWidth = 0.6; c.beginPath(); for (const x of [-2, 0, 2]) { c.moveTo(x, -4); c.lineTo(x, 4); } c.stroke(); c.fillStyle = 'rgba(255,255,255,.9)'; dot(c, -1.5, -1.8, 1.2); c.restore(); box(c, 46.500, -38.500, 5, 2.8, 1.2, '#ff9d2e');
+  box(c, -60, -28, 4, 7, 1, red ? '#ff5a4e' : '#a91c31');
+}
+function tuk(c, t, P, night, time, tick) {
+  const sad = t.stall > 0, red = sad || night, jig = t.still ? 0 : sad ? Math.sin(time * 60) * 1.6 : Math.sin(time * (t.rev ? 48 : 26) + t.lane) * (t.rev ? 1.2 : 0.5);
+  if (P.shade) {
+    const k = 1 - Math.min(0.5, Math.round((t.hop || 0) / 8) * 0.064); c.save(); c.scale(k, k);
+    stamp(c, 'shade', [-78, -12, 156, 26], p => { p.save(); p.translate(-1, 1); p.scale(1.13, 0.15); p.fillStyle = skin(p, 'red').shade; dot(p, 0, 0, 66); p.restore(); p.fillStyle = 'rgba(6,2,16,.42)'; for (const x of [-34, 43]) { p.beginPath(); p.ellipse(x - 1, 0.4, 12, 2.2, 0, 0, 7); p.fill(); } }); c.restore();
+  }
+  glow(c, t.look, tick);
+  if (night) stamp(c, 'beam', [56, -53, 156, 62], p => { const g = p.createLinearGradient(56, 0, 210, 0); g.addColorStop(0, 'rgba(255,236,170,.6)'); g.addColorStop(1, 'rgba(255,236,170,0)'); p.fillStyle = g; p.beginPath(); p.moveTo(56, -34); p.lineTo(210, -52); p.lineTo(210, 8); p.lineTo(56, -26); p.fill(); });
+  c.translate(0, -(t.hop || 0));
+  stamp(c, 'arches', [-64, -27, 120, 20], p => { p.fillStyle = '#0f0a18'; p.fillRect(-46, -26, 24, 12); p.fillRect(31, -26, 24, 12); p.fillRect(-58, -13, 9, 3.4); p.translate(-60, -10); p.fillStyle = skin(p, 'red').chrome; p.fillRect(-3, -1.8, 9, 3.6); });   // dark inside, and the exhaust
+  const turn = Math.floor(mod((t.spin || 0) / (Math.PI * 0.4), 1) * 8), blur = Math.round((P.fast || 0) * 4); for (const x of [-34, 43]) { c.save(); c.translate(x, -12); stamp(c, blur > 3 ? 'wheel' : `wheel ${turn} ${blur}`, [-13, -13, 26, 26], p => wheel(p, skin(p, 'red'), 0, 0, turn / 8 * Math.PI * 0.4, blur / 4)); c.restore(); }
+  c.save(); c.translate(-34, -12); c.rotate(t.tilt || 0); c.translate(34, 12 + jig);
+  flag(c, t.look, tick);
+  const a = `${t.color} ${t.me ? 1 : 0}${sad ? 1 : 0}${t.hat ? 1 : 0}${t.beard ? 1 : 0} ${t.look?.[0] || 0}`, b = `${t.color} ${t.snow ? 1 : 0}${night ? 1 : 0}${red ? 1 : 0}`;
+  if (t.me || P.at == null) { stamp(c, `under ${a}`, WHOLE, p => under(p, t, sad)); streak(c, P.at ?? 40); stamp(c, `over ${b}`, WHOLE, p => over(p, t, night, red)); }
+  else stamp(c, `tuk ${a} ${b}`, WHOLE, p => { under(p, t, sad); over(p, t, night, red); });
+  if (t.load) { c.save(); c.translate(-18, -90); t.load(c); c.restore(); }   // whatever is on the roof
+  if (t.cargo) { bananas(c, -34, -93, 1.1); bananas(c, -14, -92, 1); }
   sticker(c, t.look); lights(c, t.look, tick, night);
-  // lamps
-  c.fillStyle = '#fff3b8'; dot(c, 55, -31, 5); c.strokeStyle = '#cfc8da'; c.lineWidth = 1.6; c.beginPath(); c.arc(55, -31, 5, 0, 7); c.stroke();
-  box(c, -60, -28, 4, 7, 1, t.stall > 0 || night ? '#ff5a4e' : '#a91c31');
   c.restore();
   if (t.name) {
     c.globalAlpha = 1;   // a see-through tuk still has a name you can read

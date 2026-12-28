@@ -2,7 +2,8 @@ import { PACKS } from './texts.js';
 import * as M from './model.js';
 import { Scene, COLORS } from './scene.js';
 import { ALL, LIST, PLACES, placeOf } from './places.js';
-import { follow, sounds, setSound, wake } from './sound.js';
+import { engine, follow, sounds, setSound, wake } from './sound.js';
+import { dial, pageGrain } from './light.js';
 import { createFriends, possible } from './friends.js';
 import * as D from './daily.js';
 import { isDare, makeDare, readDare } from './dare.js';
@@ -499,7 +500,7 @@ const resume = () => { if (!race) return; $('type').focus({ preventScroll: true 
 $('type').addEventListener('blur', pause);
 $('paused').onclick = resume;
 $('keys').onclick = () => { $('type').blur(); resume(); };   // some phones hide the keyboard without telling the page
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); friends.away(document.hidden); if (!document.hidden && view === 'home') home(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); engine(null); } friends.away(document.hidden); if (!document.hidden && view === 'home') home(); });
 for (const b of ['quit', 'keys', 'paused', 'wait-go', 'wait-invite']) $(b).addEventListener('pointerdown', e => e.preventDefault());
 const goHome = () => { race = shown = dared = null; if (isDare(location.hash) || C.isChase(location.hash) || E.isEggs(location.hash)) history.replaceState(null, '', location.pathname); clearInterval(clockT); parked.clear(); hush(); $('type').blur(); afterDaily(); show('home'); home(); install?.settle(); };
 const toMap = () => { race = shown = null; hush(); $('type').blur(); journey.open(); };
@@ -591,11 +592,15 @@ let toastT; function toast(s, ms = 2600) { $('toast').textContent = s; $('toast'
 
 // ---- every frame
 const meX = () => race?.chase ? scene.W * 0.66 - 15 * scene.s : scene.W * 0.4 - 39 * scene.s, myLane = () => race?.chase ? 2.4 : 3;
+document.documentElement.style.setProperty('--grain', pageGrain()); $('wpm').insertAdjacentHTML('beforeend', dial());
 function hud() {
   if (race.chase) return chaseHud(race); if (race.eggs) return delivery.hud(race);
   const n = standing(), r = race, len = r.len, w = $('strip').clientWidth;
   if (n !== lastPlace) { $('place').firstChild.textContent = M.ordinal(n); if (lastPlace) { const c = $('place').classList; c.remove('up', 'down'); void $('place').offsetWidth; c.add(n < lastPlace ? 'up' : 'down'); } lastPlace = n; }
-  $('wpm').firstChild.textContent = Math.round(r.wpm);
+  const now = String(Math.round(r.wpm)); if ($('wpm').firstChild.textContent !== now) $('wpm').firstChild.textContent = now;
+  // the needle sweeps once when the engine starts, and trembles at speed
+  const sweep = r.phase === 'count' && !scene.calm && r.clock > -1.9 ? Math.sin(Math.min(1, (r.clock + 1.9) / 1.6) * Math.PI) * 120 : 0, tremble = scene.calm || r.wpm < 5 ? 0 : Math.sin(performance.now() / 31) * (0.3 + r.wpm * 0.006);
+  $('wpm').lastChild.style.transform = `rotate(${(Math.min(122, Math.max(sweep, r.wpm + tremble)) * 2.25 - 135).toFixed(1)}deg)`;
   [...$('strip').children].forEach((el, i) => { const b = r.rivals[i], p = b ? b.p : Math.min(r.p, len); el.hidden = !!b?.gone; el.style.transform = `translateX(${p / len * w}px)`; });
 }
 // Where you are: your own choice, but one place for all in the daily race, in a challenge and in each race of a room.
@@ -666,7 +671,9 @@ function step(dt) {
     if (b) { const age = (now - b.at) / 1000; if (age < 2.15) t.say = { what: b.what, age }; else bubbles.delete(t.uid); }
     if (hit < 0.66 && !scene.calm) t.hop = (t.hop || 0) + Math.abs(Math.sin(hit * Math.PI / 0.33)) * 20 * (1 - hit / 0.8);
   }
-  look(); drawn = tuks; scene.zoomTo = view === 'garage' ? 1.65 : 1; scene.frame(dt, move, tuks, line, gate);
+  look(); drawn = tuks; const near0 = view === 'race' && race?.phase === 'count' && race.clock < -0.15; scene.zoomTo = view === 'garage' ? 1.65 : near0 ? 1.24 : 1; if (near0) scene.focus = meX(); else if (view === 'garage') scene.focus = null;   // the camera stands close until "Go!"
+  engine(view === 'race' && race && !race.stop && !document.hidden ? race.phase === 'count' ? Math.max(0, Math.sin(race.clock * 5)) * 0.3 : Math.min(1, race.wpm / 100) : null);
+  scene.frame(dt, move, tuks, line, gate);
   if (view === 'home' && !document.body.hasAttribute('data-new')) cards.tick(now, dt, scene.calm);
 }
 // Friends on the starting line: they drive in when they join, hop when they are ready and drive off when they leave.

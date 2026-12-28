@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Raceboard logo: a red three-wheeler whose cabin is a yellow keyboard key with the letter R">
   <rect width="128" height="128" rx="30" fill="#35bfd0"/>
-  <path d="M0 100h128a30 30 0 0 1-30 28H30A30 30 0 0 1 0 100z" fill="#3a3548"/>
+  <path d="M0 100h128a30 30 0 0 1-30 28H30A30 30 0 0 1 0 100z" fill="#3c3a45"/>
   <path d="M80 38 106 74H80z" fill="#d3f3df"/><path d="M80 34 108 74" stroke="#a91c31" stroke-width="6" stroke-linecap="round"/>
   <path d="M14 94V78h74l4-10h10c11 3 17 12 17 24 0 3-2 4-5 4H18c-3 0-4-1-4-2z" fill="#e0313a"/><path d="M14 88h104l1 4c0 3-2 4-5 4H18c-3 0-4-1-4-4z" fill="#a91c31"/>
   <rect x="16" y="30" width="66" height="60" rx="12" fill="#d89200"/><rect x="16" y="24" width="66" height="58" rx="12" fill="#ffcf24"/><path d="M28 24h42a12 12 0 0 1 12 10H16a12 12 0 0 1 12-10z" fill="#ffe27a"/>

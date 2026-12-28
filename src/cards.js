@@ -47,7 +47,7 @@ const DRAW = {
   },
   trip(c, s, P, t) {
     c.fillStyle = s.night ? '#234a45' : '#7cc98f'; c.beginPath(); c.roundRect(-SIDE - 30, 8, W + 2 * SIDE + 60, H, 26); c.fill(); c.fillStyle = s.night ? '#2d5c52' : '#97d8a4'; for (const [x, y, r] of [[36, 26, 13], [108, 60, 17], [60, 72, 11]]) dot(c, x, y, r);
-    c.lineJoin = c.lineCap = 'round'; for (const [color, w, dash] of [['#fff7e6', 7, []], ['#3a3548', 1.8, [4, 5]]]) { c.strokeStyle = color; c.lineWidth = w; c.setLineDash(dash); c.beginPath(); PATH.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); } c.setLineDash([]);
+    c.lineJoin = c.lineCap = 'round'; for (const [color, w, dash] of [['#fff7e6', 7, []], ['#3c3a45', 1.8, [4, 5]]]) { c.strokeStyle = color; c.lineWidth = w; c.setLineDash(dash); c.beginPath(); PATH.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); } c.setLineDash([]);
     PATH.forEach(([x, y], i) => { c.fillStyle = '#2b2338'; dot(c, x, y, 5); c.fillStyle = s.stamps[i] === 2 ? '#ffcf24' : s.stamps[i] ? '#1fa86a' : '#fff7e6'; dot(c, x, y, 3.4); });
     const [x, y] = PATH[s.next]; put(c, Math.max(26, Math.min(W - 26, x)), y - 4 - Math.abs(Math.sin(t * 3)) * 5, 0.34, { ...s.party, ...s.me }, t);
   },

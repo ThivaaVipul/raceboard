@@ -1,16 +1,37 @@
-// Small synthesised sounds, so there are no audio files to load.
+// Most sounds are made here, from numbers. The dogs, the hen, the egg and your engine are real recordings: see sounds/CREDITS.md.
 import { CRIES, cry } from './cries.js';
-let ac, on = true;
-export const setSound = v => { on = v; };
+let ac, out, on = true;
+export const setSound = v => { on = v; if (!v) engine(null); };
 export function wake() { // must run inside a tap, or phones keep the page silent
-  try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.(); } catch { /* no audio here */ }
+  try {
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createDynamicsCompressor(); out.threshold.value = -9; out.ratio.value = 6; out.release.value = 0.12; out.connect(ac.destination); for (const n of TAPES) load(n); }   // the last step keeps many sounds at once from crackling
+    ac.resume?.();
+  } catch { /* no audio here */ }
+}
+// ---- recordings
+const TAPES = ['dog-1', 'dog-2', 'hen-bok', 'hen-cross', 'egg', 'engine'], tapes = {};
+const load = n => fetch(`sounds/${n}.mp3`).then(r => { if (!r.ok) throw r; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(b => { tapes[n] = b; }).catch(() => { /* that one stays silent */ });
+// rate: 1 as recorded, more is higher and faster. far: 0 beside you, 1 down the road. side: -1 left, 1 right.
+function tape(name, vol, { wait = 0, rate = 1, far = 0, side = 0 } = {}) {
+  if (!on || !tapes[name] || ac.state !== 'running') return;
+  const o = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(), p = ac.createStereoPanner?.(); o.buffer = tapes[name]; o.playbackRate.value = rate; g.gain.value = vol * (1 - far * 0.6); f.type = 'lowpass'; f.frequency.value = 16000 * (1 - far) ** 2 + 1500;
+  o.connect(f).connect(g); if (p) { p.pan.value = side; g.connect(p).connect(out); } else g.connect(out); o.start(ac.currentTime + wait);
+}
+const near1 = (k = 0.05) => 1 - k + Math.random() * 2 * k;   // no two barks are quite alike
+let motor;
+// Your own engine. `rev`: 0 standing still, 1 flat out, null for off.
+export function engine(rev) {
+  if (rev == null || !on) { if (motor) { const { o, g } = motor; motor = null; g.gain.setTargetAtTime(0, ac.currentTime, 0.12); o.stop(ac.currentTime + 0.8); } return; }
+  if (!tapes.engine || ac.state !== 'running') return;
+  if (!motor) { const o = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); o.buffer = tapes.engine; o.loop = true; o.loopStart = 0.1; o.loopEnd = 0.1 + 2.376667; f.type = 'lowpass'; g.gain.value = 0; o.connect(f).connect(g).connect(out); o.start(0, 0.1); motor = { o, g, f }; }
+  const t = ac.currentTime; if (t - (motor.at ?? -1) < 0.09) return; motor.at = t; motor.o.playbackRate.setTargetAtTime(1.25 + rev * 1.5, t, 0.18); motor.f.frequency.setTargetAtTime(700 + rev * 2300, t, 0.18); motor.g.gain.setTargetAtTime(0.055 + rev * 0.035, t, 0.15);
 }
 function note(f, len, type = 'triangle', vol = 0.12, wait = 0, to = f) {
   if (!on || !ac || ac.state !== 'running') return;
   const t = ac.currentTime + wait, o = ac.createOscillator(), g = ac.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + 0.02);
+  o.connect(g).connect(out); o.start(t); o.stop(t + len + 0.02);
 }
 // ---- horns: every tuk colour has its own, so you can hear who it is. All work like the real ones: contacts (or a reed)
 // strike something hundreds of times a second, and it rings. Recordings of small disc horns have the same make-up.
@@ -48,7 +69,7 @@ function play(key, make, vol, passing = false) {
   if (!on || !ac || ac.state !== 'running') return;
   if (!waves[key]) { const w = make(ac.sampleRate); waves[key] = ac.createBuffer(1, w.length, ac.sampleRate); waves[key].copyToChannel(w, 0); }
   held[key]?.gain.setTargetAtTime(0, ac.currentTime, 0.008);   // pressed again: start over instead of piling up
-  const o = ac.createBufferSource(), g = held[key] = ac.createGain(); o.buffer = waves[key]; g.gain.value = vol; if (passing) { o.playbackRate.value = 1.08; o.playbackRate.setTargetAtTime(0.8, ac.currentTime + 0.5, 0.16); g.gain.setTargetAtTime(0, ac.currentTime + 0.8, 0.22); } o.connect(g).connect(ac.destination); o.start();
+  const o = ac.createBufferSource(), g = held[key] = ac.createGain(); o.buffer = waves[key]; g.gain.value = vol; if (passing) { o.playbackRate.value = 1.08; o.playbackRate.setTargetAtTime(0.8, ac.currentTime + 0.5, 0.16); g.gain.setTargetAtTime(0, ac.currentTime + 0.8, 0.22); } o.connect(g).connect(out); o.start();
 }
 const honk = (tuk, vol) => play(tuk, rate => hornWave(rate, HORNS[tuk]), vol * HORNS[tuk].loud);
 // ---- the chasers, by town: what they call out, and what you hear while they are behind you
@@ -58,7 +79,7 @@ const voice = (who, vol) => () => play(who, rate => cry(rate, CRIES[who]), vol);
 const CALLS = {
   colombo: (loud, passing) => play('bus', rate => hornWave(rate, BUS), 0.2 * loud, passing), ella: (loud, passing) => play('train', rate => hornWave(rate, TRAIN), 0.2 * loud, passing),
   galle: loud => honk('yellow', 0.15 * loud), kandy: loud => [1, 0, 0, 1, 0, 1, 0, 0, 1].forEach((d, i) => drum(d, loud, i * 0.085)),
-  jaffna: loud => voice('dogs', 0.2 * loud)(), nuwaraeliya: loud => voice('pony', 0.17 * loud)(), sigiriya: loud => voice('elephant', 0.2 * loud)(), trincomalee: loud => voice('deer', 0.19 * loud)(),
+  jaffna: loud => { tape('dog-1', 0.62 * loud, { rate: near1(), side: -0.25 }); tape('dog-2', 0.4 * loud, { wait: 0.62, rate: near1(), side: 0.3, far: 0.25 }); tape('dog-1', 0.45 * loud, { wait: 1.3, rate: 1.1 * near1(), side: -0.4, far: 0.15 }); }, nuwaraeliya: loud => voice('pony', 0.17 * loud)(), sigiriya: loud => voice('elephant', 0.2 * loud)(), trincomalee: loud => voice('deer', 0.19 * loud)(),
 };
 // growl: an engine, at how many beats a second. every: seconds from one step to the next, far away and close by.
 const STEPS = {
@@ -66,7 +87,7 @@ const STEPS = {
   ella: { growl: 38, every: [0.15, 0.1], step: (n, v, wait) => n % 4 < 2 && note(330, 0.035, 'square', 0.035 * v, wait, 170) },
   galle: { every: [0.17, 0.17], step: (n, v, wait) => { const f = BREAD[n % BREAD.length]; if (f) { note(f * 2, 0.2, 'square', 0.04 * v, wait); note(f, 0.26, 'triangle', 0.16 * v, wait); } } },
   kandy: { every: [0.17, 0.115], step: (n, v, wait) => { const x = 'D.ttD.t.D.ttDDt.'[n % 16]; if (x !== '.') drum(x === 'D', v, wait); } },
-  jaffna: { every: [0.085, 0.06], step: (n, v, wait) => { note(260, 0.03, 'triangle', 0.05 * v, wait, 120); if (n % 23 === 17) play('dogs', rate => cry(rate, CRIES.dogs), 0.07 * v); } },
+  jaffna: { every: [0.085, 0.06], step: (n, v, wait) => { note(260, 0.03, 'triangle', 0.05 * v, wait, 120); if (n % 23 === 17) tape(n % 2 ? 'dog-1' : 'dog-2', 0.34 * v, { wait, rate: (n % 3 ? 0.94 : 1.08) * near1(), far: 0.75 * (1 - v), side: Math.random() * 0.8 - 0.6 }); } },
   nuwaraeliya: { every: [0.13, 0.095], step: (n, v, wait) => { if (n % 4 < 3) { note(760, 0.045, 'triangle', 0.13 * v, wait, 340); note(1700, 0.014, 'square', 0.018 * v, wait); } } },
   sigiriya: { every: [0.44, 0.29], step: (n, v, wait) => { note(76, 0.26, 'sine', 0.3 * v, wait, 36); note(190, 0.1, 'triangle', 0.12 * v, wait, 84); } },
   trincomalee: { every: [0.1, 0.075], step: (n, v, wait) => n % 6 < 4 && (note(470, 0.05, 'triangle', 0.17 * v, wait, 210), note(1500, 0.014, 'square', 0.016 * v, wait)) },
@@ -75,7 +96,7 @@ let growl, beat = null;
 // Called on every frame. `near`: 0 far away, 1 on your heels, null for silence.
 export function follow(who, near) {
   if (!ac || ac.state !== 'running') return; const play = on && near != null ? STEPS[who] : null, v = play?.growl ? near : 0;
-  if (!growl && v) { const g = ac.createGain(), f = ac.createBiquadFilter(); g.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 340; f.connect(g).connect(ac.destination); growl = { g, v: 0, o: [1, 1.51, 2.02].map(k => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 46 * k; o.connect(f); o.start(); return [o, k]; }) }; }
+  if (!growl && v) { const g = ac.createGain(), f = ac.createBiquadFilter(); g.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 340; f.connect(g).connect(out); growl = { g, v: 0, o: [1, 1.51, 2.02].map(k => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 46 * k; o.connect(f); o.start(); return [o, k]; }) }; }
   if (growl && (Math.abs(v - growl.v) >= 0.03 || !v && growl.v)) { growl.v = v; growl.g.gain.setTargetAtTime(v ? 0.025 + v * 0.085 : 0, ac.currentTime, 0.12); if (v) for (const [o, k] of growl.o) o.frequency.setTargetAtTime((play.growl + v * 26) * k, ac.currentTime, 0.2); }
   if (!play?.step) { beat = null; return; }
   if (beat?.who !== who || beat.at < ac.currentTime - 0.3) beat = { who, n: 0, at: ac.currentTime + 0.05 };
@@ -103,8 +124,8 @@ export const sounds = {
   call: (who, loud = 1, passing = false) => CALLS[who]?.(loud, passing),
   gear: () => { note(92, 0.22, 'sawtooth', 0.07, 0, 58); note(62, 0.42, 'sawtooth', 0.09, 0.2, 128); },   // the chaser speeds up
   boost: () => { note(330, 0.3, 'triangle', 0.1, 0, 1320); note(1320, 0.16, 'square', 0.025, 0.2, 1760); },
-  hen: (cross, loud = 1) => voice(cross ? 'cross' : 'bok', 0.17 * loud)(),
-  crack: (loud = 1) => voice('egg', 0.15 * loud)(),
+  hen: (cross, loud = 1) => tape(cross ? 'hen-cross' : 'hen-bok', 0.5 * loud, { rate: near1(0.04) }),
+  crack: (loud = 1) => { tape('egg', 0.55 * loud, { rate: near1(0.09), side: -0.2 }); if (loud > 0.95) tape('egg', 0.3 * loud, { wait: 0.05 + Math.random() * 0.05, rate: 1.16 * near1(0.06), side: 0.25 }); },
   tray: k => { note(330 + k * 45, 0.06, 'triangle', 0.13, 0, 210); note(1500, 0.015, 'square', 0.014); },   // cardboard on cardboard, higher as the stack grows
   sold: full => (full ? [784, 988, 1175, 1568] : [659, 880]).forEach((f, i) => { note(f, 0.2, 'triangle', 0.11, i * 0.07); note(f * 2, 0.12, 'sine', 0.035, i * 0.07); }),
   pop: (k = 1) => note(420 + 90 * k, 0.12, 'sine', 0.11, 0, 900 + 90 * k),

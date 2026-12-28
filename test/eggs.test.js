@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../src/eggs.js';
 import { isChase, readChase } from '../src/chase.js';
-import { CRIES, cry } from '../src/cries.js';
 import { seeded } from '../src/daily.js';
 import { PACKS } from '../src/texts.js';
 
@@ -39,7 +38,4 @@ test('the best trip is kept, and old saves without one work', () => {
 test('a challenge survives its link and is never mistaken for a chase', () => {
   const o = { name: "Nimal's (1)", color: 3, look: [1, 0, 2, 5], eggs: 1234, place: 6 }, hash = E.makeEggs(o); assert.deepEqual(E.readEggs(hash), o); assert.ok(E.isEggs(hash) && !isChase(hash)); assert.equal(readChase(hash), null);
   for (const bad of ['', '#eggs-', hash.slice(0, -1), hash + 'x', '#eggs-A.AAAAAAz', hash.replace('eggs', 'chase').replace('z', '')]) assert.equal(E.readEggs(bad), null, bad);
-});
-test('the hen and the egg can be heard and end in silence', () => {
-  for (const [who, long] of [['cross', 0.72], ['bok', 0.24], ['egg', 0.15]]) { const w = cry(24000, CRIES[who]); assert.ok(Math.abs(w.length / 24000 - long - 0.1) < 0.01, who); assert.ok(w.every(v => Math.abs(v) <= 1)); assert.ok(Math.max(...w.map(Math.abs)) > 0.9); assert.ok(w.slice(-300).every(v => Math.abs(v) < 0.06), who); }
 });
