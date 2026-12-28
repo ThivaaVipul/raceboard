@@ -44,6 +44,16 @@ function tiles(c, x0, x1, y0, x2, x3, y1) { // half round tiles, row over row
   for (let i = 0; i < 12; i++) oval(c, 'rgba(70,96,60,.22)', x0 + r() * (x1 - x0), y1 + 4 + r() * (y0 - y1), 5 + r() * 10, 2 + r() * 2.5); c.fillStyle = down(c, y1, y0, [0, 'rgba(255,214,170,.2)'], [0.5, 'rgba(255,214,170,0)'], [1, 'rgba(50,8,34,.26)']); c.fillRect(x0, y1, x1 - x0, y0 - y1); c.restore();
 }
 
+// Under the edge of the roof: white boards sawn into lace, as on old houses. And what climbs up at both ends of it. Drawn over the shelf.
+export function lace(c) { // 300 by 12
+  c.fillStyle = '#efe2c8'; c.fillRect(8, 0, 284, 3.4); c.fillStyle = '#fff7e6'; c.fillRect(8, 0, 284, 2.4); for (let x = 8; x < 290; x += 7.1) { c.beginPath(); c.moveTo(x, 2); c.lineTo(x + 7.1, 2); c.lineTo(x + 7.1, 4.6); c.quadraticCurveTo(x + 6.6, 7, x + 4.6, 7.2); c.lineTo(x + 3.55, 9.6); c.lineTo(x + 2.5, 7.2); c.quadraticCurveTo(x + 0.5, 7, x, 4.6); c.fill(); } c.fillStyle = 'rgba(70,30,50,.62)'; for (let x = 8; x < 290; x += 7.1) { dot(c, x + 3.55, 5.2, 1.15); dot(c, x, 3.8, 0.7); }
+}
+export function climber(c, right) { // 74 by 124: the post stands at 24, the edge of the roof is at 30
+  const r = dice(right ? 88 : 61), hue = right ? ['#ffffff', '#ffe9b0', '#ffd24a'] : ['#ffb52e', '#ffd24a', '#c9661a'], path = []; for (let i = 0; i < 24; i++) path.push([22 + Math.sin(i * 0.8) * 5, 121 - i * 4, 6.5]); for (let i = 0; i < 13; i++) path.push([20 + i * 3.7, 26 - Math.sin(i / 12 * 3.14) * 9 + i * 0.3, 9 - i * 0.42]);
+  line(c, '#6a4f3a', 1.8, ...path.slice(0, 24).map(([x, y]) => [x, y])); for (const [x, y, q] of path) for (let i = 0; i < 5; i++) { const a = r() * 6.283, l = r() * q; oval(c, ['#1f6338', '#2f8a4c', '#4fae58', '#7cc45c'][Math.floor(r() * 4)], x + Math.cos(a) * l, y + Math.sin(a) * l, 3.6, 1.9, r() * 3); }
+  for (const [x, y, q] of path) if (r() > 0.34) { const a = r() * 6.283, fx = x + Math.cos(a) * q * 0.7, fy = y + Math.sin(a) * q * 0.7; for (let j = 0; j < 5; j++) oval(c, hue[j % 2], fx + Math.cos(j * 1.257) * 1.8, fy + Math.sin(j * 1.257) * 1.7, 1.5, 1.2, j); c.fillStyle = hue[2]; dot(c, fx, fy, 0.9); }
+}
+
 // ---- the shelf with your cups. 118 by 88; [x, foot] of every place on it
 export const SPOT = { cup: i => [14.5 + i % 6 * 17.8, i < 6 ? 60 : 82.5], trophy: i => [27 + i * 32, 36.5] };
 export function shelf(c) {
@@ -89,10 +99,10 @@ const arts = {}; export function plate(c, i, gold) { // 22 by 22: the stamp of a
 }
 
 // ---- what grows
-function leafball(c, x, y, rx, ry, n, seed, colors) { // a crown of many leaves, bright where the sun is
+export function leafball(c, x, y, rx, ry, n, seed, colors) { // a crown of many leaves, bright where the sun is
   const r = dice(seed); oval(c, colors[0], x, y, rx * 0.86, ry * 0.86); for (let i = 0; i < n; i++) { const a = r() * 6.283, q = Math.sqrt(r()), px = x + Math.cos(a) * rx * q, py = y + Math.sin(a) * ry * q, light = (px - x) / rx * 0.35 - (py - y) / ry * 0.65 + (r() - 0.5) * 0.7; oval(c, colors[light > 0.42 ? 3 : light > 0.05 ? 2 : light > -0.4 ? 1 : 0], px, py, 5.4, 2.1, Math.PI / 2 + (px - x) / rx * -0.9 + (r() - 0.5)); }
 }
-const GREEN = ['#17492f', '#22683f', '#349150', '#74bd5a'];
+export const GREEN = ['#17492f', '#22683f', '#349150', '#74bd5a'];
 export function mango(c) { // 250 by 216, the trunk at 100; its long branch to the right holds the swing at 178, 84
   c.fillStyle = across(c, 86, 116, [0, '#4a3029'], [0.55, '#8a624a'], [1, '#5c3f35']); c.beginPath(); c.moveTo(80, 216); c.quadraticCurveTo(92, 200, 90, 168); c.quadraticCurveTo(90, 130, 76, 100); c.lineTo(100, 96); c.lineTo(108, 122); c.quadraticCurveTo(140, 96, 194, 82); c.lineTo(196, 88); c.quadraticCurveTo(150, 104, 116, 144); c.quadraticCurveTo(112, 196, 126, 216); c.fill();
   c.strokeStyle = 'rgba(30,10,24,.3)'; c.lineWidth = 1; c.beginPath(); for (let i = 0; i < 9; i++) { const x = 92 + i * 2.7; c.moveTo(x, 130 + i % 3 * 10); c.quadraticCurveTo(x + 2, 170, x - 1 + i % 2 * 3, 206); } c.stroke();
@@ -132,11 +142,21 @@ export function ground(c, P, night, snow, h) { // WIDE by h, the wall at its top
   // two wheels went in through the gate; stones lead to the door
   if (!snow) for (const d of [0, 16]) { c.strokeStyle = 'rgba(110,64,44,.2)'; c.lineWidth = 4.6; c.beginPath(); c.moveTo(876 + d * 1.7, 2); c.quadraticCurveTo(880 + d, 40, 720 + d, 62 + d * 0.9); c.stroke(); }
   for (const [x, y] of [[599, 13], [602, 26], [618, 38], [648, 46], [684, 47], [718, 41], [752, 33], [788, 27], [826, 23], [864, 17]]) { const k = 0.7 + y / h * 0.6; oval(c, 'rgba(60,24,40,.26)', x + 1.4, y + 1.8, 13 * k, 4.4 * k); oval(c, snow ? '#dfe7f3' : night ? '#a08d9c' : '#cbbba8', x, y, 13 * k, 4.2 * k); oval(c, 'rgba(255,255,255,.3)', x + 2, y - 1, 9 * k, 2 * k); }
-  // grass along the wall and under the trees
-  const tuft = (x, y, k) => { for (let j = 0; j < 6; j++) line(c, snow ? '#ffffff' : ['#3f8f45', '#5daa4e', '#2f7440'][j % 3], 1.1 * k, [x + j * 1.4 * k, y], [x + (j - 2.5) * 2.5 * k + j * 0.8, y - (4 + r() * 5) * k]); }; if (!snow) for (const [x, y, rx, ry] of [[205, 30, 96, 13], [1048, 44, 74, 13], [20, 40, 90, 16], [1210, 30, 80, 14]]) { oval(c, night ? '#3d5a48' : '#7fae54', x, y, rx, ry); oval(c, night ? '#47664e' : '#93bf60', x + 8, y - 2, rx * 0.8, ry * 0.7); }
-  for (let i = 0; i < 90; i++) { const x = r() * WIDE; if (x > 838 && x < 962) continue; tuft(x, 5 + r() * 5, 0.9); } for (let i = 0; i < 60; i++) { const a = r() * 6.283, q = Math.sqrt(r()), [x, y, rx, ry] = [[205, 30, 100, 14], [1048, 44, 78, 14], [20, 40, 90, 16], [1210, 30, 80, 14]][i % 4]; tuft(x + Math.cos(a) * rx * q, y + Math.sin(a) * ry * q + 3, 1); }
-  c.fillStyle = down(c, 0, 16, [0, 'rgba(50,16,62,.4)'], [1, 'rgba(50,16,62,0)']); c.fillRect(0, 0, WIDE, 16); c.save(); c.globalAlpha = 0.34; c.fillStyle = c.createPattern(grain(), 'repeat'); c.fillRect(0, 0, WIDE, h); c.restore();
-  const page = night ? '29,27,38' : '60,58,69'; c.fillStyle = down(c, h - 15, h - 1, [0, `rgba(${page},0)`], [1, `rgb(${page})`]); c.fillRect(0, h - 15, WIDE, 16);
+  // two lawns with soft edges, one under the mango tree and one around the pond
+  const G = snow ? ['#e6eefb', '#ffffff', '#cfdcf0'] : night ? ['#3a5c4a', '#4d7657', '#2a4638'] : ['#6ba64a', '#93c662', '#4b8a3e'], blade = (x, y, l, i) => { c.strokeStyle = G[i % 3]; c.lineWidth = 1.1; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + (r() - 0.5) * 2, y - l * 0.6, x + (r() - 0.5) * l, y - l); c.stroke(); };
+  for (const [x, y, rx, ry, n] of [[196, 42, 150, 28, 420], [1098, 60, 168, 38, 560]]) {
+    const edge = (k, dy) => { c.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * 6.283, q = k * (1 + Math.sin(a * 5 + x) * 0.05 + Math.sin(a * 11) * 0.025); c.lineTo(x + Math.cos(a) * rx * q, y + dy + Math.sin(a) * ry * q); } c.fill(); }; c.fillStyle = 'rgba(80,40,30,.2)'; edge(1.02, 2.5); c.fillStyle = down(c, y - ry, y + ry, [0, G[2]], [0.45, G[0]], [1, G[1]]); edge(1, 0);
+    for (let i = 0; i < 26; i++) { const a = r() * 6.283, q = Math.sqrt(r()) * 0.8; oval(c, i % 2 ? 'rgba(255,255,170,.1)' : 'rgba(20,60,40,.1)', x + Math.cos(a) * rx * q, y + Math.sin(a) * ry * q, 14 + r() * 20, 3 + r() * 4); }
+    const all = Array.from({ length: n }, (_, i) => { const a = r() * 6.283, q = i % 3 ? Math.sqrt(r()) : 1; return [x + Math.cos(a) * rx * q, y + Math.sin(a) * ry * q + 2]; }).sort((a, b) => a[1] - b[1]); all.forEach(([px, py], i) => blade(px, py, 3.5 + r() * 3.5 + py / h * 2, i)); if (!snow) for (let i = 0; i < 34; i++) { const a = r() * 6.283, q = Math.sqrt(r()) * 0.92; c.fillStyle = ['#ffffff', '#ffd84a', '#ffb3d0'][i % 3]; dot(c, x + Math.cos(a) * rx * q, y + Math.sin(a) * ry * q, 0.9 + r() * 0.5); }
+  }
+  for (let i = 0; i < 60; i++) { const x = r() * WIDE; if (x > 340 && x < 680 || x > 838 && x < 962) continue; for (let j = 0; j < 5; j++) blade(x + j * 1.6, 16 + r() * 4, 4 + r() * 4, j); }
+  // shade: under the mango tree with spots of sun in it, before the house, and along the wall. At night the light falls out of the house instead
+  const dark = night ? '14,6,44' : '58,26,66', soft = (x, y, rx, ry, a, color = dark) => { c.save(); c.translate(x, y); c.scale(1, ry / rx); const g = c.createRadialGradient(0, 0, rx * 0.2, 0, 0, rx); g.addColorStop(0, `rgba(${color},${a})`); g.addColorStop(0.7, `rgba(${color},${a * 0.75})`); g.addColorStop(1, `rgba(${color},0)`); c.fillStyle = g; c.fillRect(-rx, -rx, rx * 2, rx * 2); c.restore(); };
+  soft(206, 44, 156, 27, 0.4); soft(1106, 50, 84, 15, 0.26); if (!night) for (let i = 0; i < 46; i++) { const a = r() * 6.283, q = Math.sqrt(r()); oval(c, 'rgba(255,244,190,.34)', 206 + Math.cos(a) * 128 * q, 44 + Math.sin(a) * 20 * q, 2.5 + r() * 6, 0.9 + r() * 1.7, r() * 0.4); }
+  c.fillStyle = down(c, 12, 34, [0, `rgba(${dark},.36)`], [1, `rgba(${dark},0)`]); c.beginPath(); c.moveTo(338, 12); c.lineTo(668, 12); c.lineTo(648, 34); c.lineTo(310, 34); c.fill();
+  if (night) { c.globalCompositeOperation = 'lighter'; for (const [x, y, rx, ry, a] of [[592, 30, 84, 20, 0.5], [516, 28, 110, 18, 0.34], [410, 26, 60, 13, 0.34], [846, 24, 54, 12, 0.26], [954, 24, 54, 12, 0.26]]) soft(x, y, rx, ry, a, '255,176,92'); c.globalCompositeOperation = 'source-over'; }
+  else { c.save(); c.globalCompositeOperation = 'lighter'; soft(760, 74, 300, 44, 0.12, '255,226,150'); c.restore(); }
+  c.fillStyle = down(c, 0, 18, [0, 'rgba(50,16,62,.42)'], [1, 'rgba(50,16,62,0)']); c.fillRect(0, 0, WIDE, 18); c.save(); c.globalAlpha = 0.34; c.fillStyle = c.createPattern(grain(), 'repeat'); c.fillRect(0, 0, WIDE, h); c.restore();
 }
 
 // ---- smaller things

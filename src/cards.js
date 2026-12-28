@@ -1,4 +1,5 @@
-// The cards on the start screen, one for each way to play, with a small moving picture. Only the chosen card moves.
+// The cards on the start screen, one for each way to play, with a small moving picture. Only the chosen card moves. The two in the yard,
+// for Amma and Thatha, both do.
 // Drawn in the game's own colours, with your own tuk and with whoever chases you in the town you are in.
 import { drawTuk } from './scene.js';
 import { CHASERS } from './chasers.js';
@@ -10,7 +11,7 @@ import * as T from './thatha.js';
 import { GLOW, lantern } from './lanternart.js';
 import { SHAPES } from './lantern.js';
 
-export const MODES = { race: 'Race', chase: 'Chase', eggs: 'Egg delivery', cook: 'Cook with Amma', lantern: 'Lantern night', sky: 'Firework show', daily: 'Daily race', trip: 'Road trip', friends: 'Friends' };
+export const MODES = { race: 'Race', chase: 'Chase', eggs: 'Egg delivery', sky: 'Firework show', daily: 'Daily race', trip: 'Road trip', friends: 'Friends' }, HOME = { cook: 'Cook with Amma', lantern: 'Make a lantern' };   // HOME: what you do in the yard
 const W = 140, H = 84, SIDE = 60, mod = (a, b) => ((a % b) + b) % b;   // every picture is drawn in this size, with some road to spare at the sides for a wide card
 const PATH = [[14, 66], [31, 50], [50, 58], [64, 38], [83, 46], [97, 26], [115, 34], [127, 17]];   // the eight towns
 
@@ -89,8 +90,8 @@ const DRAW = {
   },
 };
 
-export function createCards(box, state) { // `state` tells what the pictures show, and `calm` keeps them still
-  let was = '', drawn = 0, t = 1; const stamps = new Map(), of = m => box.querySelector(`#mode-${m}`)?.parentNode.querySelector('canvas');
+export function createCards(box, state, ways = Object.keys(MODES)) { // `state` tells what the pictures show, and `calm` keeps them still
+  let was = '', drawn = 0, t = 1, turn = 0, slow = 16, seen = true; const stamps = new Map(), of = m => box.querySelector(`canvas[data-way=${m}]`);
   function draw(m, s) {
     const cv = of(m); if (!cv || !cv.clientWidth) return; const d = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     const c = cv.getContext('2d'), k = Math.max(w / (W + 2 * SIDE), h / H, h < w / 2.4 ? 0 : w / W), P = colorsOf(s.place, s.night); c.setTransform(k, 0, 0, k, (w - W * k) / 2, h - H * k);
@@ -100,12 +101,12 @@ export function createCards(box, state) { // `state` tells what the pictures sho
       if (!o || o.z !== z) { o = document.createElement('canvas'); o.width = Math.ceil(sw * z); o.height = Math.ceil(sh * z); o.z = z; const q = o.getContext('2d'); q.scale(z, z); paint(q); stamps.set(key, o); } return o;
     });
   }
-  new ResizeObserver(() => { was = ''; }).observe(box);
+  new ResizeObserver(() => { was = ''; }).observe(box); new IntersectionObserver(l => { seen = l.at(-1).isIntersecting; }).observe(box);
   return {
     fresh() { stamps.clear(); was = ''; },   // the fonts are here
-    tick(now, dt, calm) { // 25 pictures a second are plenty for something this small
-      t += dt; if (calm) t = 1; if (now - drawn < 38) return; drawn = now; const s = state(), key = JSON.stringify(s);
-      if (key !== was) { was = key; for (const m of Object.keys(MODES)) draw(m, s); } else if (!calm) draw(s.mode, s);
+    tick(now, dt, calm) { // 25 pictures a second are plenty for something this small, and fewer where the phone has enough to do
+      t += dt; if (calm) t = 1; slow += (Math.min(dt * 1000, 120) - slow) * 0.06; if (!seen || now - drawn < Math.max(ways.length > 2 ? 38 : 24, slow > 22 ? slow * 3.6 : 0)) return; drawn = now; const s = state(), key = JSON.stringify(s);
+      if (key !== was) { was = key; for (const m of ways) draw(m, s); } else if (!calm) draw(s.mode || ways[turn++ % ways.length], s);   // in the yard they take turns
     },
   };
 }

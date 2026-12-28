@@ -82,7 +82,7 @@
     <div id="yard">
       <h2 id="yard-title" tabindex="-1">My yard <small id="yard-count"></small></h2>
       <p id="yard-say" role="status"></p>
-      <div id="yard-jobs"><button class="soft" id="yard-cook" type="button">Cook with Amma</button><button class="soft" id="yard-lantern" type="button">Make a lantern</button></div>
+      <div id="yard-jobs"><button id="yard-cook" type="button"><canvas data-way="cook" aria-hidden="true"></canvas><b>Cook with Amma</b><small></small></button><button id="yard-lantern" type="button"><canvas data-way="lantern" aria-hidden="true"></canvas><b>Make a lantern</b><small></small></button></div>
       <form id="sign" hidden><label for="sign-name" id="sign-ask"></label><input id="sign-name" type="text" maxlength="14" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button class="key">Go on</button></form>
       <form id="teach" hidden><label for="teach-line">What should your parrot say?</label><input id="teach-line" type="text" maxlength="40" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="done" placeholder="Machan, wash your tuk!"><button class="key" id="teach-go">Teach</button></form>
       <button class="key" id="yard-send" type="button">Invite a friend to my yard</button>

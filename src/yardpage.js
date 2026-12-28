@@ -49,6 +49,7 @@ export function createYardPage(game) { // game: { saved, save, sounds, wake, sho
   const kind = id => G.gift(id), upper = t => t[0].toUpperCase() + t.slice(1);
   function hello() {
     if (guest) return say(guest.gave ? `${guest.name} will find it when they look at their yard. Come back tomorrow with another gift.` : `Drag to look around. Tap anything. Then leave ${guest.name} a gift.`); const t = closest(saved); say(`${total(saved) ? 'Drag to look around. Tap anything.' : 'This is your place. What you do in the game fills it up.'} ${t ? `Next up: ${t.name}. ${nextUp(saved, t)}` : 'Everything is here. What a yard!'}`); }
+  const WILD = { peacock: 'The peacock thinks that this is his yard. Tap him and he opens his tail.', pond: 'The lotus pond. Tap the water and a fish jumps.', squirrel: 'He steals the mangoes and thinks nobody has seen it.' };   // they live here, nobody has to win them
   // Amma and Thatha ask, and then there is a button on the picture. A second tap on them does the same.
   const JOBS = { amma: ['Cook with Amma', () => game.cook()], thatha: ['Make a lantern', () => game.lantern()] };
   function offer(id) { const job = !guest && JOBS[id], b = $('yard-ask'); b.hidden = !job; if (job) { b.textContent = job[0]; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } }
@@ -96,6 +97,7 @@ export function createYardPage(game) { // game: { saved, save, sounds, wake, sho
   const brought = () => G.visits(saved).map(v => ({ ...v, shout: `${v.who.name}!` }));
   function moved(what, x) { // the yard tells what happened in it
     if (what === 'gift') { mark(guest ? null : x.id); say(x.line); }
+    else if (what === 'spot' && WILD[x]) { mark(x); say(WILD[x]); }
     else if (what === 'spot' && guest) { mark(x); say(x === 'parrot' && guest.line ? `The parrot of ${guest.name} says: "${guest.line}"` : x === 'tuk' ? `The tuk of ${guest.name}. Tap it for the horn.` : x === 'amma' ? `The Amma of ${guest.name}. She likes visitors.` : x === 'thatha' ? `The Thatha of ${guest.name}. He makes the lanterns.` : kind(x) ? `${guest.gifts[x] ? 'Gifts from friends.' : 'Your gift!'}` : G.guestLine(guest.name, x, guest.levels[x])); }
     else if (what === 'spot' && kind(x)) { mark(x); say(`${G.giftLine(saved, x)}${x !== 'parrot' || !saved.yard.gifts.n.parrot ? '' : saved.yard.line ? ` ${saved.yard.gifts.n.parrot > 1 ? 'They say' : 'It says'}: "${saved.yard.line}"` : ` Teach ${saved.yard.gifts.n.parrot > 1 ? 'them' : 'it'} to talk!`}`); }
     else if (what === 'spot' && JOBS[x] && on === x) JOBS[x][1]();
@@ -116,7 +118,7 @@ export function createYardPage(game) { // game: { saved, save, sounds, wake, sho
     $('yard-title').focus({ preventScroll: true }); if (place && !list.length && !visits.length) yard.see(place);
   }
   function own() { // what only the owner sees
-    game.sounds.voices();
+    game.sounds.voices(); for (const [id, t] of Object.entries(game.jobs())) $(`yard-${id}`).lastElementChild.textContent = t;
     for (const id of ['things', 'yard-send', 'yard-jobs']) $(id).hidden = !!guest; $('sign').hidden = true; after = null; $('yard-title').firstChild.textContent = guest ? `${guest.name}'s yard ` : 'My yard ';
   }
   function call(v) { // you came in through a friend's link

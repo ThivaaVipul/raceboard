@@ -90,7 +90,7 @@ function layout() {
 new ResizeObserver(() => scene.resize()).observe($('stage'));
 new ResizeObserver(() => { if (race?.phase === 'wait') layout(); }).observe($('wait'));
 addEventListener('resize', layout); visualViewport?.addEventListener('resize', layout);
-Promise.allSettled([document.fonts?.load('800 15px "Baloo Thambi 2"', 'தே'), document.fonts?.load('800 15px "Baloo Thambi 2"', 'a')]).then(() => document.fonts?.ready).then(() => { scene.cache.clear(); cards.fresh(); layout(); });
+Promise.allSettled([document.fonts?.load('800 15px "Baloo Thambi 2"', 'தே'), document.fonts?.load('800 15px "Baloo Thambi 2"', 'a')]).then(() => document.fonts?.ready).then(() => { scene.cache.clear(); cards.fresh(); jobs.fresh(); layout(); });
 const theme = () => { const t = document.documentElement.dataset.theme; scene.setNight(t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches); };
 theme(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', theme);
 new MutationObserver(theme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -105,7 +105,7 @@ for (const i of $('colors').querySelectorAll('input')) i.ariaLabel = i.value;
 let friends = null, install = null;
 // The ways to play are cards. Tap one to choose it and Play to start; a tap on the chosen card starts too.
 for (const k of ['mode', 'before']) if (!MODES[saved[k]] || saved[k] === 'friends' && !possible || k === 'before' && saved[k] === 'daily') saved[k] = 'race';
-$('modes').innerHTML = radios('mode', Object.entries(MODES).filter(([k]) => k !== 'friends' || possible), (k, v) => `<canvas aria-hidden="true"></canvas><b>${v}</b><small id="sub-${k}"></small>`);
+$('modes').innerHTML = radios('mode', Object.entries(MODES).filter(([k]) => k !== 'friends' || possible), (k, v) => `<canvas data-way="${k}" aria-hidden="true"></canvas><b>${v}</b><small id="sub-${k}"></small>`);
 [...$('modes').children].forEach((l, i) => l.style.setProperty('--i', i));
 const cards = createCards($('modes'), () => {
   const on = new Date(), feast = scene.feast && FESTIVALS[scene.feast.id];
@@ -115,6 +115,8 @@ const cards = createCards($('modes'), () => {
 // Somebody new sees their tuk, one line and Play. The rest comes after the first race, or at a tap.
 const isNew = () => !saved.all && !saved.races && !saved.chase.runs && !saved.eggs.runs && !saved.sky.shows && !saved.cook.plates && !saved.lanterns.total && !saved.days.length;
 let hint = false;
+const jobs = createCards($('yard-jobs'), () => ({ place: 'colombo', night: scene.night }), ['cook', 'lantern']);   // what you do in the yard: with Amma, and with Thatha
+const jobSub = () => ({ cook: saved.cook.plates ? known(saved) < MEALS.length ? `${known(saved)} of ${MEALS.length} recipes` : `${meals(saved.cook.plates)} so far` : 'Rice and curry', lantern: saved.lanterns.total ? L.known(saved) < L.SHAPES.length ? `${L.known(saved)} of ${L.SHAPES.length} shapes` : `${L.many(saved.lanterns.total)} so far` : 'Made of paper' });
 const afterDaily = () => { if (saved.mode === 'daily' && todays()?.done) saved.mode = saved.before; };   // done for today: Play goes back to what you played before
 function choose(mode, glide = true) {
   if (mode !== 'daily') saved.before = mode; saved.mode = mode; save(); const i = $(`mode-${mode}`); i.checked = true; const box = $('modes'), l = i.parentNode;
@@ -122,13 +124,13 @@ function choose(mode, glide = true) {
 }
 function play() {
   wake(); hint = false; const had = todays();
-  ({ race: begin, chase: beginChase, eggs: () => delivery.begin(), sky: () => fireshow.begin(), cook: () => kitchen.begin(), lantern: () => workshop.begin(), daily: () => had?.done ? showDaily(had, false) : beginDaily(), trip: () => journey.open(), friends: () => friends.ask(null) })[saved.mode]();
+  ({ race: begin, chase: beginChase, eggs: () => delivery.begin(), sky: () => fireshow.begin(), daily: () => had?.done ? showDaily(had, false) : beginDaily(), trip: () => journey.open(), friends: () => friends.ask(null) })[saved.mode]();
 }
 const wash = createWash({ mud, scene, sounds, save, view: () => view, stage: $('stage'), button: $('wash'), say: t => { $('trim-say').textContent = t; }, shine() { hop(9); for (let i = 0; i < (scene.calm ? 0 : 16); i++) { const s = scene.s; scene.bits.push({ star: true, x: scene.W / 2 + (Math.random() - 0.5) * 130 * s, y: scene.laneY(2) - (10 + Math.random() * 85) * s, vx: (Math.random() - 0.5) * 40 * s, vy: -(10 + Math.random() * 40) * s, g: 20 * s, r: (3 + Math.random() * 6) * s, life: 0.5 + Math.random() * 0.8, max: 1.3, color: i % 3 ? '#fff7e6' : '#ffcf24' }); } } });
 const garage = createGarage({ saved, save, wash, wake, sounds, show, home: () => goHome(), view: () => view,
   hop: v => { if (race) { if (!scene.calm) race.hopV = v * 15; } else hop(v); }, sparkle: () => scene.sparks(3, race ? meX() : scene.W / 2, 16) });
 let fromYard = '';   // started from the yard: then you also go back there
-const yard = createYardPage({ saved, save, sounds, wake, show, view: () => view, home: () => goHome(), leave: () => goHome(), room: () => friends.inRoom(), calm: () => scene.calm, colors: COLORS, toast: (...a) => toast(...a), share: t => share(t), cook: () => { fromYard = 'food'; kitchen.begin(); }, lantern: () => { fromYard = 'lanterns'; workshop.begin(); }, yard: o => createYard(scene, { saved, mud, sounds, ...o }) });
+const yard = createYardPage({ saved, save, sounds, wake, show, view: () => view, home: () => goHome(), leave: () => goHome(), room: () => friends.inRoom(), calm: () => scene.calm, colors: COLORS, toast: (...a) => toast(...a), share: t => share(t), jobs: jobSub, cook: () => { fromYard = 'food'; kitchen.begin(); }, lantern: () => { fromYard = 'lanterns'; workshop.begin(); }, yard: o => createYard(scene, { saved, mud, sounds, ...o }) });
 const award = () => { const had = garage.award(); yard.award(); return had; };   // what the race brought you: for your tuk, and for your yard
 // ---- festivals: the road dresses up by itself. A link with #fest-vesak and so on shows one early, for as long as the page is open.
 let early = null;
@@ -149,11 +151,11 @@ function home(note) {
   $('levels').style.setProperty('--at', Object.keys(M.LEVELS).indexOf(saved.level));
   const fresh = isNew(), was = document.body.hasAttribute('data-new'), done = !!todays()?.done, streak = D.streakOf(saved.days, today()), n = stamps(saved.trip), who = CHASERS[saved.place], best = saved.chase.best[saved.place], next = nextLeg(saved.trip);
   document.body.toggleAttribute('data-new', fresh); if (!fresh && !saved.met) { saved.met = hint = true; save(); }
-  const sub = { race: saved.best ? `Best ${Math.round(saved.best)} wpm` : 'Three rivals', chase: best ? `Best ${C.far(best)}` : big(who.name), eggs: saved.eggs.best ? `Best ${E.eggs(saved.eggs.best)}`  : 'Drive gently', sky: saved.sky.rockets ? `${rockets(saved.sky.rockets)} so far` : 'Just relax', cook: saved.cook.plates ? known(saved) < MEALS.length ? `${known(saved)} of ${MEALS.length} recipes` : `${meals(saved.cook.plates)} so far` : 'Rice and curry', lantern: saved.lanterns.total ? L.known(saved) < L.SHAPES.length ? `${L.known(saved)} of ${L.SHAPES.length} shapes` : `${L.many(saved.lanterns.total)} so far` : 'Made of paper', daily: done ? 'Done today' : streak > 1 ? `${streak} days in a row` : 'New today', trip: next === null ? 'You made it!' : n ? `${n} of ${ROUTE.length} stamps` : 'Eight towns', friends: 'Send a link' };
+  const sub = { race: saved.best ? `Best ${Math.round(saved.best)} wpm` : 'Three rivals', chase: best ? `Best ${C.far(best)}` : big(who.name), eggs: saved.eggs.best ? `Best ${E.eggs(saved.eggs.best)}`  : 'Drive gently', sky: saved.sky.rockets ? `${rockets(saved.sky.rockets)} so far` : 'Just relax', daily: done ? 'Done today' : streak > 1 ? `${streak} days in a row` : 'New today', trip: next === null ? 'You made it!' : n ? `${n} of ${ROUTE.length} stamps` : 'Eight towns', friends: 'Send a link' };
   for (const m of Object.keys(MODES)) if ($(`sub-${m}`)) $(`sub-${m}`).textContent = sub[m];
   $('mode-daily').parentNode.classList.toggle('news', !done); $('start').classList.remove('call');
   $('note').textContent = note || (fresh ? 'Type the words to drive. The first race learns your speed.' : hint ? touch ? 'Swipe the cards and pick how to play.' : 'Pick a card, then press Play.' : {
-    race: saved.races ? `You usually type ${Math.round(M.usualSpeed(recent(), touch))} words a minute.` : 'The first race learns your speed.', chase: `${big(who.name)} ${isOf(who)} behind you here.`, eggs: 'No clock. A slip breaks eggs, so take your time.', sky: 'No race and no clock. Every clean word fires a rocket.', cook: 'No clock. Your letters do the cooking.', lantern: 'No clock. Your letters make a paper lantern.',
+    race: saved.races ? `You usually type ${Math.round(M.usualSpeed(recent(), touch))} words a minute.` : 'The first race learns your speed.', chase: `${big(who.name)} ${isOf(who)} behind you here.`, eggs: 'No clock. A slip breaks eggs, so take your time.', sky: 'No race and no clock. Every clean word fires a rocket.',
     daily: done ? 'You have done this one. See how it went.' : 'The same text for everyone, today only.', trip: next === null ? 'You drove all the way to Jaffna.' : `Next stop: ${PLACES[ROUTE[next].place].name}.`, friends: 'Race together, or get chased together.' }[saved.mode]);
   $('start').textContent = saved.mode === 'daily' && done ? 'See result' : 'Play'; $('start').ariaLabel = `${$('start').textContent}, ${MODES[saved.mode]}`;
   garage.paint(); yard.paint(); dress(); if (!fresh) choose(saved.mode, false);
@@ -743,7 +745,7 @@ function step(dt) {
   const keen = view === 'race' && !race?.own && race?.phase === 'go' && !race.stop && !document.hidden ? Math.max(0, Math.min(1, (race.run.streak - 13) / 40)) : 0; clapping(crowd.step(race?.stop ? 0 : dt, move, keen, view === 'race' && (race?.ride.up || race?.ride.bow)) * (document.hidden || race?.stop || view !== 'race' ? 0 : 1));
   rain(scene.raining && view !== 'yard' && !race?.own && !race?.stop && !document.hidden ? view === 'race' ? 1 : 0.55 : 0);
   scene.frame(dt, move, tuks, line, gate);
-  if (view === 'home' && !document.body.hasAttribute('data-new')) cards.tick(now, dt, scene.calm);
+  if (view === 'home' && !document.body.hasAttribute('data-new')) cards.tick(now, dt, scene.calm); else if (view === 'yard') jobs.tick(now, dt, scene.calm);
 }
 // Friends on the starting line: they drive in when they join, hop when they are ready and drive off when they leave.
 function park(dt, x0, tuks) {
@@ -826,7 +828,7 @@ friends = createFriends({
     if (view === 'result' && !race.podium) chase ? roomTable(false) : table(false);
   },
 });
-createProgress({ eggs() { saved.mode = 'eggs'; save(); delivery.begin(); }, sky() { saved.mode = 'sky'; save(); fireshow.begin(); }, cook(id) { saved.mode = 'cook'; save(); kitchen.begin(id); }, lantern(id) { saved.mode = 'lantern'; save(); workshop.begin(id); }, saved, touch, show, wake, begin, self: beginSelf, home: goHome, view: () => view, reached, trip: () => journey.open(), chase(place) { saved.place = place; saved.mode = 'chase'; save(); beginChase(); } });
+createProgress({ eggs() { saved.mode = 'eggs'; save(); delivery.begin(); }, sky() { saved.mode = 'sky'; save(); fireshow.begin(); }, cook(id) { kitchen.begin(id); }, lantern(id) { workshop.begin(id); }, saved, touch, show, wake, begin, self: beginSelf, home: goHome, view: () => view, reached, trip: () => journey.open(), chase(place) { saved.place = place; saved.mode = 'chase'; save(); beginChase(); } });
 const journey = createJourney({ saved, save, wake, sounds, show, share, race: beginLeg, home: () => goHome(), view: () => view, calm: () => scene.calm });
 function invited() { // a link in somebody's shared daily result, in the language they raced
   const pack = location.hash.match(/^#daily-?([a-z]*)$/)?.[1]; if (pack == null || view !== 'home') return;
