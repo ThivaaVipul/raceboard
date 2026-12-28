@@ -27,7 +27,7 @@ export const total = saved => THINGS.reduce((n, t) => n + levelOf(saved, t), 0);
 
 export function firstYard(saved) { // `seen`: what you had when you last looked. `gate`: the best stamp of every town, also after a new trip
   const y = saved.yard, whole = n => Number.isInteger(n) && n > 0 ? n : 0;
-  saved.yard = { seen: Object.fromEntries(THINGS.map(t => [t.id, Math.min(t.steps.length, whole(y?.seen?.[t.id]))])), gate: ROUTE.map((_, i) => { const x = y?.gate?.[i]; return x === 1 || x === 2 ? x : saved.trip.trips > 0 ? 1 : 0; }) }; keepGate(saved);
+  saved.yard = { seen: Object.fromEntries(THINGS.map(t => [t.id, Math.min(t.steps.length, whole(y?.seen?.[t.id]))])), gate: ROUTE.map((_, i) => { const x = y?.gate?.[i]; return x === 1 || x === 2 ? x : saved.trip.trips > 0 ? 1 : 0; }) }; keepGate(saved); return y;
 }
 export function keepGate(saved) { saved.trip.got.forEach((x, i) => { if (x > saved.yard.gate[i]) saved.yard.gate[i] = x; }); }
 // What came since you last looked: [{ id, from, to }], in the order they stand in the list.

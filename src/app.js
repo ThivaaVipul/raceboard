@@ -22,6 +22,7 @@ import { createGarage } from './garage.js';
 import { createMud } from './mud.js';
 import { createWash } from './wash.js';
 import { firstYard, keepGate } from './yard.js';
+import { firstGifts, isYard, readYard } from './gifts.js';
 import { createYardPage } from './yardpage.js';
 import { createYard } from './yardworld.js';
 import { createCrowd } from './crowd.js';
@@ -45,7 +46,7 @@ const KEY = 'raceboard.v1', saved = { pack: 'english', level: 'even', color: 're
 try { // the second key is from before the game was renamed
   Object.assign(saved, JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('takatuk.v1') || '{}')); } 
 catch { /* private window: play without memory */ }
-firstRuns(saved); firstLook(saved); firstTrip(saved); firstGhosts(saved); C.firstChase(saved); E.firstEggs(saved); R.firstWheels(saved); firstShow(saved); firstYard(saved);
+firstRuns(saved); firstLook(saved); firstTrip(saved); firstGhosts(saved); C.firstChase(saved); E.firstEggs(saved); R.firstWheels(saved); firstShow(saved); firstGifts(saved, firstYard(saved));
 const mud = createMud(saved.mud);
 if (!PACKS[saved.pack]) saved.pack = 'english';
 if (!M.LEVELS[saved.level]) saved.level = 'even';
@@ -122,7 +123,7 @@ function play() {
 const wash = createWash({ mud, scene, sounds, save, view: () => view, stage: $('stage'), button: $('wash'), say: t => { $('trim-say').textContent = t; }, shine() { hop(9); for (let i = 0; i < (scene.calm ? 0 : 16); i++) { const s = scene.s; scene.bits.push({ star: true, x: scene.W / 2 + (Math.random() - 0.5) * 130 * s, y: scene.laneY(2) - (10 + Math.random() * 85) * s, vx: (Math.random() - 0.5) * 40 * s, vy: -(10 + Math.random() * 40) * s, g: 20 * s, r: (3 + Math.random() * 6) * s, life: 0.5 + Math.random() * 0.8, max: 1.3, color: i % 3 ? '#fff7e6' : '#ffcf24' }); } } });
 const garage = createGarage({ saved, save, wash, wake, sounds, show, home: () => goHome(), view: () => view,
   hop: v => { if (race) { if (!scene.calm) race.hopV = v * 15; } else hop(v); }, sparkle: () => scene.sparks(3, race ? meX() : scene.W / 2, 16) });
-const yard = createYardPage({ saved, save, sounds, wake, show, view: () => view, home: () => goHome(), leave: () => goHome(), room: () => friends.inRoom(), calm: () => scene.calm, yard: o => createYard(scene, { saved, mud, sounds, ...o }) });
+const yard = createYardPage({ saved, save, sounds, wake, show, view: () => view, home: () => goHome(), leave: () => goHome(), room: () => friends.inRoom(), calm: () => scene.calm, colors: COLORS, toast: (...a) => toast(...a), share: t => share(t), yard: o => createYard(scene, { saved, mud, sounds, ...o }) });
 const award = () => { const had = garage.award(); yard.award(); return had; };   // what the race brought you: for your tuk, and for your yard
 // ---- festivals: the road dresses up by itself. A link with #fest-vesak and so on shows one early, for as long as the page is open.
 let early = null;
@@ -393,6 +394,9 @@ async function share(text) {
 const others = c => Object.keys(COLORS).filter(x => x !== c);
 let dared = null;
 function challenged() { // somebody opened such a link
+  if (isYard(location.hash) && !friends.inRoom() && view !== 'race') {
+    const v = readYard(location.hash); race = shown = dared = null; clearInterval(clockT); parked.clear(); if (v) yard.visit(v); else { history.replaceState(null, '', location.pathname); goHome(); toast('That yard link is broken. Ask your friend to send it again.', 5000); } return true;
+  }
   if ((C.isChase(location.hash) || E.isEggs(location.hash)) && !friends.inRoom() && view !== 'race') return chaseDared();
   if (!isDare(location.hash) || friends.inRoom() || view === 'race') return false;
   const d = readDare(location.hash, BOOK);
@@ -538,7 +542,7 @@ $('paused').onclick = resume;
 $('keys').onclick = () => { $('type').blur(); resume(); };   // some phones hide the keyboard without telling the page
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); mute(); } friends.away(document.hidden); if (!document.hidden && view === 'home') home(); });
 for (const b of ['quit', 'keys', 'paused', 'wait-go', 'wait-invite']) $(b).addEventListener('pointerdown', e => e.preventDefault());
-const goHome = () => { race = shown = dared = null; if (isDare(location.hash) || C.isChase(location.hash) || E.isEggs(location.hash)) history.replaceState(null, '', location.pathname); clearInterval(clockT); parked.clear(); hush(); $('type').blur(); afterDaily(); show('home'); home(); install?.settle(); };
+const goHome = () => { race = shown = dared = null; if (isDare(location.hash) || C.isChase(location.hash) || E.isEggs(location.hash) || isYard(location.hash)) history.replaceState(null, '', location.pathname); clearInterval(clockT); parked.clear(); hush(); $('type').blur(); afterDaily(); show('home'); home(); install?.settle(); };
 const toMap = () => { race = shown = null; hush(); $('type').blur(); journey.open(); };
 const leave = () => { save(); if (view === 'race' && race?.sky?.show.rockets) return fireshow.end(race); if (view === 'race' && race?.leg != null) return toMap(); if (!friends.inRoom()) return goHome(); const quit = race?.phase !== 'end'; race = null; $('type').blur(); friends.back(quit); };
 $('react').addEventListener('pointerdown', e => { e.preventDefault(); wake(); });
@@ -812,4 +816,4 @@ function loop(now) { const dt = Math.min(0.05, Math.max(0.001, (now - last) / 10
 paintSound(); afterDaily(); home(); show('home');
 install = createInstall({ saved, save, touch, toast, view: () => view, installed() { toast('Raceboard is on your home screen.', 4000); sounds.win(); scene.confetti(); } });
 if (!navigator.onLine) toast('You are offline. You can still race alone.', 3500);
-if (arrive() && saved.name) friends.enter(codeFrom(location.hash)); requestAnimationFrame(loop);
+if (arrive() && saved.name) friends.enter(codeFrom(location.hash)); else yard.check(); requestAnimationFrame(loop);

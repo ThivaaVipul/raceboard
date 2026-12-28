@@ -27,6 +27,7 @@
 - **Two wheels.** Type 20 letters without a slip and your tuk tips up onto two wheels, with sparks on the road and a cheering crowd. The longer you stay clean, the higher it leans. One slip and it bounces back down. It works in every way to play, and your longest ride is on **Progress**.
 - **Muddy tuk.** Driving makes your tuk dusty, and rain makes it muddy. In **My tuk** you rub it clean with your finger, or tap **Wash it**.
 - **My yard.** A small home of your own, with your tuk parked in it. What you do in the game fills it up: cups for wins, hens from Egg delivery, leftover rockets, the towns of the road trip on the gate, a tree that grows with every daily race, a dog, washing, flowers, tea and kites. Drag to look around, tap anything and it answers. There are 63 things to collect.
+- **Visit a friend's yard.** Send your yard as a link. Your friend walks around in it, taps things and leaves you a gift: a mango, a clay lamp, a balloon, a parrot, a wooden elephant or a ball. The next time you look, their tuk stops behind your wall and throws it over.
 - **Progress.** Your speed over time, a keyboard that shows which letters slip, a race to practise them, and your best races to try again. It stays on your device.
 - **Honk.** Every tuk colour has its own horn, from the plain peep-peep to an old rubber bulb. Tap a friend's tuk to honk at them, or send everyone a 😂 🔥 😭 👏. Nobody hears it while they are typing.
 - **On your phone.** Tap **Get app** for an icon on the home screen, no browser bars, and racing alone without internet. New versions arrive by themselves, between races. Brave on Android can only make a shortcut that opens in the browser; Chrome installs the full app.
@@ -40,6 +41,8 @@ Swipes, suggestions and pasted words do not count, so every letter is tapped.
 Racing alone uses no server, account or tracking. Your speeds, slips and choices stay in your browser's storage, and the fonts are served from this repo.
 
 A challenge link holds the name you typed, your tuk's colour, the place, which text it was and when you finished each word. It is all in the link itself, so only people you send it to can see it.
+
+A yard link holds the name you typed, your tuk and what stands in your yard, again in the link itself. Gifts wait in Firebase, in a mailbox with a random six-letter name that is part of the link. A gift holds the giver's name, their tuk's colour and decorations, what it is and when it was left. Anyone with the link can see these, and they stay there. The game looks into your mailbox only after you have sent your yard to somebody.
 
 A friend room uses Google's Firebase to pass messages between players: the name you type, your tuk's colour and decorations, your usual speed, how far along the text you are, your wins and points, and your latest honk or reaction. Anyone with the room's link can see these. Your entry is removed when you leave or close the page. Nothing you type is sent, only how many letters you have done.
 
@@ -78,7 +81,9 @@ To try friend rooms on your own computer, also run `npm run rooms`, which starts
 | `src/yard.js` | What stands in your yard and what brings it there. No page code, fully tested |
 | `src/yardart.js` | The drawings of the yard: the house, the shelf, the gate, the trees and all that stands around |
 | `src/yardworld.js` | The living yard: the camera, the hens, the dogs, the weather and what answers when you tap it |
-| `src/yardpage.js` | The page around the yard and its news on the result screen |
+| `src/yardpage.js` | The page around the yard, visits to a friend's yard, and the news on the result screen |
+| `src/gifts.js` | The rules of visiting: a yard inside a link, the gifts and who brought them. No page or network code, fully tested |
+| `src/post.js` | Leaves a gift in a friend's mailbox and looks into your own, loaded only when needed |
 | `src/wheels.js` | The rules and the balance of driving on two wheels. No page code, fully tested |
 | `src/under.js` | What shows when a tuk leans: its floor, axle and slanted wheels |
 | `src/crowd.js` | The people on the pavement who cheer for you |

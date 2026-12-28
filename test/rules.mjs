@@ -1,6 +1,7 @@
 // Tries to break into a room. Needs the emulator: npm run rooms
 import { gridFor, packSpot, toTime } from '../src/together.js';
 import { pack } from '../src/rooms.js';
+import { packGift } from '../src/gifts.js';
 const DB='http://127.0.0.1:9000',NS='?ns=demo-raceboard-default-rtdb';
 const user=async()=>{const r=await(await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo',{method:'POST',headers:{'content-type':'application/json'},body:'{"returnSecureToken":true}'})).json();return{id:r.localId,t:r.idToken}};
 const put=async(u,path,v)=>(await fetch(`${DB}/${path}.json${NS}${u?'&auth='+u.t:''}`,{method:v===null?'DELETE':'PUT',body:v===null?undefined:JSON.stringify(v)})).ok;
@@ -32,5 +33,8 @@ await t('bad pack',false,put(a,R+'/set',{pack:'x',fair:true}));
 await t('bad code',false,put(a,'rooms/ABC/players/'+a.id,P));
 await t('wipe room',false,put(a,R,null));await t('root write',false,put(a,'x',1));
 await t('read signed out',false,get(null,R));await t('list rooms',false,get(a,'rooms'));await t('read room',true,get(a,R));
-console.log('rules:',bad?bad+' wrong':'28 checks ok');
+// a mailbox for gifts is a room nobody drives in: friends put something in, nobody takes out what another put there
+const box='rooms/'+[...crypto.getRandomValues(new Uint8Array(6))].map(n=>String.fromCharCode(97+n%26)).join(''),gift={...packGift('ball',{name:'Selvi',color:'pink',look:[5,5,5,5]}),joined:{'.sv':'timestamp'}};
+await t('a gift',true,put(b,box+'/players/'+b.id,gift));await t('a gift for somebody else to give',false,put(b,box+'/players/'+a.id,gift));await t('take a gift away',false,put(a,box+'/players/'+b.id,null));await t('look into the mailbox',true,get(a,box+'/players'));await t('look signed out',false,get(null,box+'/players'));
+console.log('rules:',bad?bad+' wrong':'33 checks ok');
 process.exitCode = bad ? 1 : 0;

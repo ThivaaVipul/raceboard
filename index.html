@@ -81,7 +81,12 @@
     <div id="yard">
       <h2 id="yard-title" tabindex="-1">My yard <small id="yard-count"></small></h2>
       <p id="yard-say" role="status"></p>
-      <div id="things"></div>
+      <form id="sign" hidden><label for="sign-name" id="sign-ask"></label><input id="sign-name" type="text" maxlength="14" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button class="key">Go on</button></form>
+      <button class="key" id="yard-send" type="button">Invite a friend to my yard</button>
+      <div id="things" class="cards"></div>
+      <h3 id="gifts-title"></h3>
+      <div id="gifts" class="cards"></div>
+      <button class="key" id="yard-give" type="button" hidden></button>
       <button class="key big" id="yard-done" type="button">Done</button>
     </div>
 
