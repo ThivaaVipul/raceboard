@@ -94,6 +94,7 @@ To try friend rooms on your own computer, also run `npm run rooms`, which starts
 | `src/workshopart.js` | The veranda at night, the table and the tools |
 | `src/lanternart.js` | The eight lanterns, from bare sticks to glowing paper |
 | `src/thatha.js` | Thatha, at his table and on his bench in the yard |
+| `src/back.js` | The back button of an Android phone goes one step back in the game |
 | `src/bubble.js` | What Amma and Thatha say while you type |
 | `src/food.js` | The food, whole, cut and cooked, the plate and the dinner table |
 | `src/move.js` | Brings progress along from the old address, inside the link. No page code, fully tested |
@@ -138,6 +139,8 @@ To try friend rooms on your own computer, also run `npm run rooms`, which starts
 ## Friend rooms on your own Firebase
 
 `npm run setup:firebase` signs you in to Google and makes everything rooms need on the free plan: a project, a Realtime Database in Singapore with the rules from `database.rules.json`, sign-in without an account, and a web app. It writes the public settings into `src/config.js`. If it stops halfway, run it again and it carries on. If your Google account has no projects left, it lists the ones you have and lets you share one that has no database yet; `npm run setup:firebase -- --another-account` signs in with a different account instead. Needs Node 20 or later.
+
+`android/` is the Android app: raceboard.web.app, full screen, in the phone's own browser (a Trusted Web Activity). It has no code of its own, only settings and pictures, so an update of the game needs no new app. `.github/workflows/android.yml` builds it, and signs it for Google Play once the secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` are set. `.well-known/assetlinks.json` names the keys the site trusts; without them the app shows an address bar.
 
 `scripts/connect-hosting.sh`, run once in Google Cloud Shell, lets the workflow of this repository publish to Firebase Hosting. No key is made: Google trusts the main branch of this repository, and only for Hosting.
 

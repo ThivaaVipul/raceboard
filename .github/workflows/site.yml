@@ -19,7 +19,7 @@ jobs:
       - run: npm test
       - name: Collect the site
         run: |
-          mkdir site && cp -r index.html manifest.webmanifest sw.js logo.svg share.jpg style.css src fonts sounds icons vendor site/
+          mkdir site && cp -r index.html manifest.webmanifest sw.js logo.svg share.jpg style.css src fonts sounds icons vendor privacy .well-known site/
           sed -i "s/const VERSION = 'dev'/const VERSION = '${GITHUB_SHA::12}'/" site/sw.js
           grep -q "'${GITHUB_SHA::12}'" site/sw.js
       - name: Collect the page that sends people on from the old address
@@ -31,6 +31,7 @@ jobs:
         with:
           name: site
           path: site
+          include-hidden-files: true
       - uses: actions/upload-pages-artifact@v5
         with:
           path: old

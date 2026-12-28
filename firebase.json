@@ -2,7 +2,7 @@
   "hosting": {
     "site": "raceboard",
     "public": "site",
-    "ignore": ["**/.*", "**/gha-creds-*.json"],
+    "ignore": ["**/gha-creds-*.json"],
     "headers": [
       { "source": "**", "headers": [
         { "key": "Cache-Control", "value": "no-cache" },

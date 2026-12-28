@@ -38,6 +38,7 @@ import { FESTIVALS, festivalOn } from './festivals.js';
 import { createJourney } from './journey.js';
 import { BOOK, ROUTE, baseOf, finishLeg, firstTrip, nextLeg, stamps, textFor, tripRivals } from './trip.js';
 import { arriveFrom } from './move.js';
+import { createBack } from './back.js';
 import { makeCode, codeFrom, cleanName, along, say, isAre, packUsual, SAYS } from './rooms.js';
 
 const $ = id => document.getElementById(id);
@@ -70,9 +71,11 @@ const parked = new Map();   // friends' tuks in the room, by player
 let view = 'home', race = null, lined = { me: 'red', others: [] }, field = '', cruise = 0, homeHop = 0, homeV = 0, lastPlace = 0;
 
 // ---- views and sizes
+const BACK = { race: 'quit', result: 'change', lobby: 'leave', join: 'join-back', dare: 'dare-back', progress: 'progress-back', garage: 'garage-done', yard: 'yard-done', trip: 'trip-back' };
+const back = createBack({ on: touch, away: () => view !== 'home', go() { $(BACK[view])?.click(); } });   // what the phone's back button presses
 function show(v) {
   view = v; document.body.dataset.view = v; document.body.toggleAttribute('data-chase', !!race?.chase); document.body.toggleAttribute('data-eggs', !!race?.eggs); document.body.toggleAttribute('data-sky', !!race?.sky); document.body.toggleAttribute('data-cook', !!race?.cook); document.body.toggleAttribute('data-lantern', !!race?.lantern); if (v === 'result') { $('r-time').previousElementSibling.textContent = race?.sky ? 'grand finales' : race?.cook ? `of ${MEALS.length} recipes` : race?.lantern ? `of ${L.SHAPES.length} shapes` : race?.eggs ? 'shops' : 'seconds'; $('r-speed').previousElementSibling.textContent = race?.sky ? 'rockets' : race?.cook ? 'meals cooked' : race?.lantern ? 'lanterns made' : 'words a minute'; $('bill').ariaLabel = race?.cook ? 'How every dish turned out' : 'What every shop got'; } document.body.toggleAttribute('data-wait', v === 'race' && race?.phase === 'wait'); document.body.toggleAttribute('data-room', !!race?.net || friends?.inRoom()); layout();
-  if (v !== 'race') { scrollTo(0, 0); $('count').innerHTML = ''; }
+  if (v !== 'race') { scrollTo(0, 0); $('count').innerHTML = ''; } back.update();
 }
 let tallest = innerHeight, wide = innerWidth;
 function layout() {
@@ -579,12 +582,12 @@ $('quit').onclick = leave;
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (view === 'race') {
-    if (e.key === 'Escape') leave();
+    if (e.key === 'Escape') { e.preventDefault(); leave(); }
     else if (!$('paused').hidden && e.key !== 'Tab') { e.preventDefault(); resume(); }
   } else if (view === 'home') {
     if (/^[a-z]$/i.test(e.key)) { tapCap(e.key.toLowerCase()); sounds.key(e.key.charCodeAt(0) % 9); cruise = Math.min(3, cruise + 0.5); }
     if (e.key === 'Enter' && !e.target.closest('button') && !$('settings').open && !$('how').open) { e.preventDefault(); play(); }
-  } else if (view === 'progress' || view === 'garage' || view === 'yard' || view === 'trip') { if (e.key === 'Escape') goHome(); else if (view === 'trip' && e.key === 'Enter' && !e.target.closest('button')) { e.preventDefault(); $('trip-go').click(); } }
+  } else if (view === 'progress' || view === 'garage' || view === 'yard' || view === 'trip') { if (e.key === 'Escape') { e.preventDefault(); goHome(); } else if (view === 'trip' && e.key === 'Enter' && !e.target.closest('button')) { e.preventDefault(); $('trip-go').click(); } }
   else if (view === 'result' && e.key === 'Enter' && !e.target.closest('button,input') && performance.now() - (race?.ended || 0) > 600) { e.preventDefault(); $('again').click(); }
 });
 

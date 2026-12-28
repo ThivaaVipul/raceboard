@@ -11,5 +11,5 @@ test('the offline copy holds every file the game uses', () => {
 test('the manifest names real files, and the site publishes what it needs', () => {
   const m = JSON.parse(read('manifest.webmanifest')), copy = read('.github/workflows/site.yml').match(/cp -r (.*) site\//)[1].split(' ');
   for (const { src } of [...m.icons, ...m.screenshots]) assert.ok(existsSync(new URL(src, root)), src);
-  for (const f of ['index.html', 'manifest.webmanifest', 'sw.js', 'icons', 'src', 'fonts', 'sounds', 'vendor', 'style.css', 'logo.svg']) assert.ok(copy.includes(f), f);
+  for (const f of ['index.html', 'manifest.webmanifest', 'sw.js', 'icons', 'src', 'fonts', 'sounds', 'vendor', 'style.css', 'logo.svg', 'privacy', '.well-known']) assert.ok(copy.includes(f), f);
 });

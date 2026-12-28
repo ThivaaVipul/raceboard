@@ -4,3 +4,10 @@ node_modules/
 .firebaserc
 site/
 old/
+android/.gradle/
+android/build/
+android/app/build/
+android/out/
+android/local.properties
+*.jks
+*.keystore
