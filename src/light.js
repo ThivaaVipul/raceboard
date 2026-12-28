@@ -30,13 +30,13 @@ export function dial() {
 }
 
 // ---- sunlight on a finished picture: bright on the right, shade on the left and at the foot, an edge that catches the light
-export function relight(o, k, night) {
+export function relight(o, k, night, left = false) { // left: the sun stands on the other side
   const c = o.getContext('2d'), { width: w, height: h } = o, warm = night ? '150,140,235' : '255,246,214', cold = night ? '8,4,32' : '44,20,72';
   const edge = (dx, dy, color, a) => { const e = sheet(w, h), q = e.getContext('2d'); q.drawImage(o, 0, 0); q.globalCompositeOperation = 'destination-out'; q.drawImage(o, dx, dy); q.globalCompositeOperation = 'source-in'; q.fillStyle = color; q.fillRect(0, 0, w, h); return [e, a]; };
-  const rim = [edge(-1.3 * k, 1.3 * k, `rgb(${warm})`, night ? 0.3 : 0.6), edge(1.6 * k, -0.4 * k, `rgb(${cold})`, 0.34)];
+  const rim = [edge((left ? 1.3 : -1.3) * k, 1.3 * k, `rgb(${warm})`, night ? 0.3 : 0.6), edge((left ? -1.6 : 1.6) * k, -0.4 * k, `rgb(${cold})`, 0.34)];
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop';
   let g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, `rgba(${warm},${night ? 0.04 : 0.16})`); g.addColorStop(0.45, `rgba(${cold},0)`); g.addColorStop(0.86, `rgba(${cold},.13)`); g.addColorStop(1, `rgba(${cold},.38)`); c.fillStyle = g; c.fillRect(0, 0, w, h);
-  g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, `rgba(${cold},.24)`); g.addColorStop(0.5, `rgba(${cold},0)`); g.addColorStop(1, `rgba(${warm},${night ? 0.05 : 0.17})`); c.fillStyle = g; c.fillRect(0, 0, w, h);
+  g = c.createLinearGradient(left ? w : 0, 0, left ? 0 : w, 0); g.addColorStop(0, `rgba(${cold},.24)`); g.addColorStop(0.5, `rgba(${cold},0)`); g.addColorStop(1, `rgba(${warm},${night ? 0.05 : 0.17})`); c.fillStyle = g; c.fillRect(0, 0, w, h);
   c.globalAlpha = 0.5; c.fillStyle = c.createPattern(grain(), 'repeat'); c.fillRect(0, 0, w, h);
   for (const [e, a] of rim) { c.globalAlpha = a; c.drawImage(e, 0, 0); }
   c.restore(); return o;
@@ -82,9 +82,9 @@ export function paving(c, P, snow) { // slabs with sand in the joints
 }
 
 // ---- the sky
-export function cloud(c, P, night, n) { // 190 by 80: many soft balls, lit from the right, flat and grey below
+export function cloud(c, P, night, n, tints) { // 190 by 80: many soft balls, lit from the right, flat and grey below
   const r = dice(31 + n * 7), puffs = Array.from({ length: 26 }, (_, i) => { const x = 28 + r() * 134, high = Math.sin((x - 20) / 150 * Math.PI) * (26 + n * 7); return [x, 58 - r() * high, 9 + r() * 11 + high * 0.22]; }).sort((a, b) => a[1] - b[1]);
-  const [lit, mid, low] = night ? ['rgba(214,150,190,', 'rgba(120,76,140,', 'rgba(64,40,96,'] : P.rain ? ['rgba(226,233,238,', 'rgba(170,186,198,', 'rgba(116,136,152,'] : ['rgba(255,255,255,', 'rgba(246,250,253,', 'rgba(178,206,224,'];
+  const [lit, mid, low] = tints || (night ? ['rgba(214,150,190,', 'rgba(120,76,140,', 'rgba(64,40,96,'] : P.rain ? ['rgba(226,233,238,', 'rgba(170,186,198,', 'rgba(116,136,152,'] : ['rgba(255,255,255,', 'rgba(246,250,253,', 'rgba(178,206,224,']);
   for (const [x, y, z] of puffs) { const g = c.createRadialGradient(x + z * 0.35, y - z * 0.4, z * 0.1, x, y, z); g.addColorStop(0, lit + '.95)'); g.addColorStop(0.5, mid + '.7)'); g.addColorStop(0.82, low + '.26)'); g.addColorStop(1, low + '0)'); c.fillStyle = g; dot(c, x, y, z); }
   c.globalCompositeOperation = 'destination-out'; const g = c.createLinearGradient(0, 56, 0, 78); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(0, 56, 190, 24); c.globalCompositeOperation = 'source-over';
 }

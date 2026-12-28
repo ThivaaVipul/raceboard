@@ -9,6 +9,7 @@ import { meal } from './cook.js';
 import { cleanLine, finished } from './parrot.js';
 import { lantern } from './lanternart.js';
 import { giveAway, nameOf } from './lantern.js';
+import { hello as greeting } from './hours.js';
 import { THINGS, TOTAL, closest, levelOf, look, newCount, news, newsLine, nextUp, tell, thing, total } from './yard.js';
 
 const $ = id => document.getElementById(id);
@@ -44,11 +45,21 @@ function picture(id, n) {
 }
 
 export function createYardPage(game) { // game: { saved, save, sounds, wake, show, view, home, leave, calm, yard, colors, share, toast, touch, room }
-  const { saved } = game; let on = null, told = newCount(saved), guest = null, chosen = null, after = null, net = null, asked = -1e9, asking = false, dealing = false; const yard = game.yard({ moved, view: () => game.view() === 'yard' });
+  const { saved } = game; let on = null, told = newCount(saved), guest = null, chosen = null, after = null, net = null, asked = -1e9, asking = false, dealing = false; const yard = game.yard({ moved, sky: () => { if (game.view() === 'yard' && !on && !guest && !yard.busy) hello(); }, view: () => game.view() === 'yard' });
   const say = t => { $('yard-say').textContent = t; }, arrows = () => { const [l, r] = yard.sides(); $('yard-left').hidden = !l; $('yard-right').hidden = !r; };
   const kind = id => G.gift(id), upper = t => t[0].toUpperCase() + t.slice(1);
   function hello() {
-    if (guest) return say(guest.gave ? `${guest.name} will find it when they look at their yard. Come back tomorrow with another gift.` : `Drag to look around. Tap anything. Then leave ${guest.name} a gift.`); const t = closest(saved); say(`${total(saved) ? 'Drag to look around. Tap anything.' : 'This is your place. What you do in the game fills it up.'} ${t ? `Next up: ${t.name}. ${nextUp(saved, t)}` : 'Everything is here. What a yard!'}`); }
+    if (guest) return say(guest.gave ? `${guest.name} will find it when they look at their yard. Come back tomorrow with another gift.` : `Drag to look around. Tap anything. Then leave ${guest.name} a gift.`); const { hour, kind: air } = yard.heavens; say(`${greeting(hour, air)} ${total(saved) < 3 ? 'This is your place. What you do in the game fills it up.' : 'Drag to look around. Tap anything.'}`); }
+  // ---- three tabs under the picture: what you can do here, what you have, and your friends
+  const TABS = ['play', 'things', 'friends']; let tab = 'play';
+  function turn(id, focus) { tab = id; $('yard-tabs').style.setProperty('--at', TABS.indexOf(id)); for (const t of TABS) { const is = t === id, b = $(`tab-${t}`); b.ariaSelected = String(is); b.tabIndex = is ? 0 : -1; $(`yard-${t}`).hidden = guest ? t !== 'friends' : !is; } if (focus) $(`tab-${id}`).focus(); }
+  for (const [i, id] of TABS.entries()) { $(`tab-${id}`).onclick = () => { game.wake(); if (tab !== id) game.sounds.pop(i); badge(id, 0); turn(id); }; }
+  $('yard-tabs').addEventListener('keydown', e => { const i = TABS.indexOf(tab), to = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: 2 }[e.key]; if (to == null) return; e.preventDefault(); e.stopPropagation(); const id = TABS[(to + 3) % 3]; badge(id, 0); turn(id, true); });
+  function badge(id, n) { const b = $(`tab-${id}`); b.classList.toggle('new', n > 0); b.dataset.n = n; if (n) b.ariaLabel = `${b.textContent}, ${n} new`; else b.removeAttribute('aria-label'); }
+  function upNext() { // what comes next, and how far you are
+    const t = closest(saved), b = $('next-up'); if (!t) { b.className = 'all'; b.replaceChildren(el('span', {}, el('b', { textContent: 'Everything is here!' }), el('small', { textContent: 'All of it, from all your races. What a yard!' }))); b.onclick = null; b.disabled = true; return; }
+    const n = t.count(saved) || 0, goal = t.steps[levelOf(saved, t)], bar = el('i'); bar.style.setProperty('--k', n / goal); b.disabled = false; b.className = ''; b.replaceChildren(picture(t.id, levelOf(saved, t)), el('span', {}, el('b', { textContent: `Next up: ${t.name}` }), el('small', { textContent: nextUp(saved, t) }), ...goal > 1 ? [bar] : [])); b.onclick = () => { game.wake(); up(); yard.show(t.id); };
+  }
   const WILD = { peacock: 'The peacock thinks that this is his yard. Tap him and he opens his tail.', pond: 'The lotus pond. Tap the water and a fish jumps.', squirrel: 'He steals the mangoes and thinks nobody has seen it.' };   // they live here, nobody has to win them
   // Amma and Thatha ask, and then there is a button on the picture. A second tap on them does the same.
   const JOBS = { amma: ['Cook with Amma', () => game.cook()], thatha: ['Make a lantern', () => game.lantern()] };
@@ -57,7 +68,7 @@ export function createYardPage(game) { // game: { saved, save, sounds, wake, sho
   function mark(id) { on = id; offer(id); lesson(id === 'parrot' && !guest && saved.yard.gifts.n.parrot > 0); for (const b of [...$('things').children, ...guest ? [] : $('gifts').children]) b.ariaPressed = String(b.dataset.id === id); }
   function draw(fresh) {
     PICTURE.last = saved.cook.last; PICTURE.own = saved.lanterns.hung;
-    $('yard-count').textContent = `${total(saved)} of ${TOTAL}`; $('things').replaceChildren(...THINGS.map(t => {
+    upNext(); $('yard-count').textContent = `${total(saved)} of ${TOTAL}`; $('things').replaceChildren(...THINGS.map(t => {
       const n = levelOf(saved, t), all = t.steps.length, b = el('button', { type: 'button', className: n ? '' : 'none', ariaPressed: 'false', ariaLabel: `${t.name}, ${n} of ${all}` }, picture(t.id, n), el('span', { textContent: t.name }), el('small', { textContent: `${n}/${all}` }));
       b.dataset.id = t.id; b.classList.toggle('full', n === all); b.classList.toggle('new', fresh.some(x => x.id === t.id)); b.onclick = () => { game.wake(); up(); yard.show(t.id); }; return b;
     }));
@@ -92,7 +103,7 @@ export function createYardPage(game) { // game: { saved, save, sounds, wake, sho
     try { net ||= await import('./post.js'); const fresh = G.take(saved, await net.look(saved.yard.code), Object.keys(game.colors)); if (fresh.length) { game.save(); arrived(fresh); } } catch (e) { console.warn('Raceboard: gifts', e); } asking = false;
   }
   function arrived(fresh) {
-    page.paint(); if (game.view() === 'yard' && !guest) { const list = brought(); game.save(); page.paint(); cards(list); for (const v of list) yard.give(v); } else if (game.view() === 'home') { game.sounds.join(); game.toast(`${G.news(fresh)} Look in your yard.`, 5000); }
+    page.paint(); if (game.view() === 'yard' && !guest) { const list = brought(); game.save(); page.paint(); cards(list); badge('friends', tab === 'friends' ? 0 : list.length); for (const v of list) yard.give(v); } else if (game.view() === 'home') { game.sounds.join(); game.toast(`${G.news(fresh)} Look in your yard.`, 5000); }
   }
   const brought = () => G.visits(saved).map(v => ({ ...v, shout: `${v.who.name}!` }));
   function moved(what, x) { // the yard tells what happened in it
@@ -114,12 +125,12 @@ export function createYardPage(game) { // game: { saved, save, sounds, wake, sho
     say(line ? `Your parrot is learning: "${line}" It says it to everybody who opens the link to your yard. Send it again so they hear it.` : 'Your parrot has forgotten it.');
   });
   function open(place) {
-    guest = chosen = null; own(); const list = look(saved), visits = brought(); told = 0; game.save(); game.wake(); game.show('yard'); $('toast').classList.remove('on'); draw(list); cards(visits); yard.open(list, visits); mark(null); check(); if (game.calm() && visits.length) say(visits.map(v => v.line).join(' ')); else if (visits.length && !list.length && !game.calm()) say('Listen, a tuk is coming!'); else if (list.length && !game.calm()) say(list.length > 1 ? 'Look what is new here!' : thing(list[0].id).got(list[0].to, saved)); else hello(); arrows();
+    guest = chosen = null; own(); const list = look(saved), visits = brought(); told = 0; badge('things', list.length); badge('friends', visits.length); turn(visits.length ? 'friends' : list.length ? 'things' : 'play'); badge(tab, 0); game.save(); game.wake(); game.show('yard'); $('toast').classList.remove('on'); draw(list); cards(visits); yard.open(list, visits); mark(null); check(); if (game.calm() && visits.length) say(visits.map(v => v.line).join(' ')); else if (visits.length && !list.length && !game.calm()) say('Listen, a tuk is coming!'); else if (list.length && !game.calm()) say(list.length > 1 ? 'Look what is new here!' : thing(list[0].id).got(list[0].to, saved)); else hello(); arrows();
     $('yard-title').focus({ preventScroll: true }); if (place && !list.length && !visits.length) yard.see(place);
   }
   function own() { // what only the owner sees
     game.sounds.voices(); for (const [id, t] of Object.entries(game.jobs())) $(`yard-${id}`).lastElementChild.textContent = t;
-    for (const id of ['things', 'yard-send', 'yard-jobs']) $(id).hidden = !!guest; $('sign').hidden = true; after = null; $('yard-title').firstChild.textContent = guest ? `${guest.name}'s yard ` : 'My yard ';
+    for (const id of ['yard-tabs', 'yard-send', 'yard-invite']) $(id).hidden = !!guest; turn(tab); $('sign').hidden = true; after = null; $('yard-title').firstChild.textContent = guest ? `${guest.name}'s yard ` : 'My yard ';
   }
   function call(v) { // you came in through a friend's link
     if (v.code === saved.yard.code) { history.replaceState(null, '', location.pathname); open(); return game.toast('This is your own yard. Send the link to a friend.', 4500); }
@@ -139,7 +150,7 @@ export function createYardPage(game) { // game: { saved, save, sounds, wake, sho
     if (!G.receive(saved, v)) { open('lantern'); return game.toast(`The lantern from ${v.name} hangs here already.`, 4500); } game.save(); open();
   }
   const page = {
-    world: yard.draw, open, light, visit: call, check,
+    world: yard.draw, get sky() { const { light, now } = yard.heavens; return { dark: (light?.lamps ?? 0) > 0.6 && !light.up, rain: now?.rain || 0, set: yard.heavens.set }; }, open, light, visit: call, check,
     paint() { const n = newCount(saved) + G.unseen(saved); $('yard-go').classList.toggle('news', n > 0); $('yard-go').ariaLabel = n ? `My yard, ${n} new ${n === 1 ? 'thing' : 'things'}` : 'My yard'; },
     award() { // on the result screen: what came to your yard with this race
       const n = newCount(saved); if (n <= told) return; told = n; const line = newsLine(saved), [x] = news(saved).slice(-1), b = el('button', { type: 'button', className: 'key', textContent: 'Look', ariaLabel: 'Look at my yard' }); b.onclick = () => { game.leave(); open(); };

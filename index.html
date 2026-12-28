@@ -82,14 +82,12 @@
     <div id="yard">
       <h2 id="yard-title" tabindex="-1">My yard <small id="yard-count"></small></h2>
       <p id="yard-say" role="status"></p>
-      <div id="yard-jobs"><button id="yard-cook" type="button"><canvas data-way="cook" aria-hidden="true"></canvas><b>Cook with Amma</b><small></small></button><button id="yard-lantern" type="button"><canvas data-way="lantern" aria-hidden="true"></canvas><b>Make a lantern</b><small></small></button></div>
       <form id="sign" hidden><label for="sign-name" id="sign-ask"></label><input id="sign-name" type="text" maxlength="14" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button class="key">Go on</button></form>
       <form id="teach" hidden><label for="teach-line">What should your parrot say?</label><input id="teach-line" type="text" maxlength="40" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="done" placeholder="Machan, wash your tuk!"><button class="key" id="teach-go">Teach</button></form>
-      <button class="key" id="yard-send" type="button">Invite a friend to my yard</button>
-      <div id="things" class="cards"></div>
-      <h3 id="gifts-title"></h3>
-      <div id="gifts" class="cards"></div>
-      <button class="key" id="yard-give" type="button" hidden></button>
+      <div class="seg" id="yard-tabs" role="tablist" aria-label="My yard"><button id="tab-play" role="tab" type="button" aria-controls="yard-play">Play</button><button id="tab-things" role="tab" type="button" aria-controls="yard-things">Collection</button><button id="tab-friends" role="tab" type="button" aria-controls="yard-friends">Friends</button></div>
+      <div id="yard-play" role="tabpanel" aria-labelledby="tab-play"><div id="yard-jobs"><button id="yard-cook" type="button"><canvas data-way="cook" aria-hidden="true"></canvas><b>Cook with Amma</b><small></small></button><button id="yard-lantern" type="button"><canvas data-way="lantern" aria-hidden="true"></canvas><b>Make a lantern</b><small></small></button></div></div>
+      <div id="yard-things" role="tabpanel" aria-labelledby="tab-things"><button id="next-up" type="button"></button><div id="things" class="cards"></div></div>
+      <div id="yard-friends" role="tabpanel" aria-labelledby="tab-friends"><p id="yard-invite">Friends who open your link can walk around here and leave you a gift.</p><button class="key" id="yard-send" type="button">Invite a friend to my yard</button><h3 id="gifts-title"></h3><div id="gifts" class="cards"></div><button class="key" id="yard-give" type="button" hidden></button></div>
       <button class="key big" id="yard-done" type="button">Done</button>
     </div>
 

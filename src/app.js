@@ -25,6 +25,7 @@ import { MODES, createCards } from './cards.js';
 import { createGarage } from './garage.js';
 import { createMud } from './mud.js';
 import { createWash } from './wash.js';
+import { WEATHER } from './hours.js';
 import { firstYard, keepGate } from './yard.js';
 import { firstGifts, isLight, isYard, makeLight, readLight, readYard } from './gifts.js';
 import { createYardPage } from './yardpage.js';
@@ -144,7 +145,7 @@ $('present').onclick = () => {
   const hello = () => { document.body.removeAttribute('data-show'); if (view === 'home') toast(FESTIVALS[day.id].all, 6500); };
   if (scene.treat()) { document.body.setAttribute('data-show', ''); setTimeout(hello, 5600); } else hello();
 };
-function lookAhead() { const id = location.hash.match(/^#fest-([a-z]+)$/)?.[1]; if (!FESTIVALS[id]) return; history.replaceState(null, '', location.pathname); early = { id, year: new Date().getFullYear() + 1 }; dress(); }
+function lookAhead() { const at = location.hash.match(/^#sky-([\d.]+)(?:-([a-z]+))?$/); if (at) { history.replaceState(null, '', location.pathname); yard.sky.set(+at[1], at[2] in WEATHER ? at[2] : ''); return; } const id = location.hash.match(/^#fest-([a-z]+)$/)?.[1]; if (!FESTIVALS[id]) return; history.replaceState(null, '', location.pathname); early = { id, year: new Date().getFullYear() + 1 }; dress(); }
 const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 function home(note) {
   $('packs').style.setProperty('--at', Object.keys(PACKS).indexOf(saved.pack));
@@ -740,10 +741,10 @@ function step(dt) {
     if (hit < 0.66 && !scene.calm) t.hop = (t.hop || 0) + Math.abs(Math.sin(hit * Math.PI / 0.33)) * 20 * (1 - hit / 0.8);
   }
   look(); drawn = tuks; const near0 = view === 'race' && race?.phase === 'count' && race.clock < -0.15; scene.zoomTo = view === 'garage' ? 1.65 : near0 ? 1.24 : 1; if (near0) scene.focus = meX(); else if (view === 'garage') scene.focus = null;   // the camera stands close until "Go!"
-  scene.setWorld(race?.own ? race.own.world : view === 'yard' ? yard.world : null); outside(document.hidden ? null : race?.lantern ? 'night' : view === 'yard' ? scene.night ? 'night' : 'day' : null); sea(race?.sky && !document.hidden ? view === 'race' ? 1 : 0.6 : 0);
+  scene.setWorld(race?.own ? race.own.world : view === 'yard' ? yard.world : null); outside(document.hidden ? null : race?.lantern ? 'night' : view === 'yard' ? yard.sky.dark ? 'night' : yard.sky.rain < 0.5 ? 'day' : null : null); sea(race?.sky && !document.hidden ? view === 'race' ? 1 : 0.6 : 0);
   cooking(race?.cook && !document.hidden ? kitchen.heard(race) : null); engine(view === 'race' && race && !race.own && !race.stop && !document.hidden ? race.phase === 'count' ? Math.max(0, Math.sin(race.clock * 5)) * 0.3 : Math.min(1, race.wpm / 100) : null);
   const keen = view === 'race' && !race?.own && race?.phase === 'go' && !race.stop && !document.hidden ? Math.max(0, Math.min(1, (race.run.streak - 13) / 40)) : 0; clapping(crowd.step(race?.stop ? 0 : dt, move, keen, view === 'race' && (race?.ride.up || race?.ride.bow)) * (document.hidden || race?.stop || view !== 'race' ? 0 : 1));
-  rain(scene.raining && view !== 'yard' && !race?.own && !race?.stop && !document.hidden ? view === 'race' ? 1 : 0.55 : 0);
+  if (view === 'yard') rain(document.hidden ? 0 : yard.sky.rain * 0.6); else rain(scene.raining && !race?.own && !race?.stop && !document.hidden ? view === 'race' ? 1 : 0.55 : 0);
   scene.frame(dt, move, tuks, line, gate);
   if (view === 'home' && !document.body.hasAttribute('data-new')) cards.tick(now, dt, scene.calm); else if (view === 'yard') jobs.tick(now, dt, scene.calm);
 }

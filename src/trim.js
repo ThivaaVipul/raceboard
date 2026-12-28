@@ -20,7 +20,7 @@ const PAINT = [null,
   },
   (c, color) => { c.fillStyle = color === 'yellow' ? '#e0313a' : GOLD; c.fill(FLAME); c.fillStyle = color === 'yellow' ? '#ff9a3d' : '#ff7a1a'; if (color === 'red') c.fillStyle = CREAM; c.fill(CORE); },
 ];
-const pictures = new Map(), FRAMES = 32, LOOP = 2;
+const pictures = new Map(), FRAMES = 32; export const LOOP = 2;
 export function stamp(c, key, [x, y, w, h], draw) {
   const m = c.getTransform(), k = Math.min(8, Math.ceil(Math.hypot(m.a, m.b) * 2) / 2 || 1), id = `${key} ${k}`; let o = pictures.get(id);
   if (!o) { if (pictures.size > 500) pictures.clear(); o = document.createElement('canvas'); o.width = Math.ceil(w * k); o.height = Math.ceil(h * k); const p = o.getContext('2d'); p.scale(k, k); p.translate(-x, -y); draw(p); pictures.set(id, o); }

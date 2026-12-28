@@ -323,7 +323,7 @@ function lamp(c, x, y, s, P, night) { // a concrete pole with a light on a curve
   c.restore();
 }
 
-export const drawTuk = (c, t, time = 0) => tuk(c, t, { shade: 'y' }, false, time, time || 0.4);   // one for the buttons, standing still without a time
+export const drawTuk = (c, t, time = 0, shade = 'y') => tuk(c, t, { shade }, false, time, time || 0.4);   // one for the buttons, standing still without a time
 // A tuk is painted once for every colour, driver and trim, in two layers: what is behind the shine on its side, and what is over it.
 const WHOLE = [-68, -100, 138, 98];
 function under(c, t, sad) {
