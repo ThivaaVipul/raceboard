@@ -22,6 +22,10 @@ jobs:
           mkdir site && cp -r index.html manifest.webmanifest sw.js logo.svg share.jpg style.css src fonts sounds icons vendor site/
           sed -i "s/const VERSION = 'dev'/const VERSION = '${GITHUB_SHA::12}'/" site/sw.js
           grep -q "'${GITHUB_SHA::12}'" site/sw.js
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: site
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
@@ -41,3 +45,31 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v5
+
+  # raceboard.web.app. Google trusts this branch of this repository, so there is no key (scripts/connect-hosting.sh)
+  hosting:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: hosting
+    environment:
+      name: raceboard.web.app
+      url: https://raceboard.web.app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: site
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/896917539147/locations/global/workloadIdentityPools/raceboard-github/providers/github
+          service_account: raceboard-deploy@poised-climate-384510.iam.gserviceaccount.com
+      - run: npx --yes firebase-tools@15.38.0 deploy --only hosting --project poised-climate-384510 --non-interactive
