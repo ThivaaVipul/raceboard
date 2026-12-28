@@ -37,6 +37,7 @@
       <button id="quit" class="round" type="button" aria-label="Leave the race"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </div>
     <button id="town" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7.5 7.5 0 0 0-7.5 7.5C4.5 15 12 22 12 22s7.5-7 7.5-12.5A7.5 7.5 0 0 0 12 2zm0 10.3a2.8 2.8 0 1 1 0-5.6 2.8 2.8 0 0 1 0 5.6z"/></svg><span></span></button>
+    <button class="turn" id="yard-left" type="button" aria-label="Look left" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="turn" id="yard-right" type="button" aria-label="Look right" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     <button id="garage-go" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.500 2.300a2 2 0 0 1 1.300 2.900c-1.500 2.900-4 6-7 8.700l-3.100-3.100c2.700-3 5.800-5.500 8.800-8.500zM10.200 12.200l2.700 2.700c.7 4-2.600 6.900-10.400 6.400 2.500-1.300 2.500-3.200 3-5.200.6-2.300 2.600-3.900 4.700-3.900z"/></svg><span>My tuk</span></button>
     <button id="wash" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500c3.600 4.600 6.500 8 6.500 11.800a6.500 6.500 0 0 1-13 0C5.500 10.500 8.400 7.100 12 2.500z"/></svg><span>Wash it</span></button>
     <p id="tip" role="status"></p>
@@ -51,7 +52,7 @@
       <p id="note"></p>
       <button class="key big" id="start">Play</button>
       <button id="every" type="button">See all ways to play</button>
-      <div id="extra"><button class="soft" id="options" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h7m6 0h3M4 17h3m6 0h7M14 4.500v5M10 14.500v5"/></svg><span>Settings</span></button><button class="soft" id="progress" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3.5L20 6M15 6h5v5"/></svg><span>My progress</span></button><button class="soft" id="install" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4.5-4.5L12 14l4.5-4.5M5 15v4.5h14V15"/></svg><span></span></button></div>
+      <div id="extra"><button class="soft" id="yard-go" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.500L12 4l9 7.500M5.500 10v9.500h13V10M10 19.500v-5.500h4v5.500"/></svg><span>My yard</span></button><button class="soft" id="options" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h7m6 0h3M4 17h3m6 0h7M14 4.500v5M10 14.500v5"/></svg><span>Settings</span></button><button class="soft" id="progress" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3.5L20 6M15 6h5v5"/></svg><span>Progress</span></button><button class="soft" id="install" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4.5-4.5L12 14l4.5-4.5M5 15v4.5h14V15"/></svg><span></span></button></div>
     </form>
 
     <form id="join">
@@ -75,6 +76,13 @@
       <div id="trims"></div>
       <p id="trim-say" role="status"></p>
       <button class="key big" id="garage-done" type="button">Done</button>
+    </div>
+
+    <div id="yard">
+      <h2 id="yard-title" tabindex="-1">My yard <small id="yard-count"></small></h2>
+      <p id="yard-say" role="status"></p>
+      <div id="things"></div>
+      <button class="key big" id="yard-done" type="button">Done</button>
     </div>
 
     <div id="trip">

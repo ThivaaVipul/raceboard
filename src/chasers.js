@@ -86,7 +86,7 @@ function deerOne(c, run, stag, lift) {
   for (const [x, p, b] of [[-24, 0, 1], [14, 2.5, 0]]) leg(c, coat, 4.6, x, -34, 34, run + p, { back: b, swing: 0.85 });
 }
 function deer(c, _, __, { run, end }) { for (const [i, x, y, k] of [[3, -236, -5, 0.94], [2, -176, 3, 0.78], [1, -118, -3, 0.96], [0, -52, 1, 1.05]]) at(c, x, y, q => deerOne(q, run + i * 1.4, i === 0 || i === 3, i === 0 && end ? Math.max(0, Math.sin(Math.min(1, end / 0.85) * Math.PI)) * 74 : 0), k); }
-function dog(c, run, tick, { coat, patch, ear = 0, bark }) {
+export function dog(c, run, tick, { coat, patch, ear = 0, bark }) {
   const up = Math.max(0, Math.sin(run)) * 6; shadow(c, 0, 25); c.translate(0, -up); c.rotate(-Math.cos(run) * 0.07);
   for (const [x, p, b] of [[-15, 0.5, 1], [14, 2.9, 0]]) leg(c, patch, 5, x, -22, 21, run + p, { back: b, foot: patch, swing: 0.85 });
   curve(c, coat, 5.5, -21, -31, -33, -36, -31 + Math.sin(tick * 17) * 5, -50); c.fillStyle = coat; c.beginPath(); c.roundRect(-24, -37, 46, 18, 9); c.fill(); oval(c, patch, -8, -32, 9, 5.5, 0.1); poly(c, coat, [8, -32], [19, -50], [29, -44], [20, -24]); line(c, '#e0313a', 3.4, [13, -41], [24, -36]);
@@ -94,7 +94,7 @@ function dog(c, run, tick, { coat, patch, ear = 0, bark }) {
   ear ? poly(c, patch, [-7, -5], [-8, -19], [2, -8]) : oval(c, patch, -6, -1 + Math.sin(run) * 2, 4.4, 9, 0.35 + Math.sin(run) * 0.3); c.restore();
   for (const [x, p, b] of [[-18, 0, 1], [11, 2.4, 0]]) leg(c, coat, 5.4, x, -22, 21, run + p, { back: b, foot: coat, swing: 0.85 });
 }
-const DOGS = [{ coat: '#c98a4a', patch: '#a56a32', ear: 1 }, { coat: '#f3e8d8', patch: '#3a3040' }, { coat: '#4a3d4c', patch: '#6d5a62', ear: 1 }, { coat: '#d9b98a', patch: '#fff4e2' }];
+export const DOGS = [{ coat: '#c98a4a', patch: '#a56a32', ear: 1 }, { coat: '#f3e8d8', patch: '#3a3040' }, { coat: '#4a3d4c', patch: '#6d5a62', ear: 1 }, { coat: '#d9b98a', patch: '#fff4e2' }];
 const dogs = (c, _, __, { run, tick, near, call }) => { for (const [i, x, y, k] of [[3, -196, -7, 1.12], [2, -140, 5, 1.25], [1, -92, -5, 1.18], [0, -44, 2, 1.32]]) at(c, x, y, q => dog(q, run * 1.25 + i * 1.7, tick + i, { ...DOGS[i], bark: call || Math.sin(tick * (3 + i) + i * 2) > 0.55 + near * 0.35 }), k); };
 // ---- Sigiriya: an elephant who has smelled the bananas on your roof
 export function bananas(c, x, y, k = 1) { at(c, x, y, q => { for (const [a, f] of [[0.95, '#e0a800'], [0.55, '#ffcf24'], [0.12, '#ffdb4d'], [-0.32, '#ffcf24'], [-0.75, '#e0a800']]) { q.save(); q.rotate(a); q.strokeStyle = f; q.lineWidth = 6; q.lineCap = 'round'; q.beginPath(); q.arc(-9, 9, 11, -0.9, 0.75); q.stroke(); q.restore(); } box(q, -4, -7, 8, 7, 2, '#7a5a2a'); }, k); }

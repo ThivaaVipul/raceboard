@@ -2,7 +2,7 @@ import { PACKS } from './texts.js';
 import * as M from './model.js';
 import { Scene, COLORS } from './scene.js';
 import { ALL, LIST, PLACES, placeOf } from './places.js';
-import { clapping, engine, follow, mute, rain, sea, sounds, setSound, wake } from './sound.js';
+import { clapping, engine, follow, mute, outside, rain, sea, sounds, setSound, wake } from './sound.js';
 import { dial, pageGrain } from './light.js';
 import { createFriends, possible } from './friends.js';
 import * as D from './daily.js';
@@ -21,6 +21,9 @@ import { MODES, createCards } from './cards.js';
 import { createGarage } from './garage.js';
 import { createMud } from './mud.js';
 import { createWash } from './wash.js';
+import { firstYard, keepGate } from './yard.js';
+import { createYardPage } from './yardpage.js';
+import { createYard } from './yardworld.js';
 import { createCrowd } from './crowd.js';
 import * as R from './wheels.js';
 import { codeOf, countRace, firstLook } from './look.js';
@@ -42,14 +45,14 @@ const KEY = 'raceboard.v1', saved = { pack: 'english', level: 'even', color: 're
 try { // the second key is from before the game was renamed
   Object.assign(saved, JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('takatuk.v1') || '{}')); } 
 catch { /* private window: play without memory */ }
-firstRuns(saved); firstLook(saved); firstTrip(saved); firstGhosts(saved); C.firstChase(saved); E.firstEggs(saved); R.firstWheels(saved); firstShow(saved);
+firstRuns(saved); firstLook(saved); firstTrip(saved); firstGhosts(saved); C.firstChase(saved); E.firstEggs(saved); R.firstWheels(saved); firstShow(saved); firstYard(saved);
 const mud = createMud(saved.mud);
 if (!PACKS[saved.pack]) saved.pack = 'english';
 if (!M.LEVELS[saved.level]) saved.level = 'even';
 if (!COLORS[saved.color]) saved.color = 'red';
 const reached = () => ALL.filter(p => LIST.includes(p) || saved.toured.includes(p));   // the road trip opens the other four
 if (!reached().includes(saved.place)) saved.place = 'colombo';
-const save = () => { saved.mud = mud.pack(); try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* as above */ } };
+const save = () => { keepGate(saved); saved.mud = mud.pack(); try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* as above */ } };
 const recent = () => touch ? saved.touch : saved.keys;
 
 const scene = new Scene($('scene')), crowd = scene.folk = createCrowd(scene);
@@ -119,6 +122,8 @@ function play() {
 const wash = createWash({ mud, scene, sounds, save, view: () => view, stage: $('stage'), button: $('wash'), say: t => { $('trim-say').textContent = t; }, shine() { hop(9); for (let i = 0; i < (scene.calm ? 0 : 16); i++) { const s = scene.s; scene.bits.push({ star: true, x: scene.W / 2 + (Math.random() - 0.5) * 130 * s, y: scene.laneY(2) - (10 + Math.random() * 85) * s, vx: (Math.random() - 0.5) * 40 * s, vy: -(10 + Math.random() * 40) * s, g: 20 * s, r: (3 + Math.random() * 6) * s, life: 0.5 + Math.random() * 0.8, max: 1.3, color: i % 3 ? '#fff7e6' : '#ffcf24' }); } } });
 const garage = createGarage({ saved, save, wash, wake, sounds, show, home: () => goHome(), view: () => view,
   hop: v => { if (race) { if (!scene.calm) race.hopV = v * 15; } else hop(v); }, sparkle: () => scene.sparks(3, race ? meX() : scene.W / 2, 16) });
+const yard = createYardPage({ saved, save, sounds, wake, show, view: () => view, home: () => goHome(), leave: () => goHome(), room: () => friends.inRoom(), calm: () => scene.calm, yard: o => createYard(scene, { saved, mud, sounds, ...o }) });
+const award = () => { const had = garage.award(); yard.award(); return had; };   // what the race brought you: for your tuk, and for your yard
 // ---- festivals: the road dresses up by itself. A link with #fest-vesak and so on shows one early, for as long as the page is open.
 let early = null;
 function dress() {
@@ -145,7 +150,7 @@ function home(note) {
     race: saved.races ? `You usually type ${Math.round(M.usualSpeed(recent(), touch))} words a minute.` : 'The first race learns your speed.', chase: `${big(who.name)} ${isOf(who)} behind you here.`, eggs: 'No clock. A slip breaks eggs, so take your time.', sky: 'No race and no clock. Every clean word fires a rocket.',
     daily: done ? 'You have done this one. See how it went.' : 'The same text for everyone, today only.', trip: next === null ? 'You drove all the way to Jaffna.' : `Next stop: ${PLACES[ROUTE[next].place].name}.`, friends: 'Race together, or get chased together.' }[saved.mode]);
   $('start').textContent = saved.mode === 'daily' && done ? 'See result' : 'Play'; $('start').ariaLabel = `${$('start').textContent}, ${MODES[saved.mode]}`;
-  garage.paint(); dress(); if (!fresh) choose(saved.mode, false);
+  garage.paint(); yard.paint(); dress(); if (!fresh) choose(saved.mode, false);
   if (was && !fresh && !scene.calm) { $('modes').classList.remove('enter'); void $('modes').offsetWidth; $('modes').classList.add('enter'); }
 }
 let armed = null;   // the card that was already chosen when the finger came down
@@ -171,7 +176,7 @@ $('stage').addEventListener('click', e => { // in a room: tap a tuk to honk at t
   wake(); friends.react(1, t && t.uid !== 'me' ? t.uid : null);
 });
 $('stage').addEventListener('pointerdown', e => { if (view === 'race' && (race?.phase === 'wait' || race?.sky)) e.preventDefault(); });   // the keyboard stays open
-$('stage').addEventListener('pointerdown', e => { if (race?.sky && !e.target.closest('button')) { const box = $('stage').getBoundingClientRect(); wake(); fireshow.poke(e.clientX - box.left, e.clientY - box.top); } else if (view !== 'race' && !wash.busy && !friends.inRoom() && !e.target.closest('button')) { wake(); sounds.horn(view === 'dare' ? dared.color : saved.color); hop(10); } });
+$('stage').addEventListener('pointerdown', e => { if (race?.sky && !e.target.closest('button')) { const box = $('stage').getBoundingClientRect(); wake(); fireshow.poke(e.clientX - box.left, e.clientY - box.top); } else if (view !== 'race' && view !== 'yard' && !wash.busy && !friends.inRoom() && !e.target.closest('button')) { wake(); sounds.horn(view === 'dare' ? dared.color : saved.color); hop(10); } });
 const caps = [...document.querySelectorAll('h1 span')];
 function tapCap(ch) { const c = caps.filter(x => x.textContent === ch && !x.classList.contains('down'))[0]; if (c) { c.classList.add('down'); setTimeout(() => c.classList.remove('down'), 130); } }
 if (!scene.calm) caps.forEach((c, i) => setTimeout(() => { c.classList.add('down'); setTimeout(() => c.classList.remove('down'), 110); }, 350 + i * 95));
@@ -280,7 +285,7 @@ function roomOver(r) {
   $('r-speed').textContent = Math.round(mine); $('r-acc').textContent = M.accuracy(r.run) + '%'; $('r-time').textContent = Math.round(r.run.time);
   $('advice').textContent = `You drove ${C.far(i)}. ${slips.length ? `You slipped on: ${slips.join(', ')}.` : 'Not one slip.'}` + extras(r); save();
   r.ended = performance.now(); r.won = n === 1; $('type').blur(); $('result').classList.remove('podium', 'daily'); $('cup').hidden = $('who').hidden = true; dareKeys(false, false); $('again').disabled = false; $('again').textContent = 'Ready for the next chase'; $('change').textContent = 'Back to the room';
-  hush(); show('result'); friends.result(); $('headline').focus({ preventScroll: true }); $('say').textContent = `${$('headline').textContent}. ${$('gap').textContent}`; if (!garage.award() && garage.almost()) $('advice').textContent += ' ' + garage.almost();
+  hush(); show('result'); friends.result(); $('headline').focus({ preventScroll: true }); $('say').textContent = `${$('headline').textContent}. ${$('gap').textContent}`; if (!award() && garage.almost()) $('advice').textContent += ' ' + garage.almost();
 }
 // Out of sight a page gets no pictures to draw, but the chaser does not wait.
 setInterval(() => { if (document.hidden && view === 'race' && race?.chase && race.net) step(0.05); }, 1000);
@@ -311,12 +316,12 @@ function chaseOver(r) {
   $('order').classList.remove('calm'); $('order').innerHTML = list.length < 2 ? '' : list.map((x, n) => `<li class="${x.me ? 'me' : x.past ? 'past' : ''}" style="--c:${COLORS[x.color][0]};--on:${x.color === 'yellow' ? '#2b2338' : '#fff'};--w:${x.at / list[0].at * 100}%;--d:${n * 80}ms"><span>${esc(x.name)}</span><div><b>${C.far(x.at)}</b></div></li>`).join('');
   const slips = M.missedLetters(r.run); $('r-speed').textContent = Math.round(mine); $('r-acc').textContent = M.accuracy(r.run) + '%'; $('r-time').textContent = Math.round(r.run.time);
   $('advice').textContent = `${big(who.name)} ${who.are ? 'were' : 'was'} doing ${Math.round(C.busSpeed(c.bus))} words a minute when ${who.are ? 'they' : 'it'} passed you. ${saved.chase.runs < 4 && Object.keys(saved.chase.best).length === 1 ? 'Every town has its own chaser. Go back and tap the town to change it.' : slips.length ? `You slipped on: ${slips.join(', ')}.` : 'Not one slip.'}` + extras(r); save();
-  show('result'); $('headline').focus({ preventScroll: true }); $('say').textContent = `${$('headline').textContent}. ${$('gap').textContent}`; garage.award();
+  show('result'); $('headline').focus({ preventScroll: true }); $('say').textContent = `${$('headline').textContent}. ${$('gap').textContent}`; award();
   if (best && before || beat) { sounds.win(); scene.confetti(); scene.treat(); } else sounds.end();
 }
 function sendChase(c) {
   const i = race.run.i, beat = c.of && i > c.of.letters, url = location.origin + location.pathname + C.makeChase({ name: saved.name, color: Object.keys(COLORS).indexOf(race.color), look: saved.look, letters: i, place: ALL.indexOf(race.place) }), town = PLACES[race.place].name;
-  share(`${!c.of ? `I stayed ahead of ${c.who.name} in ${town} for ${C.far(i)} on Raceboard. Can you get further?` : beat ? `I got ${C.far(i - c.of.letters)} further than you, ${c.of.name}! Your turn.` : `${big(c.who.name)} got me after ${C.far(i)}, ${c.of.name}. You are still ahead.`}\n${url}`); saved.tally.sent++; save(); garage.award();
+  share(`${!c.of ? `I stayed ahead of ${c.who.name} in ${town} for ${C.far(i)} on Raceboard. Can you get further?` : beat ? `I got ${C.far(i - c.of.letters)} further than you, ${c.of.name}! Your turn.` : `${big(c.who.name)} got me after ${C.far(i)}, ${c.of.name}. You are still ahead.`}\n${url}`); saved.tally.sent++; save(); award();
 }
 function chaseDared() { // somebody opened such a link
   const d = C.readChase(location.hash) || E.readEggs(location.hash); if (!d) { history.replaceState(null, '', location.pathname); goHome(); toast('That challenge link is broken. Ask your friend to send it again.', 5000); return true; }
@@ -326,14 +331,14 @@ function chaseDared() { // somebody opened such a link
 }
 // ---- egg delivery: every slip breaks eggs. The rules are in src/eggs.js, the ride is in src/delivery.js
 const delivery = createDelivery({
-  $, saved, save, scene, sounds, UNIT, ALL, esc, share, wake: () => wake(), words: wordsAhead, race: () => race, launch: o => launch(o), tell: (...a) => tell(...a), news: (...a) => news(...a), award: () => garage.award(), extras: r => extras(r), keep: keepWords,
+  $, saved, save, scene, sounds, UNIT, ALL, esc, share, wake: () => wake(), words: wordsAhead, race: () => race, launch: o => launch(o), tell: (...a) => tell(...a), news: (...a) => news(...a), award: () => award(), extras: r => extras(r), keep: keepWords,
   dress(party) { if (party) { sounds.win(); scene.confetti(); scene.treat(); } else sounds.end(); },
-  finish(r, any) { overWith('Go again'); $('copy').hidden = !any; show('result'); $('headline').focus({ preventScroll: true }); $('say').textContent = `${$('headline').textContent}. ${$('gap').textContent}`; garage.award(); },
+  finish(r, any) { overWith('Go again'); $('copy').hidden = !any; show('result'); $('headline').focus({ preventScroll: true }); $('say').textContent = `${$('headline').textContent}. ${$('gap').textContent}`; award(); },
 });
 // ---- firework show: every clean word fires a rocket. The rules are in src/show.js, the show is in src/fireshow.js
 const fireshow = createFireshow({
   $, saved, save, scene, sounds, mud, wake: () => wake(), words: wordsAhead, race: () => race, launch: o => launch(o), tell: (...a) => tell(...a), news: (...a) => news(...a), keep: keepWords,
-  finish() { overWith('New show'); $('copy').hidden = true; show('result'); $('headline').focus({ preventScroll: true }); $('say').textContent = `${$('headline').textContent} ${$('gap').textContent}`; garage.award(); },
+  finish() { overWith('New show'); $('copy').hidden = true; show('result'); $('headline').focus({ preventScroll: true }); $('say').textContent = `${$('headline').textContent} ${$('gap').textContent}`; award(); },
 });
 // What a ride without a finish line leaves behind: which letters slipped, and which texts you have seen.
 function keepWords(r, used, beat) { const i = r.run.i; addLetters(saved, r.run.text.slice(0, i), r.run.missed); for (let n = 0, at = 0; n < used.length && at < i; at += used[n++].length + 1) remember(used[n]); if (beat) saved.tally.beaten++; save(); garage.clear(); journey.clear(); }
@@ -412,7 +417,7 @@ function challenge() { // send your own run
   const r = race, d = r.dare, mine = Math.round(M.speed(r.run.text.length, r.run.time)), gap = d && Math.abs(d.time - r.run.time).toFixed(1);
   const url = location.origin + location.pathname + makeDare({ name: saved.name, color: Object.keys(COLORS).indexOf(r.color), look: saved.look, place: Math.max(0, LIST.indexOf(r.place)), touch, text: r.run.text, at: r.run.at });
   const text = !d ? `Can you beat my tuk? I did ${mine} words a minute on Raceboard.` : r.run.time < d.time ? `I beat your time by ${gap} seconds, ${d.name}! Your turn.` : `You are still ${gap} seconds ahead, ${d.name}. Here is my run.`;
-  share(`${text}\n${url}`); saved.tally.sent++; save(); garage.award();
+  share(`${text}\n${url}`); saved.tally.sent++; save(); award();
 }
 $('who').addEventListener('submit', e => {
   e.preventDefault(); const name = cleanName($('who-name').value); if (!name) return $('who-name').focus();
@@ -546,7 +551,7 @@ addEventListener('keydown', e => {
   } else if (view === 'home') {
     if (/^[a-z]$/i.test(e.key)) { tapCap(e.key.toLowerCase()); sounds.key(e.key.charCodeAt(0) % 9); cruise = Math.min(3, cruise + 0.5); }
     if (e.key === 'Enter' && !e.target.closest('button') && !$('settings').open && !$('how').open) { e.preventDefault(); play(); }
-  } else if (view === 'progress' || view === 'garage' || view === 'trip') { if (e.key === 'Escape') goHome(); else if (view === 'trip' && e.key === 'Enter' && !e.target.closest('button')) { e.preventDefault(); $('trip-go').click(); } }
+  } else if (view === 'progress' || view === 'garage' || view === 'yard' || view === 'trip') { if (e.key === 'Escape') goHome(); else if (view === 'trip' && e.key === 'Enter' && !e.target.closest('button')) { e.preventDefault(); $('trip-go').click(); } }
   else if (view === 'result' && e.key === 'Enter' && !e.target.closest('button,input') && performance.now() - (race?.ended || 0) > 600) { e.preventDefault(); $('again').click(); }
 });
 
@@ -597,7 +602,7 @@ function results() {
     if (leg.there) { const party = () => { if (race === r && view === 'result') scene.confetti(); }; setTimeout(() => { if (race === r) sounds.cup(); party(); }, 1100); if (!scene.calm) setTimeout(party, 2000); }
     $('say').textContent += ` ${$('stamp-say').textContent}`;
   }
-  if (!garage.award() && garage.almost()) $('advice').textContent += ' ' + garage.almost();
+  if (!award() && garage.almost()) $('advice').textContent += ' ' + garage.almost();
   const t0 = performance.now(), up = () => { const k = scene.calm ? 1 : Math.min(1, (performance.now() - t0) / 700); $('r-speed').textContent = Math.round(mine * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(up); }; up();
 }
 // The end of a tournament. The steps rise from third to first, then the winner's name lands.
@@ -610,7 +615,7 @@ function podium(list, uid, of) {
   $('rest').textContent = list.slice(3).map((p, i) => `${M.ordinal(i + 4)} ${p.uid === uid ? 'You' : p.name}, ${word(p.points)}`).join('. '); $('rest').hidden = list.length < 4;
   race.share = `Raceboard tournament, ${of} races: ` + list.map((p, i) => `${M.ordinal(i + 1)} ${p.uid === uid ? saved.name : p.name} ${p.points}`).join(', ') + '.';
   $('say').textContent = `${$('headline').textContent} ${$('gap').textContent}`; scrollTo(0, 0);
-  if (n === 0 && second) { saved.tally.cups++; save(); garage.award(); }
+  if (n === 0 && second) { saved.tally.cups++; save(); award(); }
   const r = race, party = () => { if (race === r && view === 'result') scene.confetti(); };
   if (scene.calm) sounds.cup(); else { setTimeout(() => { if (race === r) sounds.cup(); party(); }, 1000); if (n === 0) { setTimeout(party, 1700); setTimeout(party, 2500); } }
 }
@@ -655,7 +660,7 @@ function step(dt) {
     cruise = Math.max(0, cruise - dt); move = scene.calm ? 0 : (70 + cruise * 90) * s * dt * rolling;
     homeV -= 900 * dt; homeHop = Math.max(0, homeHop + homeV * dt); if (!homeHop) homeV = 0;
     race0.spin += move / s / 12; tuks.push(race0.tuk = { lane: 2, dirt: mud, still: rolling < 0.5, x: scene.W / 2 - 26 * s, color: saved.color, look: garage.look(), spin: race0.spin, hop: homeHop, tilt: -cruise * 0.02, rush: cruise > 1, me: false }); rolling = wash.step(dt, race0.tuk);
-  } else if (view === 'lobby' || view === 'dare' || race.phase === 'wait') { // lined up on the grid
+  } else if (view === 'yard') race0.tuk = null; else if (view === 'lobby' || view === 'dare' || race.phase === 'wait') { // lined up on the grid
     const x0 = meX(); gate = { x: x0 + 76 * s, lit: 0 };
     if (race) { race.hopV -= 700 * dt; race.hop = Math.max(0, race.hop + race.hopV * dt); if (!race.hop) race.hopV = 0; }
     park(dt, x0, tuks);
@@ -705,10 +710,10 @@ function step(dt) {
     if (hit < 0.66 && !scene.calm) t.hop = (t.hop || 0) + Math.abs(Math.sin(hit * Math.PI / 0.33)) * 20 * (1 - hit / 0.8);
   }
   look(); drawn = tuks; const near0 = view === 'race' && race?.phase === 'count' && race.clock < -0.15; scene.zoomTo = view === 'garage' ? 1.65 : near0 ? 1.24 : 1; if (near0) scene.focus = meX(); else if (view === 'garage') scene.focus = null;   // the camera stands close until "Go!"
-  scene.setWorld(race?.sky ? fireshow.world : null); sea(race?.sky && !document.hidden ? view === 'race' ? 1 : 0.6 : 0);
+  scene.setWorld(race?.sky ? fireshow.world : view === 'yard' ? yard.world : null); outside(view === 'yard' && !document.hidden ? scene.night ? 'night' : 'day' : null); sea(race?.sky && !document.hidden ? view === 'race' ? 1 : 0.6 : 0);
   engine(view === 'race' && race && !race.sky && !race.stop && !document.hidden ? race.phase === 'count' ? Math.max(0, Math.sin(race.clock * 5)) * 0.3 : Math.min(1, race.wpm / 100) : null);
   const keen = view === 'race' && !race?.sky && race?.phase === 'go' && !race.stop && !document.hidden ? Math.max(0, Math.min(1, (race.run.streak - 13) / 40)) : 0; clapping(crowd.step(race?.stop ? 0 : dt, move, keen, view === 'race' && (race?.ride.up || race?.ride.bow)) * (document.hidden || race?.stop || view !== 'race' ? 0 : 1));
-  rain(scene.raining && !race?.sky && !race?.stop && !document.hidden ? view === 'race' ? 1 : 0.55 : 0);
+  rain(scene.raining && view !== 'yard' && !race?.sky && !race?.stop && !document.hidden ? view === 'race' ? 1 : 0.55 : 0);
   scene.frame(dt, move, tuks, line, gate);
   if (view === 'home' && !document.body.hasAttribute('data-new')) cards.tick(now, dt, scene.calm);
 }

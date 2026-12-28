@@ -1,16 +1,16 @@
 // The people on the pavement who come to watch a tuk on two wheels. They wait, cheer, and hold their heads when it comes down.
 import { box, dot } from './places.js';
 
-const SKIN = ['#8a5536', '#9c6442', '#6f4229', '#a8714d'], HAIR = '#1b1422', STEP = 0.55;   // STEP: how fast the pavement goes by
+export const SKIN = ['#8a5536', '#9c6442', '#6f4229', '#a8714d'], HAIR = '#1b1422', STEP = 0.55;   // STEP: how fast the pavement goes by
 // kind, height, then colours. Ages and clothes as on any main road here.
-const FOLK = [
+export const FOLK = [
   { tall: 50, top: '#f4f1ea', low: '#3b6ea8', sarong: true, tache: true }, { tall: 47, saree: '#e0457b', edge: '#ffcf24', blouse: '#8c1f57', hair: 'bun' }, { tall: 37, top: '#ffffff', low: '#2456a8', shorts: true },
   { tall: 38, top: '#ffffff', dress: '#ffffff', tie: '#a91c31', hair: 'plaits' }, { tall: 47, dress: '#1f8f8a', scarf: '#c8efe6' }, { tall: 51, top: '#d8323a', low: '#2f2a42', phone: true }, { tall: 47, saree: '#ff8a1f', edge: '#17956b', blouse: '#0f6b4b', hair: 'bun' },
   { tall: 49, top: '#2f9c74', batik: true, low: '#5b4a3a', glasses: true, grey: true }, { tall: 34, dress: '#ffd23e', hair: 'plaits' }, { tall: 50, top: '#5a4bd0', low: '#23304f', flag: true },
 ];
 const W = 58, H = 84;   // the room a person needs, with the arms up
 // feet at 0, 0. pose: 0 waiting, 1 and 2 cheering, 3 hands on the head
-function person(c, f, skin, pose) {
+export function person(c, f, skin, pose) {
   const h = f.tall, head = h * 0.115 + 1.2, neck = -h + head * 2, hip = -h * 0.47, arm = h * 0.085, wide = h * 0.15; c.lineCap = 'round'; c.lineJoin = 'round';
   // legs, or whatever covers them
   c.strokeStyle = f.shorts || f.dress && !f.scarf && h < 40 ? skin : f.low || skin; c.lineWidth = h * 0.095; if (!f.saree && !f.sarong) { c.beginPath(); for (const x of [-1, 1]) { c.moveTo(x * wide * 0.5, hip); c.lineTo(x * wide * 0.62, -2.4); } c.stroke(); }

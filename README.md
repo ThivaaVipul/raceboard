@@ -11,7 +11,7 @@
 - **Pick a text:** English, Tanglish or Singlish, written the way people chat.
 - **Type to drive.** A wrong letter stalls you. There is nothing to delete: tap the right letter and go on.
 - **Four places, and four more to find.** Colombo's sea front, Kandy's misty hills with the blue train, Galle's fort and stilt fishermen, and Jaffna in the rain. Tap the place on the start screen for the next one. The daily race moves every day, and a room goes on tour: every race is somewhere else.
-- **Race your best self.** After a race, tap **Race my best** and a see-through copy of your own tuk drives your fastest run of that text, with the pace of every word. Your best races wait on **My progress**.
+- **Race your best self.** After a race, tap **Race my best** and a see-through copy of your own tuk drives your fastest run of that text, with the pace of every word. Your best races wait on **Progress**.
 - **Chase.** Somebody is behind you and there is no finish line. Every town has its own chaser: a private bus in Colombo, a bread tuk in Galle, drummers in Kandy, dogs in Jaffna, the train in Ella, a runaway pony in Nuwara Eliya, a hungry elephant in Sigiriya and deer in Trincomalee. They start a bit slower than you usually type and speed up every 12 seconds. A slip lets them come closer, four clean words in a row give you a boost, and what counts is how far you get. Tap **Challenge** to dare a friend to get further.
 - **Egg delivery.** Trays of eggs on your roof with a hen on top, and no clock. You pass a shop every few words, get one more tray at each, and carry up to six. A slip breaks one egg from every tray, so a big load is worth more and is easier to lose. The trip ends at 18 broken eggs, and only eggs that reached a shop count. You can send your best trip to a friend as a link.
 - **Firework show.** No race and no clock. You park on the beach at night, and every word typed without a slip fires a rocket over the sea. Longer words make bigger ones, some words draw a picture in the sky, and a whole text without a slip brings a grand finale. Press X when you have seen enough.
@@ -24,11 +24,12 @@
 - **Chase with friends.** Pick **Chase** in the room and one chaser is behind all of you. It is as fast as each of you usually types, so anybody can win. When it has you, you are out and watch the others. The last tuk left wins. It counts for tournaments too.
 - **Tournaments.** Choose 3, 5 or 7 races in the room. Each race gives 10, 7, 5, 3 and 1 points in finishing order, and the last one ends at a podium. Level on points, the faster in the last race wins.
 - **My tuk.** Paint, lights, flags and stickers to earn by racing often and cleanly, never by being fast. Friends see them in a room, and in your challenge links.
-- **Two wheels.** Type 20 letters without a slip and your tuk tips up onto two wheels, with sparks on the road and a cheering crowd. The longer you stay clean, the higher it leans. One slip and it bounces back down. It works in every way to play, and your longest ride is on **My progress**.
+- **Two wheels.** Type 20 letters without a slip and your tuk tips up onto two wheels, with sparks on the road and a cheering crowd. The longer you stay clean, the higher it leans. One slip and it bounces back down. It works in every way to play, and your longest ride is on **Progress**.
 - **Muddy tuk.** Driving makes your tuk dusty, and rain makes it muddy. In **My tuk** you rub it clean with your finger, or tap **Wash it**.
-- **My progress.** Your speed over time, a keyboard that shows which letters slip, a race to practise them, and your best races to try again. It stays on your device.
+- **My yard.** A small home of your own, with your tuk parked in it. What you do in the game fills it up: cups for wins, hens from Egg delivery, leftover rockets, the towns of the road trip on the gate, a tree that grows with every daily race, a dog, washing, flowers, tea and kites. Drag to look around, tap anything and it answers. There are 63 things to collect.
+- **Progress.** Your speed over time, a keyboard that shows which letters slip, a race to practise them, and your best races to try again. It stays on your device.
 - **Honk.** Every tuk colour has its own horn, from the plain peep-peep to an old rubber bulb. Tap a friend's tuk to honk at them, or send everyone a 😂 🔥 😭 👏. Nobody hears it while they are typing.
-- **On your phone.** Tap **Get the app** for an icon on the home screen, no browser bars, and racing alone without internet. New versions arrive by themselves, between races. Brave on Android can only make a shortcut that opens in the browser; Chrome installs the full app.
+- **On your phone.** Tap **Get app** for an icon on the home screen, no browser bars, and racing alone without internet. New versions arrive by themselves, between races. Brave on Android can only make a shortcut that opens in the browser; Chrome installs the full app.
 - **Festivals.** The road dresses up by itself for Christmas, New Year, Thai Pongal, the Sinhala and Tamil New Year, Vesak, Deepavali and Eid. Tap the present on the start screen, or win a race, for a surprise. To see one early, add `#fest-christmas`, `#fest-newyear`, `#fest-pongal`, `#fest-april`, `#fest-vesak`, `#fest-deepavali` or `#fest-eid` to the address.
 - **Day and night.** The road follows your device's light or dark theme, and movement calms down for people who ask their device for less motion.
 
@@ -74,6 +75,10 @@ To try friend rooms on your own computer, also run `npm run rooms`, which starts
 | `src/fireshow.js` | The show: when rockets go up, the fuse, the sounds and the result |
 | `src/rockets.js` | The fireworks: every spark, the pictures and the writing in the sky |
 | `src/beach.js` | The beach at night: sea, moon, town, families and the rack of rockets |
+| `src/yard.js` | What stands in your yard and what brings it there. No page code, fully tested |
+| `src/yardart.js` | The drawings of the yard: the house, the shelf, the gate, the trees and all that stands around |
+| `src/yardworld.js` | The living yard: the camera, the hens, the dogs, the weather and what answers when you tap it |
+| `src/yardpage.js` | The page around the yard and its news on the result screen |
 | `src/wheels.js` | The rules and the balance of driving on two wheels. No page code, fully tested |
 | `src/under.js` | What shows when a tuk leans: its floor, axle and slanted wheels |
 | `src/crowd.js` | The people on the pavement who cheer for you |

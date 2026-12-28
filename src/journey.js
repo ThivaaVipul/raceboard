@@ -7,7 +7,7 @@ import { GOLD, ROUTE, golds, isOpen, newTrip, nextLeg, stamps } from './trip.js'
 const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
 const svg = (tag, set) => { const e = document.createElementNS(NS, tag); for (const k in set) e.setAttribute(k, set[k]); return e; };
 // one small picture for each town's stamp, 24 by 24
-const ART = {
+export const ART = {
   colombo: 'M11 22h2l.6-10c2.600-.5 3.800-2.300 2.600-5C14.500 8 13.300 5.500 12 1.500 10.700 5.500 9.500 8 7.800 7c-1.200 2.700 0 4.500 2.600 5z',
   galle: 'M8.500 22l1.200-12H9V8h1V4.800L12 2l2 2.800V8h1v2h-.7l1.200 12zM7 5L1.500 3v4.500zM17 5l5.500-2v4.500z',
   ella: 'M1 6h22v14H1zM3.500 20v-6a2.300 2.300 0 0 1 4.600 0v6zM9.700 20v-6a2.300 2.300 0 0 1 4.600 0v6zM15.900 20v-6a2.300 2.300 0 0 1 4.600 0v6z',

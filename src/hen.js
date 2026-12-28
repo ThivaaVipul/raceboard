@@ -24,18 +24,22 @@ export function stack(c, trays, bend, tick) {
 }
 
 // The hen, looking ahead, her feet at 0. mood: calm, cross, scared, glad or huff. flap: 0 to 1. cool: she has her glasses on.
-export function hen(c, { mood = 'calm', flap = 0, tick = 0, hat = false, cool = false }) {
-  const air = flap > 0.05, sit = !air && (mood === 'calm' || mood === 'huff'), low = sit ? 0 : 5, nod = air ? 0 : mood === 'glad' ? Math.abs(Math.sin(tick * 9)) * 3 : Math.sin(tick * 3.2) * 0.7, shake = mood === 'scared' ? Math.sin(tick * 55) * 0.9 : 0, beat = Math.sin(tick * 34);
+// walk: how far through her steps she is, or null. peck: 0 to 1, her beak on the ground. coat: whose feathers; the last one is the rooster.
+export const COATS = [['#c9622d', '#8f3f1f', '#e59150', '#a34c22'], ['#f6efe2', '#c9bba6', '#ffffff', '#ddd0bc'], ['#4a3d4c', '#2a2130', '#6d5a62', '#352a3a'], ['#c8451f', '#0f5a4c', '#ffb52e', '#7a2516']];
+export function hen(c, { mood = 'calm', flap = 0, tick = 0, hat = false, cool = false, walk = null, peck = 0, coat = 0 }) {
+  const [main, dark, light, side] = COATS[coat], boss = coat === 3;
+  const air = flap > 0.05, sit = !air && walk == null && (mood === 'calm' || mood === 'huff'), low = sit ? 0 : 5, nod = air ? 0 : mood === 'glad' ? Math.abs(Math.sin(tick * 9)) * 3 : Math.sin(tick * 3.2) * 0.7, shake = mood === 'scared' ? Math.sin(tick * 55) * 0.9 : 0, beat = Math.sin(tick * 34);
   c.save(); c.translate(shake, -low - (mood === 'glad' && !air ? nod : 0)); if (mood === 'huff') c.scale(-1, 1);
-  if (!sit) { c.strokeStyle = '#f0a020'; c.lineWidth = 1.9; c.lineCap = 'round'; for (const x of [-3, 3]) { const k = air ? Math.sin(tick * 18 + x) * 3 : 0; c.beginPath(); c.moveTo(x, -3); c.lineTo(x + k - 1, 4.6); c.moveTo(x + k - 3, 5); c.lineTo(x + k + 3, 5); c.stroke(); } }
+  if (!sit) { c.strokeStyle = '#f0a020'; c.lineWidth = 1.9; c.lineCap = 'round'; for (const x of [-3, 3]) { const k = air ? Math.sin(tick * 18 + x) * 3 : walk == null ? 0 : Math.sin(walk + (x > 0 ? Math.PI : 0)) * 4, up = air || walk == null ? 0 : Math.max(0, Math.cos(walk + (x > 0 ? Math.PI : 0))) * 2.4; c.beginPath(); c.moveTo(x, -3); c.lineTo(x + k - 1, 4.6 - up); c.moveTo(x + k - 3, 5 - up); c.lineTo(x + k + 3, 5 - up); c.stroke(); } }
+  if (peck) { c.translate(2, -8); c.rotate(peck * 0.5); c.translate(-2, 8); }
   // tail, body, breast
-  c.fillStyle = '#8f3f1f'; for (const [a, l] of [[0.3, 14], [0.68, 17], [1.05, 16]]) { c.save(); c.translate(-9, -10); c.rotate(a + (air ? beat * 0.12 : 0)); c.beginPath(); c.ellipse(-l / 2, 0, l / 2 + 2, 4, 0, 0, 7); c.fill(); c.restore(); }
-  c.fillStyle = '#c9622d'; c.beginPath(); c.moveTo(-14, -11); c.bezierCurveTo(-14, 2, 13, 3, 13.5, -10); c.bezierCurveTo(14, -17, 12, -24, 6, -23); c.bezierCurveTo(1, -22, 1, -17, -4, -17); c.bezierCurveTo(-9, -17, -14, -16, -14, -11); c.fill();
-  c.fillStyle = '#e59150'; c.beginPath(); c.moveTo(13.4, -13); c.bezierCurveTo(14, -3, 6, 0, 2, -1); c.bezierCurveTo(8, -5, 9, -9, 8, -15); c.fill();
+  c.fillStyle = dark; if (boss) for (const [a, l, w] of [[0.55, 27, 5], [0.95, 30, 5], [1.35, 25, 4.4]]) { c.save(); c.translate(-8, -11); c.rotate(a); c.beginPath(); c.moveTo(0, w * 0.7); c.quadraticCurveTo(-l * 0.7, w, -l, w * 2.6); c.quadraticCurveTo(-l * 0.8, -w, 0, -w * 0.7); c.fill(); c.restore(); } else for (const [a, l] of [[0.3, 14], [0.68, 17], [1.05, 16]]) { c.save(); c.translate(-9, -10); c.rotate(a + (air ? beat * 0.12 : 0)); c.beginPath(); c.ellipse(-l / 2, 0, l / 2 + 2, 4, 0, 0, 7); c.fill(); c.restore(); }
+  c.fillStyle = main; c.beginPath(); c.moveTo(-14, -11); c.bezierCurveTo(-14, 2, 13, 3, 13.5, -10); c.bezierCurveTo(14, -17, 12, -24, 6, -23); c.bezierCurveTo(1, -22, 1, -17, -4, -17); c.bezierCurveTo(-9, -17, -14, -16, -14, -11); c.fill();
+  c.fillStyle = light; c.beginPath(); c.moveTo(13.4, -13); c.bezierCurveTo(14, -3, 6, 0, 2, -1); c.bezierCurveTo(8, -5, 9, -9, 8, -15); c.fill();
   // head
-  c.save(); c.translate(8 + (mood === 'cross' ? 2 : 0), -25 - (mood === 'scared' ? -3 : nod * 0.5)); c.rotate(mood === 'cross' ? 0.16 + Math.sin(tick * 26) * 0.07 : 0);
-  if (!hat) { c.fillStyle = '#e0313a'; for (const [x, y, r] of [[-3.4, -5.6, 2.3], [0, -7.2, 2.7], [3.4, -5.6, 2.2]]) dot(c, x, y, r); }
-  c.fillStyle = '#c9622d'; dot(c, 0, 0, 6.6); const open = mood === 'cross' ? 2.6 : air || mood === 'glad' ? 1.5 : 0;
+  c.save(); c.translate(8 + (mood === 'cross' ? 2 : 0) + peck * 9, -25 - (mood === 'scared' ? -3 : nod * 0.5) + peck * 13); if (peck) { c.strokeStyle = main; c.lineWidth = 8; c.beginPath(); c.moveTo(-1, 0); c.lineTo(-9 * peck, -6 * peck); c.stroke(); c.rotate(peck * 0.75); } c.rotate(mood === 'cross' ? 0.16 + Math.sin(tick * 26) * 0.07 : 0);
+  if (!hat) { c.fillStyle = '#e0313a'; for (const [x, y, r] of boss ? [[-4.6, -5.6, 2.9], [-1.4, -8.6, 3.3], [2.4, -8, 3.1], [4.8, -5, 2.4]] : [[-3.4, -5.6, 2.3], [0, -7.2, 2.7], [3.4, -5.6, 2.2]]) dot(c, x, y, r); }
+  c.fillStyle = boss ? light : main; dot(c, 0, 0, 6.6); const open = mood === 'cross' ? 2.6 : air || mood === 'glad' ? 1.5 : 0;
   poly(c, '#ffc22e', [5, -2.6 - open * 0.3], [12.4, -open * 0.4], [5.4, 0.4]); poly(c, '#d98a00', [5.2, 0.4], [11, 0.8 + open], [5, 2.6 + open * 0.5]); c.fillStyle = '#e0313a'; c.beginPath(); c.ellipse(5.6, 4.8 + open * 0.4, 1.7, 2.8, 0, 0, 7); c.fill();
   if (cool && mood !== 'cross' && mood !== 'scared') { c.fillStyle = '#17112a'; c.beginPath(); c.roundRect(-0.6, -3.9, 7.2, 4.4, 1.7); c.fill(); c.fillRect(-6.2, -3.4, 6, 1.4); c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(0.8, -3, 1.8, 1.1); }
   else if (mood === 'glad' || mood === 'huff') { c.strokeStyle = '#1d1626'; c.lineWidth = 1.5; c.lineCap = 'round'; c.beginPath(); mood === 'glad' ? c.arc(2.2, -0.8, 2, Math.PI * 1.1, Math.PI * 1.9) : (c.moveTo(0.3, -1.6), c.lineTo(4, -1.6)); c.stroke(); }
@@ -44,7 +48,7 @@ export function hen(c, { mood = 'calm', flap = 0, tick = 0, hat = false, cool = 
   c.restore();
   // wing: at her side, or beating. When she is scared she hides behind it.
   c.save(); mood === 'scared' && !air ? (c.translate(3, -13), c.rotate(-1.05)) : (c.translate(-1, -13), c.rotate(air ? -0.35 + beat * 1.05 : mood === 'cross' ? -0.35 + Math.sin(tick * 30) * 0.3 : 0.12 + nod * 0.03)); const w = air ? 1.25 : 1; c.scale(w, w);
-  c.fillStyle = '#a34c22'; c.beginPath(); c.moveTo(3, -2.5); c.bezierCurveTo(-3, -6, -13, -5, -15, 1.500); c.quadraticCurveTo(-12, 1.500, -11.500, 4); c.quadraticCurveTo(-8, 3.6, -7, 6); c.bezierCurveTo(-1, 7.500, 4, 4, 3, -2.5); c.fill(); c.restore(); c.restore();
+  c.fillStyle = side; c.beginPath(); c.moveTo(3, -2.5); c.bezierCurveTo(-3, -6, -13, -5, -15, 1.500); c.quadraticCurveTo(-12, 1.500, -11.500, 4); c.quadraticCurveTo(-8, 3.6, -7, 6); c.bezierCurveTo(-1, 7.500, 4, 4, 3, -2.5); c.fill(); c.restore(); c.restore();
 }
 
 // What is left of an egg on the road. age in seconds: it spreads with a small wobble.

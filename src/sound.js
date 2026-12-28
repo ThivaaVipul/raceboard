@@ -9,7 +9,7 @@ export function wake() { // must run inside a tap, or phones keep the page silen
   } catch { /* no audio here */ }
 }
 // ---- recordings
-const TAPES = ['boom-1', 'boom-2', 'boom-big', 'bucket', 'bus-horn', 'bus-run', 'cheer', 'claps', 'crackle', 'deer', 'dog-1', 'dog-2', 'drum-high', 'drum-low', 'drum-slap', 'egg', 'elephant', 'elephant-low', 'elephant-step', 'engine', 'hen-bok', 'hen-cross', 'hooves-1', 'hooves-2', 'launch', 'ooh', 'pony', 'pony-snort', 'rain', 'scrub', 'splash', 'train-horn', 'train-run', 'waves'], tapes = {};
+const TAPES = ['birds', 'boom-1', 'boom-2', 'boom-big', 'bucket', 'bus-horn', 'bus-run', 'cheer', 'claps', 'crackle', 'crickets', 'deer', 'dog-1', 'dog-2', 'drum-high', 'drum-low', 'drum-slap', 'egg', 'elephant', 'elephant-low', 'elephant-step', 'engine', 'hen-bok', 'hen-cross', 'hooves-1', 'hooves-2', 'launch', 'ooh', 'pony', 'pony-snort', 'rain', 'rooster', 'scrub', 'splash', 'train-horn', 'train-run', 'waves'], tapes = {};
 const load = n => fetch(`sounds/${n}.mp3`).then(r => { if (!r.ok) throw r; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(b => { tapes[n] = b; }).catch(() => { /* that one stays silent */ });
 // rate: 1 as recorded, more is higher and faster. far: 0 beside you, 1 down the road. side: -1 left, 1 right. passing: it drives by, so
 // the pitch falls and it is gone.
@@ -21,7 +21,7 @@ function tape(name, vol, { wait = 0, rate = 1, far = 0, side = 0, passing = fals
 }
 const near1 = (k = 0.05) => 1 - k + Math.random() * 2 * k;   // no two barks are quite alike
 // A recording that goes round and round, `len` seconds each time. how: { vol, rate, cut } or null for off. cut: what is higher is dulled.
-const LOOPS = { engine: 2.376667, 'bus-run': 1.495873, 'train-run': 2.451474, rain: 4.2, waves: 4.2, claps: 2.4, scrub: 1.020408 }, going = {};
+const LOOPS = { birds: 4.599977, crickets: 4.2, engine: 2.376667, 'bus-run': 1.495873, 'train-run': 2.451474, rain: 4.2, waves: 4.2, claps: 2.4, scrub: 1.020408 }, going = {};
 function loop(name, how) {
   let l = going[name];
   if (!how || !on) { if (l) { delete going[name]; l.g.gain.setTargetAtTime(0, ac.currentTime, 0.12); l.o.stop(ac.currentTime + 0.8); } return; }
@@ -36,6 +36,8 @@ export const engine = rev => loop('engine', rev == null ? null : { vol: 0.055 + 
 export const rain = near => loop('rain', near ? { vol: 0.13 * near, rate: 1, cut: 2200 + 5000 * near } : null);
 // The sea at night, for the firework show.
 export const sea = near => loop('waves', near ? { vol: 0.09 * near, rate: 0.8, cut: 2600 } : null);
+// Your yard: birds by day, crickets by night, null for neither.
+export const outside = when => { loop('birds', when === 'day' ? { vol: 0.11, rate: 1, cut: 7000 } : null); loop('crickets', when === 'night' ? { vol: 0.1, rate: 1, cut: 6000 } : null); };
 // People who clap for you on two wheels, by how many there are, 0 to 1.
 export const clapping = many => loop('claps', many ? { vol: 0.03 + 0.09 * many, rate: 1, cut: 2600 + 3400 * many } : null);
 function note(f, len, type = 'triangle', vol = 0.12, wait = 0, to = f) {
@@ -163,6 +165,11 @@ export const sounds = {
   plop: side => tape('splash', 0.13, { rate: 1.25 * near1(), side }),
   wow: () => tape('ooh', 0.32, { rate: near1(0.04) }),
   hooray: loud => tape('cheer', 0.42 * loud, { rate: near1(0.03) }),
+  // the yard
+  bark: (small, loud = 1) => { tape(small ? 'dog-2' : 'dog-1', 0.55 * loud, { rate: (small ? 1.3 : 1) * near1(), side: -0.3 }); if (loud > 0.6) tape(small ? 'dog-2' : 'dog-1', 0.4 * loud, { wait: 0.55, rate: (small ? 1.36 : 1.06) * near1(), side: -0.3 }); },
+  rooster: () => tape('rooster', 0.5, { rate: near1(0.03) }),
+  rustle: () => { for (const [wait, rate] of [[0, 1.5], [0.16, 1.75], [0.34, 1.35]]) tape('launch', 0.045, { wait, rate: rate * near1() }); },   // leaves, or cloth in the wind
+  creak: () => { note(310, 0.28, 'sawtooth', 0.018, 0, 390); note(400, 0.3, 'sawtooth', 0.014, 0.42, 300); },   // a rope on a branch
   finale: () => [392, 523, 659, 784, 1047].forEach((f, i) => { note(f, 0.3, 'triangle', 0.1, i * 0.09); note(f * 2, 0.2, 'sine', 0.03, i * 0.09); }),
   end: () => [392, 523].forEach((f, i) => note(f, 0.22, 'triangle', 0.11, i * 0.13)),
 };

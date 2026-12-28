@@ -42,7 +42,7 @@ const FOLK = [
   { x: -300, y: -5, h: 39, top: '#d8323a', low: '#2f2a42' }, { x: -276, y: -5, h: 26, top: '#7fe3ee', low: '#33507c', eager: true }, { x: 335, y: -5, h: 40, top: '#e9e4d8', low: '#33507c', grey: true },
 ].map((p, i) => ({ ...p, skin: SKIN[i % 4], beat: i * 1.7 }));
 
-function rocket(c, r, gone) { // the one that stands on the rack. gone: how much of its fuse has burnt; r.wet: it will not fly
+export function rocket(c, r, gone) { // the one that stands on the rack. gone: how much of its fuse has burnt; r.wet: it will not fly
   const w = 4.6 + r.size * 4.4, h = 9 + r.size * 15, color = PAINT[r.hue]; c.fillStyle = '#b58a5c'; c.fillRect(-0.8, -9, 1.6, 12); c.save(); c.translate(0, -9); const body = r.wet ? '#77718a' : color;
   c.fillStyle = body; c.beginPath(); c.roundRect(-w / 2, -h, w, h, 1.4); c.fill(); c.fillStyle = r.wet ? '#a09ab0' : r.shape ? '#ffcf24' : '#fff7e6'; for (let y = 3; y < h - 2; y += r.shape ? 4.5 : 6) { c.beginPath(); c.moveTo(-w / 2, -y); c.lineTo(w / 2, -y - 2.6); c.lineTo(w / 2, -y - 4.6); c.lineTo(-w / 2, -y - 2); c.fill(); }
   c.fillStyle = r.wet ? '#5b556c' : r.hue === 'red' ? '#ffcf24' : '#e0313a'; c.beginPath(); c.moveTo(-w / 2 - 1.2, -h); c.lineTo(0, -h - w * 1.15); c.lineTo(w / 2 + 1.2, -h); c.fill(); c.fillStyle = 'rgba(255,255,255,.34)'; c.fillRect(-w / 2 + 0.7, -h + 0.5, 1.3, h - 1); c.fillStyle = 'rgba(20,4,40,.28)'; c.fillRect(w / 2 - 1.8, -h, 1.8, h); c.restore();
