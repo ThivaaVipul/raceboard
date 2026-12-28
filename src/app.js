@@ -2,7 +2,7 @@ import { PACKS } from './texts.js';
 import * as M from './model.js';
 import { Scene, COLORS } from './scene.js';
 import { ALL, LIST, PLACES, placeOf } from './places.js';
-import { engine, follow, sounds, setSound, wake } from './sound.js';
+import { engine, follow, mute, rain, sounds, setSound, wake } from './sound.js';
 import { dial, pageGrain } from './light.js';
 import { createFriends, possible } from './friends.js';
 import * as D from './daily.js';
@@ -500,7 +500,7 @@ const resume = () => { if (!race) return; $('type').focus({ preventScroll: true 
 $('type').addEventListener('blur', pause);
 $('paused').onclick = resume;
 $('keys').onclick = () => { $('type').blur(); resume(); };   // some phones hide the keyboard without telling the page
-document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); engine(null); } friends.away(document.hidden); if (!document.hidden && view === 'home') home(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); mute(); } friends.away(document.hidden); if (!document.hidden && view === 'home') home(); });
 for (const b of ['quit', 'keys', 'paused', 'wait-go', 'wait-invite']) $(b).addEventListener('pointerdown', e => e.preventDefault());
 const goHome = () => { race = shown = dared = null; if (isDare(location.hash) || C.isChase(location.hash) || E.isEggs(location.hash)) history.replaceState(null, '', location.pathname); clearInterval(clockT); parked.clear(); hush(); $('type').blur(); afterDaily(); show('home'); home(); install?.settle(); };
 const toMap = () => { race = shown = null; hush(); $('type').blur(); journey.open(); };
@@ -673,6 +673,7 @@ function step(dt) {
   }
   look(); drawn = tuks; const near0 = view === 'race' && race?.phase === 'count' && race.clock < -0.15; scene.zoomTo = view === 'garage' ? 1.65 : near0 ? 1.24 : 1; if (near0) scene.focus = meX(); else if (view === 'garage') scene.focus = null;   // the camera stands close until "Go!"
   engine(view === 'race' && race && !race.stop && !document.hidden ? race.phase === 'count' ? Math.max(0, Math.sin(race.clock * 5)) * 0.3 : Math.min(1, race.wpm / 100) : null);
+  rain(scene.raining && !race?.stop && !document.hidden ? view === 'race' ? 1 : 0.55 : 0);
   scene.frame(dt, move, tuks, line, gate);
   if (view === 'home' && !document.body.hasAttribute('data-new')) cards.tick(now, dt, scene.calm);
 }

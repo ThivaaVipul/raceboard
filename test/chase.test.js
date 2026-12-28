@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BOOST, GEAR, SLIP, busSpeed, createBus, drive, endless, far, firstChase, isChase, keepChase, lead, makeChase, nearness, nextGoal, readChase, slip, word } from '../src/chase.js';
-import { CRIES, cry } from '../src/cries.js';
 import { seeded } from '../src/daily.js';
 import { driverTimes } from '../src/model.js';
 
@@ -52,10 +51,4 @@ test('a challenge link comes back whole, or not at all', () => {
 test('every town has a chaser with all it needs', async () => {
   globalThis.Path2D ||= class {}; const { CHASERS } = await import('../src/chasers.js'), { ALL } = await import('../src/places.js'); assert.deepEqual(Object.keys(CHASERS).sort(), [...ALL].sort()); assert.equal(ALL.length, 8); assert.equal(ALL[0], 'colombo');   // links hold the number
   for (const [k, w] of Object.entries(CHASERS)) { assert.equal(typeof w.draw, 'function', k); assert.ok(w.name && w.icon && w.long > 0 && w.shake >= 0 && w.mouth.length === 2 && w.calls.length > 2 && w.got && w.bye, k); }
-});
-test('the animals sound like themselves: length, pitch and an end', () => {
-  const RATE = 24000; for (const [who, lo, hi, long] of [['pony', 380, 1300, 1.25], ['elephant', 280, 620, 1], ['deer', 700, 1450, 0.17]]) {
-    const w = cry(RATE, CRIES[who]); assert.ok(Math.abs(w.length / RATE - long - 0.1) < 0.01, who); assert.ok(w.every(v => Math.abs(v) <= 1), who); assert.ok(w.slice(-600).every(v => Math.abs(v) < 0.06), `${who} must stop`);
-    const from = Math.floor(RATE * Math.min(0.05, long * 0.3)), n = 1200, win = w.slice(from, from + n); let best = 0, lag = 0; for (let l = Math.floor(RATE / 1600); l < RATE / 200; l++) { let s = 0; for (let i = 0; i + l < n; i++) s += win[i] * win[i + l]; if (s / (n - l) > best * 1.12) { best = s / (n - l); lag = l; } } const f = RATE / lag; assert.ok(f > lo * 0.9 && f < hi * 1.1, `${who} ${f}`);
-  }
 });

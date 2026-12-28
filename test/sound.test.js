@@ -22,6 +22,7 @@ test('no two horns are alike', () => {
 test('every recording is there, small, credited, and the game asks for no other', () => {
   const dir = new URL('../sounds/', import.meta.url), files = readdirSync(dir).filter(f => f.endsWith('.mp3')), credits = readFileSync(new URL('CREDITS.md', dir), 'utf8'), code = readFileSync(new URL('../src/sound.js', import.meta.url), 'utf8');
   assert.deepEqual([...code.match(/TAPES = \[(.*?)\]/)[1].matchAll(/'([^']+)'/g)].map(m => `${m[1]}.mp3`).sort(), files.sort());
-  for (const f of files) { assert.ok(credits.includes(`\`${f}\``), f); assert.ok(readFileSync(new URL(f, dir)).length < 20000, f); }
-  for (const [, n] of code.matchAll(/tape\('([^']+)'/g)) assert.ok(files.includes(`${n}.mp3`), n);
+  for (const f of files) { assert.ok(credits.includes(`\`${f}\``), f); assert.ok(readFileSync(new URL(f, dir)).length < 30000, f); }
+  for (const [, n] of code.matchAll(/(?:tape|loop)\('([^']+)'/g)) assert.ok(files.includes(`${n}.mp3`), n);
+  const rest = code.replace(/TAPES = \[.*?\]/, ''); for (const f of files) assert.ok(rest.includes(`'${f.slice(0, -4)}'`) || rest.includes(` ${f.slice(0, -4)}:`), `${f} is never heard`);
 });

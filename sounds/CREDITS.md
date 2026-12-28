@@ -1,14 +1,50 @@
 # Recordings
 
-Trimmed, cleaned and levelled for the game. All of them were given away under CC0, free for any use.
+All of these were changed for the game: trimmed, cleaned, levelled, and some joined into a loop or slowed down. The changed files stay
+under the licence named here, not under the MIT licence of the rest of the game.
 
-| File | Original on freesound.org | By |
-| --- | --- | --- |
-| `dog-1.mp3` | [dogbark.wav](https://freesound.org/people/ipears1/sounds/118072/) | ipears1 |
-| `dog-2.mp3` | [LBS_FX DOG Small Alert Bark001.wav](https://freesound.org/people/LittleBigSounds/sounds/163459/) | LittleBigSounds |
-| `hen-bok.mp3`, `hen-cross.mp3` | [346961](https://freesound.org/people/evsecrets/sounds/346961/) | evsecrets |
-| `egg.mp3` | [d0_step_on_egg_04](https://freesound.org/people/dav0r/sounds/176760/) | dav0r |
-| `engine.mp3` | [engine2_idle_loop2.wav](https://freesound.org/people/ReadeOnly/sounds/186936/) | ReadeOnly |
+| File | Original | By | Licence |
+| --- | --- | --- | --- |
+| `dog-1.mp3` | [dogbark.wav](https://freesound.org/people/ipears1/sounds/118072/) | ipears1 | CC0 |
+| `dog-2.mp3` | [LBS_FX DOG Small Alert Bark001.wav](https://freesound.org/people/LittleBigSounds/sounds/163459/) | LittleBigSounds | CC0 |
+| `hen-bok.mp3`, `hen-cross.mp3` | [346961](https://freesound.org/people/evsecrets/sounds/346961/) | evsecrets | CC0 |
+| `egg.mp3` | [d0_step_on_egg_04](https://freesound.org/people/dav0r/sounds/176760/) | dav0r | CC0 |
+| `engine.mp3` | [engine2_idle_loop2.wav](https://freesound.org/people/ReadeOnly/sounds/186936/) | ReadeOnly | CC0 |
+| `bus-horn.mp3` | Industrial Air Horn.wav, from "Truck/old bus start, pull away with horn" in OpenSFX | mcpable, edited by Wuzzy | CC0 |
+| `bus-run.mp3` | [Diesel Truck Idling Front.wav](https://freesound.org/people/ibirdfilm/sounds/128160/) | ibirdfilm | CC0 |
+| `train-horn.mp3` | Locomotive 1 Distant horn.wav, from "Diesel/electric train station departure" in OpenSFX | patchen, edited by Janis Lukss | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| `train-run.mp3` | [chichibu.wav](https://freesound.org/people/Heigh-hoo/sounds/88409/) | Heigh-hoo | CC0 |
+| `elephant.mp3`, `elephant-low.mp3` | elephant_attack2.ogg and elephant_trained1.ogg from 0 A.D. | [Wildfire Games](https://www.wildfiregames.com/) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| `elephant-step.mp3` | Footstep_Gravel_Walking.ogg from 0 A.D., with [drum_tom_lo_hard](https://freesound.org/people/menegass/sounds/100064/) by menegass (CC0) | [Wildfire Games](https://www.wildfiregames.com/) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| `pony.mp3`, `pony-snort.mp3` | horse_attack1.ogg and horse_select1.ogg from 0 A.D. | [Wildfire Games](https://www.wildfiregames.com/) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| `hooves-1.mp3`, `hooves-2.mp3` | mstep115.ogg and mstep113.ogg from 0 A.D. | [Wildfire Games](https://www.wildfiregames.com/) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| `rain.mp3` | rain_11.ogg from 0 A.D. | [Wildfire Games](https://www.wildfiregames.com/) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| `deer.mp3` | deer_scared.ogg from [Wildlife](https://github.com/Sheriff-Unit-3/wildlife) | Copyright (c) 2019 TheTermos | MIT, below |
+| `drum-low.mp3`, `drum-high.mp3`, `drum-slap.mp3` | [tabla_ghe8](https://freesound.org/people/dio_333/sounds/130414/), [tabla_na_s](https://freesound.org/people/dio_333/sounds/130428/), [tabla_te1](https://freesound.org/people/dio_333/sounds/130429/) | dio_333 | CC0 |
 
-The dogs and the engine came through the [ESC-50](https://github.com/karolpiczak/ESC-50) collection by Karol J. Piczak, the hen and the
-egg through [VoxeLibre](https://github.com/VoxeLibre/VoxeLibre).
+Where they came through: the dogs, the engine, the bus engine and the train wheels through the
+[ESC-50](https://github.com/karolpiczak/ESC-50) collection by Karol J. Piczak, the hen and the egg through
+[VoxeLibre](https://github.com/VoxeLibre/VoxeLibre), the two horns through [OpenSFX](https://github.com/OpenTTD/OpenSFX), the drums through
+[Sonic Pi](https://github.com/sonic-pi-net/sonic-pi), and the rest straight from [0 A.D.](https://github.com/0ad/0ad).
+
+## The licence of `deer.mp3`
+
+Copyright (c) 2019 TheTermos
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -27,6 +27,7 @@ export class Scene {
     this.s = Math.min(this.H / 262, this.W / 400, 1.7);
     this.roadY = this.H - 128 * this.s; this.cache.clear();
   }
+  get raining() { return !!PLACES[this.place].rain && !this.feast?.air; }
   setNight(n) { if (n !== this.night) { this.night = n; this.cache.clear(); } }
   // Off to another place: the old picture melts into the new one, which starts near its landmark.
   setPlace(place) {
@@ -148,7 +149,7 @@ export class Scene {
     }
     if (finish != null && finish < W + 200 * s && finish > -200 * s) this.finish(finish, P, false);
     if (gate) this.start(start, P, false);
-    if (feast?.air) feast.air(this); else if (here.rain && !this.calm) this.rain();
+    if (feast?.air) feast.air(this); else if (this.raining && !this.calm) this.rain();
     for (const t of tuks) if (t.say) this.bubble(t);
     this.drawBits(dt, move); this.above?.(c);
     if (this.show) { this.show.t += dt; feast.show(this, this.show.t, dt); if (this.show.t > LONG) this.show = null; }

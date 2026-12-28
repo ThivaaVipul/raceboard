@@ -68,7 +68,6 @@ To try friend rooms on your own computer, also run `npm run rooms`, which starts
 | `src/delivery.js` | The ride: the leaning stack, falling eggs, trays that fly to a shop, and the result |
 | `src/hen.js` | How the hen, the eggs, the trays and the shops look |
 | `src/bus.js` | Draws the bus, and the signs along the road |
-| `src/cries.js` | The voices of the pony, the elephant and the deer, made from numbers. No page code, fully tested |
 | `src/festivals.js` | Which festival it is today, with the moon worked out for Vesak, Deepavali and Eid. No page code, fully tested |
 | `src/festive.js` | Draws the festivals: decorations, roadside guests and the surprises |
 | `src/trip.js` | The road trip's route, texts, rivals and stamps. No page code, fully tested |
@@ -86,8 +85,8 @@ To try friend rooms on your own computer, also run `npm run rooms`, which starts
 | `database.rules.json` | Who may read and write what in a room |
 | `src/install.js` | The install button and changing over to a new version |
 | `sw.js` | Keeps a complete copy of the game on the device. List every new file in it (a test checks) |
-| `src/sound.js` | All sounds: most are made in the browser, some are recordings |
-| `sounds/` | Real recordings of dogs, a hen, an egg and an engine. `CREDITS.md` says who made them |
+| `src/sound.js` | All sounds: the horns are made in the browser, most of the rest are recordings |
+| `sounds/` | Real recordings: animals, engines, horns, drums and rain. `CREDITS.md` says who made them and under which licence |
 | `src/app.js` | Screens, typing and the race itself |
 
 ## Friend rooms on your own Firebase
@@ -100,4 +99,4 @@ To try friend rooms on your own computer, also run `npm run rooms`, which starts
 
 ## Licence
 
-Code and art: [MIT](LICENSE). Fonts, both under the SIL Open Font License: [Baloo Thambi 2](fonts/LICENSE-BalooThambi2.txt) and [Atkinson Hyperlegible](fonts/LICENSE-AtkinsonHyperlegible.txt). The [Firebase JavaScript SDK](vendor/LICENSE-Firebase.txt) in `vendor/` is version 13.4.0, under Apache 2.0, with its imports pointed at this folder. The recordings in `sounds/` were given away under CC0 by the people named in [their credits](sounds/CREDITS.md).
+Code and art: [MIT](LICENSE). Fonts, both under the SIL Open Font License: [Baloo Thambi 2](fonts/LICENSE-BalooThambi2.txt) and [Atkinson Hyperlegible](fonts/LICENSE-AtkinsonHyperlegible.txt). The [Firebase JavaScript SDK](vendor/LICENSE-Firebase.txt) in `vendor/` is version 13.4.0, under Apache 2.0, with its imports pointed at this folder. The recordings in `sounds/` have their own licences, not MIT: see [who made them](sounds/CREDITS.md).
