@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Installs the app on the virtual phone, plays a little and takes pictures. Chrome is told to trust the site without the signing key.
+# Installs the app on the virtual phone, plays a little and takes pictures.
+# Without the signing key, or if .well-known/assetlinks.json does not name it, the pictures show an address bar.
 mkdir -p look
 shell() { timeout 40 adb shell "$@"; }
 pic() { timeout 20 adb exec-out screencap -p > "look/$1.png" || echo "no picture $1"; }
 app() { shell am start -W app.raceboard/com.google.androidbrowserhelper.trusted.LauncherActivity | grep -E 'Status|TotalTime'; }
 sleep 30   # a phone that has just started is still busy
 adb install out/raceboard.apk
-echo 'chrome --disable-fre --no-first-run --no-default-browser-check --disable-accelerated-2d-canvas --disable-digital-asset-link-verification-for-url="https://raceboard.web.app"' > flags
+echo 'chrome --disable-fre --no-first-run --no-default-browser-check --disable-accelerated-2d-canvas' > flags
 adb push flags /data/local/tmp/chrome-command-line
 shell am set-debug-app --persistent com.android.chrome
 shell dumpsys package com.android.chrome | grep -m1 versionName

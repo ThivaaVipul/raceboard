@@ -17,3 +17,9 @@ test('the manifest names real files, and the site publishes what it needs', () =
 test('the colours work in browsers from before 2024', () => { // old phones keep an old Chrome, which would show a white page
   assert.doesNotMatch(readFileSync(new URL('../style.css', import.meta.url), 'utf8').replace(/\/\*.*?\*\//gs, ''), /light-dark\(/);
 });
+
+test('the site trusts the Android app', () => {
+  const [{ relation, target }] = JSON.parse(readFileSync(new URL('../.well-known/assetlinks.json', import.meta.url), 'utf8'));
+  assert.deepEqual(relation, ['delegate_permission/common.handle_all_urls']); assert.equal(target.package_name, 'app.raceboard');
+  assert.ok(target.sha256_cert_fingerprints.length); for (const f of target.sha256_cert_fingerprints) assert.match(f, /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+});
