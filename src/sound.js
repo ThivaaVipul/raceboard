@@ -195,6 +195,10 @@ export const sounds = {
   voices: () => { try { speechSynthesis.getVoices(); } catch { /* none here */ } },   // the list is empty the first time, so ask early
   talk: text => { if (!on) return; const beats = Math.min(12, (text.match(/[aeiouy]+|[^\x00-\x7f]{2,3}/gi) || ['']).length); const voice = voiceFor(text); for (let i = 0; i < (voice ? 2 : beats); i++) { const f = 1250 + (i * 7 % 5) * 170; note(f, 0.09, 'sawtooth', 0.03, i * 0.135, f * (i % 2 ? 1.35 : 0.72)); note(f * 1.5, 0.08, 'triangle', 0.05, i * 0.135, f * 1.1); } if (voice) try { const u = new SpeechSynthesisUtterance(text); Object.assign(u, { voice, lang: voice.lang, pitch: 1.9, rate: 1.15, volume: 0.85 }); speechSynthesis.cancel(); setTimeout(() => { if (on && !document.hidden) speechSynthesis.speak(u); }, 240); } catch { /* it only chirps then */ } },
   cough: () => tape('cough', 0.36, { rate: 1.06 * near1(0.03), side: -0.1 }),
+  // the garden: the hoe in the earth, a stone under it, a root that lets go
+  earth: (side, n) => { tape('pound', 0.42, { rate: 0.74 * near1(0.06), side }); tape('scrape', 0.2, { wait: 0.03, rate: (n % 2 ? 0.62 : 0.7) * near1(0.05), side }); },
+  clonk: side => { note(1870, 0.16, 'triangle', 0.12, 0, 1690); note(3120, 0.1, 'sine', 0.06, 0, 2900); tape('chop-1', 0.24, { rate: 1.7, side }); },
+  root: side => { tape('paper-1', 0.24, { rate: 1.5 * near1(0.08), side }); note(190, 0.1, 'sine', 0.13, 0.05, 620); },
   // the yard
   bark: (small, loud = 1) => { tape(small ? 'dog-2' : 'dog-1', 0.55 * loud, { rate: (small ? 1.3 : 1) * near1(), side: -0.3 }); if (loud > 0.6) tape(small ? 'dog-2' : 'dog-1', 0.4 * loud, { wait: 0.55, rate: (small ? 1.36 : 1.06) * near1(), side: -0.3 }); },
   rooster: () => tape('rooster', 0.5, { rate: near1(0.03) }),

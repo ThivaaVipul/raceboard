@@ -3,6 +3,8 @@
 //
 // A meal is three dishes on one plate. A dish is a list of steps: [what you do, with what, the words you type]. Every word does one
 // piece of it (an onion, a handful, a spoonful) and every letter a stroke.
+import { freshIn } from './beds.js';
+
 // AT: where in the kitchen it happens. The board is on the left, the fire in the middle, the plate on the right.
 export const AT = { wash: 'board', chop: 'board', scrape: 'board', pound: 'board', squeeze: 'board', boil: 'pot', temper: 'pot', drop: 'pot', pour: 'pot', stir: 'pot', fry: 'pot', serve: 'plate', lay: 'plate' };
 const papadam = [['fry', 'papadam', 'fry papadams in hot oil'], ['serve', 'papadam', 'stand them on the side']];
@@ -52,8 +54,8 @@ export const lines = m => m.dishes.flatMap(d => d.steps.map(s => s[2]));
 
 // ---- how it turns out. mark: 2 just right, 1 good, 0 a bit burnt
 export const mark = slips => slips ? slips < 4 ? 1 : 0 : 2;
-export function marksOf(steps, missed) { // missed: the places in the text that were not right the first time
-  const n = [0, 0, 0]; for (const i of missed) { const s = steps.find(x => i < x.to); if (s) n[s.dish]++; } return n.map(mark);
+export function marksOf(steps, missed, fresh = []) { // missed: the places in the text that were not right the first time. fresh: the dishes with something from the garden
+  const n = [0, 0, 0]; for (const i of missed) { const s = steps.find(x => i < x.to); if (s) n[s.dish]++; } return n.map((x, i) => mark(fresh[i] ? Math.max(0, x - 1) : x));
 }
 export const perfect = marks => marks.filter(x => x === 2).length;
 export function verdict(marks) { // what Amma says about it
@@ -68,9 +70,9 @@ export function firstCook(saved) {
   saved.cook = { plates: whole(c?.plates), perfect: whole(c?.perfect), made: each(c?.made, 1e6), best: each(c?.best, 3), last: isPlate(c?.last) ? { id: c.last.id, marks: c.last.marks } : null };
 }
 export const known = saved => Object.keys(saved.cook.made).length;
-export function nextMeal(saved, feast) { // a new one while there are new ones, then the one you cooked least. On a new year milk rice comes first
+export function nextMeal(saved, feast) { // one that takes what you picked in the garden, if there is any. Then a new one while there are new ones, or the one you cooked least. On a new year milk rice comes first
   const { made, last } = saved.cook; if ((feast === 'newyear' || feast === 'april') && last?.id !== 'milkrice') return meal('milkrice');
-  return MEALS.filter(m => m.id !== last?.id).reduce((a, m) => (made[m.id] || 0) < (made[a.id] || 0) ? m : a);
+  const list = MEALS.filter(m => m.id !== last?.id), own = list.filter(m => freshIn(saved, m).some(Boolean)); return (own.length ? own : list).reduce((a, m) => (made[m.id] || 0) < (made[a.id] || 0) ? m : a);
 }
 export function keepCook(saved, m, marks) {
   const c = saved.cook, n = perfect(marks), before = c.best[m.id] || 0, first = !c.made[m.id]; c.plates++; c.made[m.id] = (c.made[m.id] || 0) + 1; if (n > before) c.best[m.id] = n; if (n === 3) c.perfect++; c.last = { id: m.id, marks }; return { first, before, better: !first && n > before };

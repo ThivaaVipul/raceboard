@@ -30,13 +30,13 @@ export function dial() {
 }
 
 // ---- sunlight on a finished picture: bright on the right, shade on the left and at the foot, an edge that catches the light
-export function relight(o, k, night, left = false) { // left: the sun stands on the other side
+export function relight(o, k, night, left = false, even = false) { // left: the sun stands on the other side. even: for a piece that goes on and on, as bright on the left as on the right
   const c = o.getContext('2d'), { width: w, height: h } = o, warm = night ? '150,140,235' : '255,246,214', cold = night ? '8,4,32' : '44,20,72';
   const edge = (dx, dy, color, a) => { const e = sheet(w, h), q = e.getContext('2d'); q.drawImage(o, 0, 0); q.globalCompositeOperation = 'destination-out'; q.drawImage(o, dx, dy); q.globalCompositeOperation = 'source-in'; q.fillStyle = color; q.fillRect(0, 0, w, h); return [e, a]; };
   const rim = [edge((left ? 1.3 : -1.3) * k, 1.3 * k, `rgb(${warm})`, night ? 0.3 : 0.6), edge((left ? -1.6 : 1.6) * k, -0.4 * k, `rgb(${cold})`, 0.34)];
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop';
   let g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, `rgba(${warm},${night ? 0.04 : 0.16})`); g.addColorStop(0.45, `rgba(${cold},0)`); g.addColorStop(0.86, `rgba(${cold},.13)`); g.addColorStop(1, `rgba(${cold},.38)`); c.fillStyle = g; c.fillRect(0, 0, w, h);
-  g = c.createLinearGradient(left ? w : 0, 0, left ? 0 : w, 0); g.addColorStop(0, `rgba(${cold},.24)`); g.addColorStop(0.5, `rgba(${cold},0)`); g.addColorStop(1, `rgba(${warm},${night ? 0.05 : 0.17})`); c.fillStyle = g; c.fillRect(0, 0, w, h);
+  if (!even) { g = c.createLinearGradient(left ? w : 0, 0, left ? 0 : w, 0); g.addColorStop(0, `rgba(${cold},.24)`); g.addColorStop(0.5, `rgba(${cold},0)`); g.addColorStop(1, `rgba(${warm},${night ? 0.05 : 0.17})`); c.fillStyle = g; c.fillRect(0, 0, w, h); }
   c.globalAlpha = 0.5; c.fillStyle = c.createPattern(grain(), 'repeat'); c.fillRect(0, 0, w, h);
   for (const [e, a] of rim) { c.globalAlpha = a; c.drawImage(e, 0, 0); }
   c.restore(); return o;

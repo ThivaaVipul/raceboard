@@ -1,6 +1,7 @@
 // Cook with Amma: you type a recipe, and your letters are her hands. Every letter is a stroke of the knife, a turn of the scraper or a
 // drop of lime, and every slip lets the pot smoke a little. The rules are in src/cook.js, the drawings in src/kitchenart.js and src/food.js.
 import * as C from './cook.js';
+import { freshIn, names, useUp } from './beds.js';
 import * as F from './food.js';
 import * as A from './kitchenart.js';
 import * as M from './model.js';
@@ -18,13 +19,13 @@ export function createKitchen(g) {
   let plateCv = null, plateKey = '';
 
   function begin(id) {
-    g.wake(); const m = id ? C.meal(id) : C.nextMeal(saved, scene.feast?.id), steps = C.plan(m), used = C.lines(m);
+    g.wake(); const m = id ? C.meal(id) : C.nextMeal(saved, scene.feast?.id), steps = C.plan(m), used = C.lines(m), fresh = freshIn(saved, m), own = names(fresh.filter(Boolean));
     steps.forEach((s, i) => { // what stands on the left while she does this, and which chopped things go into the pot with it
       const before = steps[i - 1]; s.stand = { wash: 'basin', chop: 'board', scrape: 'scraper', pound: 'mortar', lay: 'fruit' }[s.kind] || (s.kind === 'squeeze' ? before.kind === 'pound' ? 'mortar' : 'bowl' : before?.stand || 'basin');
       if (s.kind === 'chop') { const mates = steps.filter(x => x.dish === s.dish && x.site === 'pot'); s.goes = steps.indexOf(mates.find(x => x.item === s.item) || mates.find(x => x.kind === 'temper') || null); if (s.goes >= 0) steps[s.goes].also = s.item; }
     });
-    g.launch({ text: used.join(''), color: saved.color, rivals: [], phase: 'go', news: !saved.cook.plates ? 'Type, and your letters do the cooking.' : `Today: ${m.name.toLowerCase()}.`,
-      cook: { meal: m, steps, used, n: 0, pos: 0, time: 0, beat: 9, idle: 9, ax: BOARD, L: [BOARD - 24, TOP - 26], R: [BOARD + 18, TOP - 14], mood: '', moodFor: 0, blink: 2, look: 0, pot: newPot(false), lid: 0, heat: 1, siz: 0, pouring: 0, smoke: 0, hop: 0, flies: [], puffs: [], pile: { id: '', n: 0 }, stands: { id: '', at: 0, was: '' }, fill: [0, 0, 0], land: [-9, -9, -9], slips: [0, 0, 0], word: null, quiet: 0, cough: -9, turn: 0, wasPos: 0, over: 0, zoom: 0 } });
+    g.launch({ text: used.join(''), color: saved.color, rivals: [], phase: 'go', news: !saved.cook.plates ? own ? `Type, and you cook the ${own} you grew.` : 'Type, and your letters do the cooking.' : own ? `With ${own} from your garden!` : `Today: ${m.name.toLowerCase()}.`,
+      cook: { meal: m, fresh, steps, used, n: 0, pos: 0, time: 0, beat: 9, idle: 9, ax: BOARD, L: [BOARD - 24, TOP - 26], R: [BOARD + 18, TOP - 14], mood: '', moodFor: 0, blink: 2, look: 0, pot: newPot(false), lid: 0, heat: 1, siz: 0, pouring: 0, smoke: 0, hop: 0, flies: [], puffs: [], pile: { id: '', n: 0 }, stands: { id: '', at: 0, was: '' }, fill: [0, 0, 0], land: [-9, -9, -9], slips: [0, 0, 0], word: null, quiet: 0, cough: -9, turn: 0, wasPos: 0, over: 0, zoom: 0 } });
     const k = g.race().cook; stand(k, steps[0].stand); if (scene.calm) k.zoomed = true; $('type').ariaDescription = used.join('. ');
   }
   const newPot = pan => ({ pan, color: '#caa24a', to: '#caa24a', level: 0, want: 0, items: [], at: 0 });
@@ -73,7 +74,7 @@ export function createKitchen(g) {
     if (next) { k.n++; arrive(k, next); return; } finale(r);
   }
   function finale(r) {
-    const k = r.cook, marks = C.marksOf(k.steps, r.run.missed.keys()); r.phase = 'end'; k.marks = marks; k.over = 0.001; r.run.time = r.clock; $('type').blur(); g.hush();
+    const k = r.cook, marks = C.marksOf(k.steps, r.run.missed.keys(), k.fresh); r.phase = 'end'; k.marks = marks; k.over = 0.001; r.run.time = r.clock; $('type').blur(); g.hush();
     setTimeout(() => { if (g.race() !== r) return; const n = C.perfect(marks); n === 3 ? sounds.win() : sounds.finale(); say(k, C.verdict(marks), n === 3 ? 'proud' : 'happy', 3.4); if (n === 3) scene.confetti(); }, 700);
     setTimeout(() => { if (g.race() === r) end(r); }, 3300);
   }
@@ -199,8 +200,8 @@ export function createKitchen(g) {
   // ---- the plate is on the table
   const NAMED = ['smoky', 'good', 'just right'];
   function end(r) {
-    const k = r.cook, m = k.meal, { marks } = k, n = C.perfect(marks), kept = C.keepCook(saved, m, marks), slips = M.missedLetters(r.run), known = C.known(saved), burnt = marks.filter(x => !x).length; r.ended = performance.now(); g.keep(r, [], false);
-    $('headline').textContent = n === 3 ? 'Amma is proud of you!' : burnt > 1 ? 'A smoky little dinner!' : 'Dinner is ready!'; $('gap').textContent = `${m.name}${kept.first ? ', cooked for the first time' : kept.better ? ', better than last time' : ''}. The plate is on the table in your yard.`; $('order').innerHTML = '';
+    const k = r.cook, m = k.meal, { marks } = k, n = C.perfect(marks), kept = C.keepCook(saved, m, marks), own = names(k.fresh.filter(Boolean)), slips = M.missedLetters(r.run), known = C.known(saved), burnt = marks.filter(x => !x).length; useUp(saved, k.fresh); r.ended = performance.now(); g.keep(r, [], false);
+    $('headline').textContent = n === 3 ? 'Amma is proud of you!' : burnt > 1 ? 'A smoky little dinner!' : 'Dinner is ready!'; $('gap').textContent = `${m.name}${kept.first ? ', cooked for the first time' : kept.better ? ', better than last time' : ''}. ${own ? `The ${own} came from your own garden. ` : ''}The plate is on the table in your yard.`; $('order').innerHTML = '';
     $('bill').innerHTML = m.dishes.map((d, i) => `<li class="m${marks[i]}" style="--d:${250 + i * 110}ms"><span>${d.name[0].toUpperCase()}${d.name.slice(1)}</span><b>${NAMED[marks[i]]}</b></li>`).join(''); $('bill').hidden = false;
     $('r-speed').textContent = saved.cook.plates; $('r-acc').textContent = M.accuracy(r.run) + '%'; $('r-time').textContent = known;
     const next = C.nextMeal(saved, scene.feast?.id); $('advice').textContent = [n === 3 ? 'Not one slip in the whole recipe.' : slips.length ? `You slipped on: ${slips.join(', ')}.` : '', known < C.MEALS.length ? `Next recipe: ${next.name.toLowerCase()}.` : kept.first ? 'You know all eight recipes now!' : ''].filter(Boolean).join(' '); g.save(); g.finish(r, n === 3);

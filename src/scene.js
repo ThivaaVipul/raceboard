@@ -49,12 +49,12 @@ export class Scene {
   laneX(l) { return (3 - l) * 26 * this.s; }           // lanes slant, so nobody hides behind anybody
 
   // Shops and palms are drawn once and then stamped, which keeps cheap phones smooth. outside: true for what stands in the sun and
-  // the snow, 'lit' for the sun alone, 'solid' for what has no holes.
+  // the snow, 'lit' for the sun alone, 'even' for the same on a piece that goes on and on, 'solid' for what has no holes.
   stamp(key, w, h, draw, outside = false) {
     let o = this.cache.get(key); const k = this.s * this.d;
     if (!o) {
       o = document.createElement('canvas'); o.width = Math.ceil(w * k); o.height = Math.ceil(h * k);
-      const c = o.getContext('2d', { alpha: outside !== 'solid' }); c.scale(k, k); draw(c); if (outside && outside !== 'solid') relight(o, k, this.night); if (outside === true && this.feast?.snow) snowCap(o, k); this.cache.set(key, o);
+      const c = o.getContext('2d', { alpha: outside !== 'solid' }); c.scale(k, k); draw(c); if (outside && outside !== 'solid') relight(o, k, this.night, false, outside === 'even'); if (outside === true && this.feast?.snow) snowCap(o, k); this.cache.set(key, o);
     }
     return o;
   }

@@ -8,10 +8,11 @@ import { box, colorsOf, dot } from './places.js';
 import * as A from './kitchenart.js';
 import { bit } from './food.js';
 import * as T from './thatha.js';
+import * as V from './patchart.js';
 import { GLOW, lantern } from './lanternart.js';
 import { SHAPES } from './lantern.js';
 
-export const MODES = { race: 'Race', chase: 'Chase', eggs: 'Egg delivery', sky: 'Firework show', daily: 'Daily race', trip: 'Road trip', friends: 'Friends' }, HOME = { cook: 'Cook with Amma', lantern: 'Make a lantern' };   // HOME: what you do in the yard
+export const MODES = { race: 'Race', chase: 'Chase', eggs: 'Egg delivery', sky: 'Firework show', daily: 'Daily race', trip: 'Road trip', friends: 'Friends' }, HOME = { cook: 'Cook with Amma', lantern: 'Make a lantern', garden: 'Amma\'s garden' };   // HOME: what you do in the yard
 const W = 140, H = 84, SIDE = 60, mod = (a, b) => ((a % b) + b) % b;   // every picture is drawn in this size, with some road to spare at the sides for a wide card
 const PATH = [[14, 66], [31, 50], [50, 58], [64, 38], [83, 46], [97, 26], [115, 34], [127, 17]];   // the eight towns
 
@@ -61,6 +62,15 @@ const DRAW = {
     const shine = (px, py, r, a, hue) => { const v = c.createRadialGradient(px, py, 0, px, py, r); v.addColorStop(0, `rgba(${GLOW[hue]},${a})`); v.addColorStop(1, `rgba(${GLOW[hue]},0)`); c.fillStyle = v; c.fillRect(px - r, py - r, r * 2, r * 2); }; for (const [px, hue] of [[8, 1], [136, 0], [-34, 3], [172, 4]]) { shine(px, 52, 11, 0.8, hue); c.fillStyle = '#fff3d0'; dot(c, px, 52, 1.3); }
     if (on) shine(x, 36, 74 * on, 0.62 * on, l.hue); c.save(); c.translate(38, 38); c.scale(0.62, 0.62); c.save(); c.translate(-42, -12); T.body(c); c.restore(); c.save(); c.translate(0, -8); c.rotate(0.07 + Math.sin(t * 1.6) * 0.03); c.translate(-33, -46); T.head(c, on ? 'happy' : 'calm', 1, mod(t, 3.3) < 0.12); c.restore(); c.restore();
     c.fillStyle = '#84535a'; c.fillRect(-SIDE, 74, W + 2 * SIDE, 20); c.fillStyle = 'rgba(255,215,185,.4)'; c.fillRect(-SIDE, 74, W + 2 * SIDE, 0.8); const still = k < 0.06 ? k / 0.06 : k > 0.95 ? (1 - k) / 0.05 : 1; c.save(); c.globalAlpha = still; c.translate(x, -14); c.rotate(Math.sin(t * 1.5) * 0.05); c.scale(0.62, 0.62); lantern(c, l, { lit: on > 0.5, string: 30, wave: (v, n) => Math.sin(t * 2.2 + n + v) * 3 }); c.restore();
+  },
+  garden(c, s, P, t) { // Amma waters a bed, and what stands in it grows while you look
+    const g = c.createLinearGradient(0, -20, 0, 50); g.addColorStop(0, s.night ? '#161040' : '#8fd4f0'); g.addColorStop(1, s.night ? '#4b3a72' : '#fdeec0'); c.fillStyle = g; c.fillRect(-SIDE, -H, W + 2 * SIDE, H * 2); const at = (x, y, z, draw) => { c.save(); c.translate(x, y); c.scale(z, z); draw(c); c.restore(); };
+    at(-SIDE - 20, -18, 0.44, q => V.behind(q, 468)); at(-SIDE - 20, 26, 0.5, q => { q.beginPath(); q.rect(0, 6.5, 640, 60); q.clip(); V.fence(q, 640); }); at(-SIDE - 20, 54, 0.62, q => V.lawn(q, 640));
+    const k = mod(t / 7, 1), i = Math.floor(t / 7), id = ['tomato', 'chilli', 'brinjal', 'cucumber'][mod(i, 4)], grown = Math.round(Math.min(1, k / 0.62) * 26) / 26, pours = k < 0.62, tip = 0.42 + Math.sin(t * 4) * 0.03, x = 40, z = 0.5;
+    at(x, 38, z, q => { q.save(); q.translate(-42, -12); A.body(q); q.restore(); q.save(); q.translate(0, -8); q.rotate(pours ? 0.06 : Math.sin(t * 2.2) * 0.05); q.save(); q.translate(-33, -46); A.head(q, pours ? 'calm' : 'happy', 1, mod(t, 3.2) < 0.12); q.restore(); V.hat(q); q.restore(); });
+    at(98, 74, 0.6, q => { V.bricks(q, false); V.soil(q, pours ? 'wet' : 'dug'); q.save(); q.transform(1, 0, Math.sin(t * 1.3) * 0.03, 1, 0, 0); V.crop(q, id, Math.max(0.06, grown)); q.restore(); V.bricks(q, true); });
+    at(x, 38, z, q => { const h = [54, -4 + Math.sin(t * 2) * 2]; const l = A.arm(q, -1, [-21, 10], [-30, 52]), r = A.arm(q, 1, [21, 10], h); A.hand(q, l[0], l[1]); q.save(); q.translate(...h); q.rotate(pours ? tip : 0.08); V.can(q); q.restore(); A.hand(q, r[0], r[1]);
+      if (pours) { const [a, b] = V.ROSE, px = h[0] + a * Math.cos(tip) - b * Math.sin(tip), py = h[1] + a * Math.sin(tip) + b * Math.cos(tip); q.strokeStyle = 'rgba(214,240,255,.9)'; q.lineWidth = 2; q.lineCap = 'round'; q.setLineDash([7, 6]); q.lineDashOffset = -t * 120; for (let n = -2; n < 3; n++) { q.beginPath(); q.moveTo(px, py + n * 3); q.quadraticCurveTo(px + 8 + n * 4, py + 6, px + 16 + n * 9, py + 58); q.stroke(); } q.setLineDash([]); } });
   },
   cook(c, s, P, t, stamp) { // Amma stirs, and something falls into the pot
     c.fillStyle = s.night ? '#5c5470' : '#fbe6b8'; c.fillRect(-SIDE, -H, W + 2 * SIDE, H * 2); c.fillStyle = s.night ? '#3f5663' : '#5fb0a4'; c.fillRect(-SIDE, 44, W + 2 * SIDE, 30); c.fillStyle = s.night ? '#8d7f8f' : '#fff7e6'; c.fillRect(-SIDE, 42.6, W + 2 * SIDE, 1.6);

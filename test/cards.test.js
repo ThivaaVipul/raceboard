@@ -5,9 +5,9 @@ import { readFileSync } from 'node:fs';
 globalThis.Path2D ??= class {};   // the drawings make their outlines when they load
 const { HOME, MODES } = await import('../src/cards.js');
 
-test('cooking and lanterns live in the yard, not on the start screen', () => {
+test('cooking, lanterns and the garden live in the yard, not on the start screen', () => {
   assert.deepEqual(Object.keys(MODES), ['race', 'chase', 'eggs', 'sky', 'daily', 'trip', 'friends']);
-  assert.deepEqual(Object.keys(HOME), ['cook', 'lantern']);
+  assert.deepEqual(Object.keys(HOME), ['cook', 'lantern', 'garden']);
   const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   for (const [id, name] of Object.entries(HOME)) assert.match(page, new RegExp(`id="yard-${id}"[^>]*><canvas data-way="${id}"[^>]*></canvas><b>${name}</b>`));
 });

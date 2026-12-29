@@ -21,6 +21,8 @@ import { createKitchen } from './kitchen.js';
 import { MEALS, firstCook, known, meals } from './cook.js';
 import { createWorkshop } from './workshop.js';
 import * as L from './lantern.js';
+import { createPlanting } from './planting.js';
+import * as B from './beds.js';
 import { MODES, createCards } from './cards.js';
 import { createGarage } from './garage.js';
 import { createMud } from './mud.js';
@@ -54,7 +56,7 @@ let came = null; try { came = arriveFrom(location.hash, document.referrer, local
 try { // the second key is from before the game was renamed
   Object.assign(saved, JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('takatuk.v1') || '{}')); } 
 catch { /* private window: play without memory */ }
-firstRuns(saved); firstLook(saved); firstTrip(saved); firstGhosts(saved); C.firstChase(saved); E.firstEggs(saved); R.firstWheels(saved); firstShow(saved); firstCook(saved); L.firstLantern(saved); firstGifts(saved, firstYard(saved));
+firstRuns(saved); firstLook(saved); firstTrip(saved); firstGhosts(saved); C.firstChase(saved); E.firstEggs(saved); R.firstWheels(saved); firstShow(saved); firstCook(saved); L.firstLantern(saved); B.firstBeds(saved); firstGifts(saved, firstYard(saved));
 const mud = createMud(saved.mud);
 if (!PACKS[saved.pack]) saved.pack = 'english';
 if (!M.LEVELS[saved.level]) saved.level = 'even';
@@ -74,7 +76,7 @@ let view = 'home', race = null, lined = { me: 'red', others: [] }, field = '', c
 const BACK = { race: 'quit', result: 'change', lobby: 'leave', join: 'join-back', dare: 'dare-back', progress: 'progress-back', garage: 'garage-done', yard: 'yard-done', trip: 'trip-back' };
 const back = createBack({ on: touch, away: () => view !== 'home', go() { $(BACK[view])?.click(); } });   // what the phone's back button presses
 function show(v) {
-  view = v; document.body.dataset.view = v; document.body.toggleAttribute('data-chase', !!race?.chase); document.body.toggleAttribute('data-eggs', !!race?.eggs); document.body.toggleAttribute('data-sky', !!race?.sky); document.body.toggleAttribute('data-cook', !!race?.cook); document.body.toggleAttribute('data-lantern', !!race?.lantern); if (v === 'result') { $('r-time').previousElementSibling.textContent = race?.sky ? 'grand finales' : race?.cook ? `of ${MEALS.length} recipes` : race?.lantern ? `of ${L.SHAPES.length} shapes` : race?.eggs ? 'shops' : 'seconds'; $('r-speed').previousElementSibling.textContent = race?.sky ? 'rockets' : race?.cook ? 'meals cooked' : race?.lantern ? 'lanterns made' : 'words a minute'; $('bill').ariaLabel = race?.cook ? 'How every dish turned out' : 'What every shop got'; } document.body.toggleAttribute('data-wait', v === 'race' && race?.phase === 'wait'); document.body.toggleAttribute('data-room', !!race?.net || friends?.inRoom()); layout();
+  view = v; document.body.dataset.view = v; document.body.toggleAttribute('data-chase', !!race?.chase); document.body.toggleAttribute('data-eggs', !!race?.eggs); document.body.toggleAttribute('data-sky', !!race?.sky); document.body.toggleAttribute('data-cook', !!race?.cook); document.body.toggleAttribute('data-lantern', !!race?.lantern); document.body.toggleAttribute('data-garden', !!race?.garden); if (v === 'result') { $('r-time').previousElementSibling.textContent = race?.sky ? 'grand finales' : race?.cook ? `of ${MEALS.length} recipes` : race?.lantern ? `of ${L.SHAPES.length} shapes` : race?.garden ? `of ${B.PLANTS.length} plants` : race?.eggs ? 'shops' : 'seconds'; $('r-speed').previousElementSibling.textContent = race?.sky ? 'rockets' : race?.cook ? 'meals cooked' : race?.lantern ? 'lanterns made' : race?.garden ? 'harvests' : 'words a minute'; $('bill').ariaLabel = race?.cook ? 'How every dish turned out' : race?.garden ? 'When every bed is ripe' : 'What every shop got'; } document.body.toggleAttribute('data-wait', v === 'race' && race?.phase === 'wait'); document.body.toggleAttribute('data-room', !!race?.net || friends?.inRoom()); layout();
   if (v !== 'race') { scrollTo(0, 0); $('count').innerHTML = ''; } back.update();
 }
 let tallest = innerHeight, wide = innerWidth;
@@ -123,10 +125,10 @@ const cards = createCards($('modes'), () => {
     free: others(saved.color), me: { color: saved.color, look: saved.look }, party: { hat: !!feast?.hat, snow: !!feast?.snow } };
 });
 // Somebody new sees their tuk, one line and Play. The rest comes after the first race, or at a tap.
-const isNew = () => !saved.all && !saved.races && !saved.chase.runs && !saved.eggs.runs && !saved.sky.shows && !saved.cook.plates && !saved.lanterns.total && !saved.days.length;
+const isNew = () => !saved.all && !saved.races && !saved.chase.runs && !saved.eggs.runs && !saved.sky.shows && !saved.cook.plates && !saved.lanterns.total && !saved.garden.rounds && !saved.days.length;
 let hint = false;
-const jobs = createCards($('yard-jobs'), () => ({ place: 'colombo', night: scene.night }), ['cook', 'lantern']);   // what you do in the yard: with Amma, and with Thatha
-const jobSub = () => ({ cook: saved.cook.plates ? known(saved) < MEALS.length ? `${known(saved)} of ${MEALS.length} recipes` : `${meals(saved.cook.plates)} so far` : 'Rice and curry', lantern: saved.lanterns.total ? L.known(saved) < L.SHAPES.length ? `${L.known(saved)} of ${L.SHAPES.length} shapes` : `${L.many(saved.lanterns.total)} so far` : 'Made of paper' });
+const jobs = createCards($('yard-jobs'), () => ({ place: 'colombo', night: scene.night }), ['cook', 'lantern', 'garden']);   // what you do in the yard: with Amma, with Thatha, and in the garden
+const jobSub = () => ({ cook: saved.cook.plates ? known(saved) < MEALS.length ? `${known(saved)} of ${MEALS.length} recipes` : `${meals(saved.cook.plates)} so far` : 'Rice and curry', lantern: saved.lanterns.total ? L.known(saved) < L.SHAPES.length ? `${L.known(saved)} of ${L.SHAPES.length} shapes` : `${L.many(saved.lanterns.total)} so far` : 'Made of paper', garden: B.state(saved).short });
 const afterDaily = () => { if (saved.mode === 'daily' && todays()?.done) saved.mode = saved.before; };   // done for today: Play goes back to what you played before
 function choose(mode, glide = true) {
   if (mode !== 'daily') saved.before = mode; saved.mode = mode; save(); const i = $(`mode-${mode}`); i.checked = true; const box = $('modes'), l = i.parentNode;
@@ -140,7 +142,7 @@ const wash = createWash({ mud, scene, sounds, save, view: () => view, stage: $('
 const garage = createGarage({ saved, save, wash, wake, sounds, show, home: () => goHome(), view: () => view,
   hop: v => { if (race) { if (!scene.calm) race.hopV = v * 15; } else hop(v); }, sparkle: () => scene.sparks(3, race ? meX() : scene.W / 2, 16) });
 let fromYard = '';   // started from the yard: then you also go back there
-const yard = createYardPage({ saved, save, sounds, wake, show, view: () => view, home: () => goHome(), leave: () => goHome(), room: () => friends.inRoom(), calm: () => scene.calm, colors: COLORS, toast: (...a) => toast(...a), share: t => share(t), jobs: jobSub, cook: () => { fromYard = 'food'; kitchen.begin(); }, lantern: () => { fromYard = 'lanterns'; workshop.begin(); }, yard: o => createYard(scene, { saved, mud, sounds, ...o }) });
+const yard = createYardPage({ saved, save, sounds, wake, show, view: () => view, home: () => goHome(), leave: () => goHome(), room: () => friends.inRoom(), calm: () => scene.calm, colors: COLORS, toast: (...a) => toast(...a), share: t => share(t), jobs: jobSub, cook: () => { fromYard = 'food'; kitchen.begin(); }, lantern: () => { fromYard = 'lanterns'; workshop.begin(); }, garden: () => { fromYard = 'garden'; planting.begin(); }, yard: o => createYard(scene, { saved, mud, sounds, ...o }) });
 const award = () => { const had = garage.award(); yard.award(); return had; };   // what the race brought you: for your tuk, and for your yard
 // ---- festivals: the road dresses up by itself. A link with #fest-vesak and so on shows one early, for as long as the page is open.
 let early = null;
@@ -368,6 +370,11 @@ const workshop = createWorkshop({
   $, saved, save, scene, sounds, wake: () => wake(), race: () => race, launch: o => launch(o), tell: (...a) => tell(...a), news: (...a) => news(...a), hush: () => hush(), keep: keepWords,
   finish() { overWith('Next lantern'); $('copy').hidden = false; $('copy').textContent = $('copy').ariaLabel = 'Give it to a friend'; $('same').hidden = false; $('same').textContent = 'See it in my yard'; show('result'); $('headline').focus({ preventScroll: true }); $('say').textContent = `${$('headline').textContent} ${$('gap').textContent}`; award(); $('won').querySelector('.yard button')?.remove(); },
 });
+// ---- Amma's garden: your letters dig, sow, water and pick. The rules are in src/beds.js, the garden is in src/planting.js
+const planting = createPlanting({
+  $, saved, save, scene, sounds, wake: () => wake(), race: () => race, launch: o => launch(o), tell: (...a) => tell(...a), news: (...a) => news(...a), hush: () => hush(), keep: keepWords, heavens: yard.heavens, away: () => { race = null; yard.open('garden'); },
+  finish() { overWith('See it in my yard'); $('copy').hidden = true; $('same').hidden = !Object.keys(saved.garden.stock).length; $('same').textContent = 'Cook with Amma'; show('result'); $('headline').focus({ preventScroll: true }); $('say').textContent = `${$('headline').textContent} ${$('gap').textContent}`; award(); $('won').querySelector('.yard button')?.remove(); },
+});
 // What a ride without a finish line leaves behind: which letters slipped, and which texts you have seen.
 function keepWords(r, used, beat) { const i = r.run.i; addLetters(saved, r.run.text.slice(0, i), r.run.missed); for (let n = 0, at = 0; n < used.length && at < i; at += used[n++].length + 1) remember(used[n]); if (beat) saved.tally.beaten++; save(); garage.clear(); journey.clear(); }
 function overWith(again) { $('type').blur(); $('result').classList.remove('podium', 'daily'); $('cup').hidden = $('waiting').hidden = $('who').hidden = true; $('again').disabled = false; $('again').textContent = again; $('change').textContent = 'Back'; dareKeys(true, false); hush(); }
@@ -469,14 +476,14 @@ const lane = (i, n) => n <= 3 ? 3 - n + i : i * 3 / n;     // you are always in 
 const settle = list => list.map((x, i) => ({ p: 0, goal: 0, from: 0, side: 0, spin: 0, x: parked.get(x.uid)?.x ?? null, time: Infinity, ...x, lane: lane(i, list.length) }));
 // Starts any race. `net` is there for a race with friends: { n, startAt, now }. `from` is how many letters a fair
 // race lets you skip. Your place on the road is always how much of your own text is done, so all start level.
-function launch({ news: first = '', place = saved.place, text, from = 0, color, rivals, net = null, daily = null, dare = null, leg = null, self = false, chase = null, eggs = null, sky = null, cook = null, lantern = null, phase = 'count' }) {
+function launch({ news: first = '', place = saved.place, text, from = 0, color, rivals, net = null, daily = null, dare = null, leg = null, self = false, chase = null, eggs = null, sky = null, cook = null, lantern = null, garden = null, phase = 'count' }) {
   scene.ground = []; crowd.clear();
   shown = null; race = {
-    daily, dare, leg, self, chase, eggs, sky, cook, lantern, own: sky ? fireshow : cook ? kitchen : lantern ? workshop : null, place,
+    daily, dare, leg, self, chase, eggs, sky, cook, lantern, garden, own: sky ? fireshow : cook ? kitchen : lantern ? workshop : garden ? planting : null, place,
     run: M.createRun(text.slice(from)), from, len: text.length, net, color, rivals: settle(rivals), clock: phase === 'go' ? 0 : -LEAD, stop: false, phase, shown: 9, p: 0, told: -9, typed: 0, v: 0, spin: 0, stall: 0, tilt: 0, hop: 0, hopV: 0, wpm: 0, ended: 0, warned: -9, ride: R.createRide(),
   };
   // words stay whole, letters are separate so each can react
-  $('text').innerHTML = '<i id="caret"></i>' + (sky || cook || lantern ? (sky || cook || lantern).used.map(spans).join('<br>') : spans(text.slice(from) || ' '));
+  $('text').innerHTML = '<i id="caret"></i>' + (sky || cook || lantern || garden ? (sky || cook || lantern || garden).used.map(spans).join('<br>') : spans(text.slice(from) || ' '));
   $('strip').innerHTML = race.rivals.map(r => `<i class="${r.ghost === 'me' ? 'past' : ''}" style="--c:${COLORS[r.color][0]}"></i>`).join('') + `<i class="me" style="--c:${COLORS[color][0]}"></i>`;
   $('count').innerHTML = ''; $('paused').hidden = true; lastPlace = 0; field = $('type').value = '';
   $('type').ariaDescription = text;
@@ -532,7 +539,7 @@ function tap(ch) {
   }
   $('caret').classList.remove('bad'); r.typed = r.clock; r.stall = 0;
   chars[i].classList.remove('now', 'slip'); chars[i].classList.add('ok', 'hop');
-  sounds.key(r.run.streak); if (r.own) { r.own.moved(r); if ((r.cook || r.lantern) && res === 'done') return $('caret').classList.add('end'); if (r.sky && r.run.text.length - r.run.i < 160) moreWords(r); return place(); }
+  sounds.key(r.run.streak); if (r.own) { r.own.moved(r); if ((r.cook || r.lantern || r.garden) && res === 'done') return $('caret').classList.add('end'); if (r.sky && r.run.text.length - r.run.i < 160) moreWords(r); return place(); }
   mud.drive(1, scene.raining); if (R.typed(r.ride, r.run.streak)) goneUp(r); else if (r.ride.up && !r.ride.passed && saved.wheels.best > 9 && r.ride.letters > saved.wheels.best) { r.ride.passed = true; news('Your longest ride yet!', 'good'); sounds.sold(false); }
   if (res === 'word') { sounds.word(); if (!scene.calm) { r.hopV = 70; scene.sparks(myLane(), meX()); } if (r.chase) wordDone(r); }
   if (res === 'done') { $('caret').classList.add('end'); return finish(); }
@@ -569,7 +576,7 @@ $('type').addEventListener('pointerdown', e => { if (document.activeElement === 
 const pause = () => {
   if (!race || view !== 'race' || race.phase === 'end' || race.phase === 'wait' || race.stop) return;
   if (race.net) return nudge();              // friends do not wait, so the race goes on
-  if (race.own) { hush(); $('paused').hidden = false; $('paused').firstChild.textContent = race.cook ? 'Amma is waiting' : race.lantern ? 'Thatha is waiting' : 'Enjoy the view'; $('paused').lastChild.textContent = touch ? 'Tap here to type on' : 'Click here or press any key'; return; }   // nothing to miss, so the show goes on
+  if (race.own) { hush(); $('paused').hidden = false; $('paused').firstChild.textContent = race.cook ? 'Amma is waiting' : race.garden ? 'Amma is waiting' : race.lantern ? 'Thatha is waiting' : 'Enjoy the view'; $('paused').lastChild.textContent = touch ? 'Tap here to type on' : 'Click here or press any key'; return; }   // nothing to miss, so the show goes on
   race.stop = true; $('paused').hidden = false; $('paused').firstChild.textContent = 'Paused'; $('paused').lastChild.textContent = touch ? 'Tap to carry on' : 'Click or press any key';
 };
 const resume = () => { if (!race) return; $('type').focus({ preventScroll: true }); race.stop = false; $('paused').hidden = true; };
@@ -660,7 +667,7 @@ function podium(list, uid, of) {
   if (scene.calm) sounds.cup(); else { setTimeout(() => { if (race === r) sounds.cup(); party(); }, 1000); if (n === 0) { setTimeout(party, 1700); setTimeout(party, 2500); } }
 }
 $('again').onclick = () => race?.own ? race.own.begin() : race?.eggs ? delivery.begin(race.eggs.of) : race?.chase && !race.net ? beginChase(race.chase.of) : shown ? share(dailyShare(shown)) : race?.dare ? race.won ? challenge() : chase() : race?.daily ? beginDaily() : race?.net ? friends.ready() : race?.leg != null ? race.passed ? toMap() : beginLeg(race.leg) : race?.self ? beginSelf(race.run.text) : begin();
-$('same').onclick = () => { if (race?.cook) { race = null; return yard.open('food'); } if (race?.lantern) { race = null; return yard.open('lanterns'); } if (shown) return beginDaily(); if (race.dare) return race.won ? chase() : challenge(); if (race.leg != null) return race.passed ? beginLeg(race.leg) : toMap(); if (!race.daily) return race.self ? begin() : beginSelf(race.run.text); const had = todays(race.daily.pack); had?.done ? showDaily(had, false) : goHome(); };
+$('same').onclick = () => { if (race?.garden) { fromYard = 'food'; return kitchen.begin(); } if (race?.cook) { race = null; return yard.open('food'); } if (race?.lantern) { race = null; return yard.open('lanterns'); } if (shown) return beginDaily(); if (race.dare) return race.won ? chase() : challenge(); if (race.leg != null) return race.passed ? beginLeg(race.leg) : toMap(); if (!race.daily) return race.self ? begin() : beginSelf(race.run.text); const had = todays(race.daily.pack); had?.done ? showDaily(had, false) : goHome(); };
 $('change').onclick = leave;
 async function copy(text) { try { await navigator.clipboard.writeText(text); toast('Copied. Paste it in a chat.'); return true; } catch { toast(text, 7000); return false; } }
 $('copy').onclick = () => race?.lantern ? giveLantern() : race?.eggs || race?.chase && !race.net ? challenge() : shown || race.net || race.daily ? copy(shown ? dailyShare(shown) : race.share) : challenge();
@@ -750,10 +757,10 @@ function step(dt) {
     if (hit < 0.66 && !scene.calm) t.hop = (t.hop || 0) + Math.abs(Math.sin(hit * Math.PI / 0.33)) * 20 * (1 - hit / 0.8);
   }
   look(); drawn = tuks; const near0 = view === 'race' && race?.phase === 'count' && race.clock < -0.15; scene.zoomTo = view === 'garage' ? 1.65 : near0 ? 1.24 : 1; if (near0) scene.focus = meX(); else if (view === 'garage') scene.focus = null;   // the camera stands close until "Go!"
-  scene.setWorld(race?.own ? race.own.world : view === 'yard' ? yard.world : null); outside(document.hidden ? null : race?.lantern ? 'night' : view === 'yard' ? yard.sky.dark ? 'night' : yard.sky.rain < 0.5 ? 'day' : null : null); sea(race?.sky && !document.hidden ? view === 'race' ? 1 : 0.6 : 0);
-  cooking(race?.cook && !document.hidden ? kitchen.heard(race) : null); engine(view === 'race' && race && !race.own && !race.stop && !document.hidden ? race.phase === 'count' ? Math.max(0, Math.sin(race.clock * 5)) * 0.3 : Math.min(1, race.wpm / 100) : null);
+  scene.setWorld(race?.own ? race.own.world : view === 'yard' ? yard.world : null); outside(document.hidden ? null : race?.lantern ? 'night' : view === 'yard' || race?.garden ? yard.sky.dark ? 'night' : yard.sky.rain < 0.5 ? 'day' : null : null); sea(race?.sky && !document.hidden ? view === 'race' ? 1 : 0.6 : 0);
+  cooking(document.hidden ? null : race?.cook ? kitchen.heard(race) : race?.garden ? planting.heard(race) : null); engine(view === 'race' && race && !race.own && !race.stop && !document.hidden ? race.phase === 'count' ? Math.max(0, Math.sin(race.clock * 5)) * 0.3 : Math.min(1, race.wpm / 100) : null);
   const keen = view === 'race' && !race?.own && race?.phase === 'go' && !race.stop && !document.hidden ? Math.max(0, Math.min(1, (race.run.streak - 13) / 40)) : 0; clapping(crowd.step(race?.stop ? 0 : dt, move, keen, view === 'race' && (race?.ride.up || race?.ride.bow)) * (document.hidden || race?.stop || view !== 'race' ? 0 : 1));
-  if (view === 'yard') rain(document.hidden ? 0 : yard.sky.rain * 0.6); else rain(scene.raining && !race?.own && !race?.stop && !document.hidden ? view === 'race' ? 1 : 0.55 : 0);
+  if (view === 'yard' || race?.garden) rain(document.hidden ? 0 : yard.sky.rain * 0.6); else rain(scene.raining && !race?.own && !race?.stop && !document.hidden ? view === 'race' ? 1 : 0.55 : 0);
   scene.frame(dt, move, tuks, line, gate);
   if (view === 'home' && !document.body.hasAttribute('data-new')) cards.tick(now, dt, scene.calm); else if (view === 'yard') jobs.tick(now, dt, scene.calm);
 }
@@ -838,7 +845,7 @@ friends = createFriends({
     if (view === 'result' && !race.podium) chase ? roomTable(false) : table(false);
   },
 });
-createProgress({ eggs() { saved.mode = 'eggs'; save(); delivery.begin(); }, sky() { saved.mode = 'sky'; save(); fireshow.begin(); }, cook(id) { kitchen.begin(id); }, lantern(id) { workshop.begin(id); }, saved, touch, show, wake, begin, self: beginSelf, home: goHome, view: () => view, reached, trip: () => journey.open(), chase(place) { saved.place = place; saved.mode = 'chase'; save(); beginChase(); } });
+createProgress({ eggs() { saved.mode = 'eggs'; save(); delivery.begin(); }, sky() { saved.mode = 'sky'; save(); fireshow.begin(); }, cook(id) { kitchen.begin(id); }, lantern(id) { workshop.begin(id); }, garden() { yard.open('garden'); }, saved, touch, show, wake, begin, self: beginSelf, home: goHome, view: () => view, reached, trip: () => journey.open(), chase(place) { saved.place = place; saved.mode = 'chase'; save(); beginChase(); } });
 const journey = createJourney({ saved, save, wake, sounds, show, share, race: beginLeg, home: () => goHome(), view: () => view, calm: () => scene.calm });
 function invited() { // a link in somebody's shared daily result, in the language they raced
   const pack = location.hash.match(/^#daily-?([a-z]*)$/)?.[1]; if (pack == null || view !== 'home') return;
