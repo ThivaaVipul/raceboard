@@ -97,6 +97,9 @@ function layout() {
 new ResizeObserver(() => scene.resize()).observe($('stage'));
 new ResizeObserver(() => { if (race?.phase === 'wait') layout(); }).observe($('wait'));
 addEventListener('resize', layout); visualViewport?.addEventListener('resize', layout);
+// On a tablet with a mouse the browser pushes the page up to find the words under its keyboard. They have made room themselves by then, so back down.
+const unpush = () => { if (view === 'race' && visualViewport.scale < 1.01 && visualViewport.offsetTop > 1) $('stage').scrollIntoView({ block: 'start', behavior: 'instant' }); };
+for (const e of ['resize', 'scroll']) visualViewport?.addEventListener(e, () => requestAnimationFrame(unpush));
 Promise.allSettled([document.fonts?.load('800 15px "Baloo Thambi 2"', 'தே'), document.fonts?.load('800 15px "Baloo Thambi 2"', 'a')]).then(() => document.fonts?.ready).then(() => { scene.cache.clear(); cards.fresh(); jobs.fresh(); layout(); });
 const theme = () => { const t = document.documentElement.dataset.theme; scene.setNight(t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches); };
 theme(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', theme);
