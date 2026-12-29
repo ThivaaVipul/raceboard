@@ -1,5 +1,5 @@
-// The Android app: raceboard.web.app, full screen, in the phone's own browser (a Trusted Web Activity). There is no code
-// here, only settings: the activity comes from Google's androidbrowserhelper. An update of the game needs no new app.
+// The Android app: raceboard.web.app, full screen, in Chrome or else the phone's own browser (a Trusted Web Activity).
+// Launcher.java makes that choice; the rest comes from Google's androidbrowserhelper. An update of the game needs no new app.
 plugins {
     id("com.android.application")
 }

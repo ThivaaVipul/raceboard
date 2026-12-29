@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut android:shortcutId="daily" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/daily">
-        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.raceboard" android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" android:data="https://raceboard.web.app/#daily" />
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.raceboard" android:targetClass="app.raceboard.Launcher" android:data="https://raceboard.web.app/#daily" />
     </shortcut>
     <shortcut android:shortcutId="friends" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/friends">
-        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.raceboard" android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" android:data="https://raceboard.web.app/#friends" />
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.raceboard" android:targetClass="app.raceboard.Launcher" android:data="https://raceboard.web.app/#friends" />
     </shortcut>
 </shortcuts>

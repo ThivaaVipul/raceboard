@@ -14,7 +14,7 @@
         <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
 
         <activity
-            android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:name=".Launcher"
             android:alwaysRetainTaskState="true"
             android:exported="true"
             android:label="@string/app_name">

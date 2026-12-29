@@ -4,7 +4,7 @@
 mkdir -p look
 shell() { timeout 40 adb shell "$@"; }
 pic() { timeout 20 adb exec-out screencap -p > "look/$1.png" || echo "no picture $1"; }
-app() { shell am start -W app.raceboard/com.google.androidbrowserhelper.trusted.LauncherActivity | grep -E 'Status|TotalTime'; }
+app() { shell am start -W app.raceboard/.Launcher | grep -E 'Status|TotalTime'; }
 sleep 30   # a phone that has just started is still busy
 adb install out/raceboard.apk
 echo 'chrome --disable-fre --no-first-run --no-default-browser-check --disable-accelerated-2d-canvas' > flags
