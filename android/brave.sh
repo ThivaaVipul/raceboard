@@ -24,11 +24,11 @@ shell dumpsys package $B | grep -m1 versionName; shell dumpsys package $B | grep
 echo 'chrome --disable-fre --no-first-run --no-default-browser-check --disable-accelerated-2d-canvas' > flags; adb push flags /data/local/tmp/chrome-command-line
 first() { shell am start -W -a android.intent.action.VIEW -d 'https://raceboard.web.app/privacy/' $1 | grep Status; sleep 14
   for i in $(seq 1 9); do t=$(ui tap); if [ -z "$t" ]; then echo "SCREEN $i"; ui show | head -8; shell dumpsys activity activities | grep -m1 -q -i 'ResumedActivity.*\(onboarding\|firstrun\)' || break; sleep 3; continue; fi; echo "TAP $t"; set -- $t; shell input tap $1 $2; sleep 3; done; }
-first $B; pic 1-browser
+sleep 1; pic 1-browser
 [ "$1" = alone ] || { shell am set-debug-app --persistent com.android.chrome; first com.android.chrome; }
 shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
 go() { shell monkey -p app.raceboard -c android.intent.category.LAUNCHER 1 | tail -1; sleep 22; }
-go; pic 2-open; ui show | head -30; shell dumpsys activity activities | grep -m1 ResumedActivity
+go; for i in 1 2 3 4 5 6 7; do t=$(ui tap); [ -z "$t" ] && break; echo "TAP $t"; set -- $t; shell input tap $1 $2; sleep 3; done; sleep 6; pic 2-open; ui show | head -30; shell dumpsys activity activities | grep -m1 ResumedActivity
 shell am force-stop app.raceboard; shell am force-stop $B; sleep 2; go; pic 3-again; ui show | head -12; shell dumpsys activity activities | grep -m1 ResumedActivity
 timeout 20 adb logcat -d | grep -iE 'OriginVerifier|TWA|assetlink|relationship|FATAL' | cut -c1-250 | tail -n 40
 exit 0

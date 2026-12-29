@@ -46,7 +46,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [old, alone]
+        kind: [old, oldb, oldc, new]
     name: look ${{ matrix.kind }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -54,17 +54,17 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        if: matrix.kind != 'old'
+        if: matrix.kind == 'new'
         with:
           name: raceboard-android
           path: out
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ ${{ matrix.kind }} = old ]; then gh run download 52443405401 -R $GITHUB_REPOSITORY -n raceboard-android -D out; fi
+          if [ ${{ matrix.kind }} != new ]; then gh run download 52443405401 -R $GITHUB_REPOSITORY -n raceboard-android -D out; fi
           url=$(gh api 'repos/brave/brave-browser/releases?per_page=60' --jq '[.[]|select(.prerelease|not)|.assets[]|select(.name|test("(?i)(x64|universal).*\\.apk$"))][0].browser_download_url')
           gh api 'repos/brave/brave-browser/releases?per_page=60' --jq '[.[]|select(.prerelease|not)|.assets[].name|select(endswith(".apk"))]|unique|join(" ")'
-          echo "BRAVE $url"; curl -sfL "$url" -o brave.apk; ls -l brave.apk out
+          grep -m1 "model name" /proc/cpuinfo | sed "s/^/CPUIS /"; echo "BRAVE $url"; curl -sfL "$url" -o brave.apk; ls -l brave.apk out
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
