@@ -175,6 +175,7 @@ export const sounds = {
   scrape: (side, n) => tape('scrape', 0.26, { rate: (n % 2 ? 1.05 : 1.3) * near1(0.05), side }),
   pound: side => tape('pound', 0.6, { rate: near1(0.06), side }),
   swish: side => tape('splash', 0.13, { rate: 1.6 * near1(0.12), side }),
+  croak: () => { for (const [f, t] of [[150, 0], [190, 0.16]]) for (let i = 0; i < 5; i++) note(f + i * 9, 0.03, 'sawtooth', 0.045, t + i * 0.022); },
   drip: (side, n) => note(700 + n * 97 % 260, 0.07, 'sine', 0.06, 0, 1500),
   bubble: (side, n) => { note(210 + n * 61 % 130, 0.09, 'sine', 0.09, 0, 520); note(170 + n * 43 % 90, 0.08, 'sine', 0.06, 0.07, 400); },
   spit: (side, loud) => tape('crackle', 0.2 * loud, { rate: 1.35 * near1(0.12), side }),

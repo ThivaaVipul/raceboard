@@ -1,5 +1,5 @@
-// The cards on the start screen, one for each way to play, with a small moving picture. Only the chosen card moves. The two in the yard,
-// for Amma and Thatha, both do.
+// The cards on the start screen, one for each way to play, with a small moving picture. Only the chosen card moves. The ones in the
+// yard, for Amma, Thatha and Nangi, all do.
 // Drawn in the game's own colours, with your own tuk and with whoever chases you in the town you are in.
 import { drawTuk } from './scene.js';
 import { CHASERS } from './chasers.js';
@@ -9,10 +9,12 @@ import * as A from './kitchenart.js';
 import { bit } from './food.js';
 import * as T from './thatha.js';
 import * as V from './patchart.js';
+import * as F from './boatart.js';
+import * as S from './streamart.js';
 import { GLOW, lantern } from './lanternart.js';
 import { SHAPES } from './lantern.js';
 
-export const MODES = { race: 'Race', chase: 'Chase', eggs: 'Egg delivery', sky: 'Firework show', daily: 'Daily race', trip: 'Road trip', friends: 'Friends' }, HOME = { cook: 'Cook with Amma', lantern: 'Make a lantern', garden: 'Amma\'s garden' };   // HOME: what you do in the yard
+export const MODES = { race: 'Race', chase: 'Chase', eggs: 'Egg delivery', sky: 'Firework show', daily: 'Daily race', trip: 'Road trip', friends: 'Friends' }, HOME = { cook: 'Cook with Amma', lantern: 'Make a lantern', garden: 'Amma\'s garden', boat: 'Paper boats' };   // HOME: what you do in the yard
 const W = 140, H = 84, SIDE = 60, mod = (a, b) => ((a % b) + b) % b;   // every picture is drawn in this size, with some road to spare at the sides for a wide card
 const PATH = [[14, 66], [31, 50], [50, 58], [64, 38], [83, 46], [97, 26], [115, 34], [127, 17]];   // the eight towns
 
@@ -29,6 +31,7 @@ function say(c, x, y, what, k) { // a speech bubble
   c.save(); c.translate(x, y); c.scale(k, k); box(c, -13, -12, 26, 22, 8, '#fff7e6'); c.fillStyle = '#fff7e6'; c.beginPath(); c.moveTo(-5, 8); c.lineTo(5, 8); c.lineTo(-3, 16); c.fill();
   c.font = '14px "Noto Color Emoji", "Apple Color Emoji", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(what, 0, 0.5); c.restore();
 }
+const CUT = {}, shot = (w, h, draw) => { const o = document.createElement('canvas'); o.width = w * 1.6; o.height = h * 1.6; const c = o.getContext('2d'); c.scale(1.6, 1.6); draw(c); return o; };   // pictures that are slow to paint are painted once
 const DRAW = {
   race(c, s, P, t) {
     hills(c, P, 36, t); road(c, P, 36, t); const go = (i, w) => Math.sin(t * w + i * 2) * 7;
@@ -71,6 +74,13 @@ const DRAW = {
     at(98, 74, 0.6, q => { V.bricks(q, false); V.soil(q, pours ? 'wet' : 'dug'); q.save(); q.transform(1, 0, Math.sin(t * 1.3) * 0.03, 1, 0, 0); V.crop(q, id, Math.max(0.06, grown)); q.restore(); V.bricks(q, true); });
     at(x, 38, z, q => { const h = [54, -4 + Math.sin(t * 2) * 2]; const l = A.arm(q, -1, [-21, 10], [-30, 52]), r = A.arm(q, 1, [21, 10], h); A.hand(q, l[0], l[1]); q.save(); q.translate(...h); q.rotate(pours ? tip : 0.08); V.can(q); q.restore(); A.hand(q, r[0], r[1]);
       if (pours) { const [a, b] = V.ROSE, px = h[0] + a * Math.cos(tip) - b * Math.sin(tip), py = h[1] + a * Math.sin(tip) + b * Math.cos(tip); q.strokeStyle = 'rgba(214,240,255,.9)'; q.lineWidth = 2; q.lineCap = 'round'; q.setLineDash([7, 6]); q.lineDashOffset = -t * 120; for (let n = -2; n < 3; n++) { q.beginPath(); q.moveTo(px, py + n * 3); q.quadraticCurveTo(px + 8 + n * 4, py + 6, px + 16 + n * 9, py + 58); q.stroke(); } q.setLineDash([]); } });
+  },
+  boat(c, s, P, t) { // a paper boat on a stream in the rain, and Nangi runs along
+    const at = (x, y, z, draw) => { c.save(); c.translate(x, y); c.scale(z, z); draw(c); c.restore(); }, x = 70 + Math.sin(t * 0.8) * 8, y = 66, paper = ['news', 'gift', 'letter', 'maths'][mod(Math.floor(t / 9), 4)]; c.fillStyle = '#4f8f62'; c.fillRect(-SIDE, 20, W + 2 * SIDE, 20); const go = mod(t * 26, 468 * 0.4);
+    for (const i of [0, 1]) at(-SIDE - go + i * 468 * 0.4, 40 - 138 * 0.4, 0.4, q => { if (!CUT.mid) { CUT.mid = shot(500, S.MID, o => S.mid.lane(o, 468)); CUT.bank = shot(500, S.BANK, o => S.bank(o, 468, 'lane')); CUT.water = shot(500, 138, o => S.water(o, 468, 138, 'lane')); } q.drawImage(CUT.mid, 0, 0, 500, S.MID); }); for (const i of [0, 1]) { at(-SIDE - go + i * 468 * 0.4, 46, 0.4, q => q.drawImage(CUT.water, 0, 0, 500, 138)); at(-SIDE - go + i * 468 * 0.4, 36, 0.4, q => q.drawImage(CUT.bank, 0, 0, 500, S.BANK)); }
+    at(x + 34, 44, 0.62, q => F.running(q, t * 11, 1, { mood: 1, look: -0.4, leaf: true, headPic: () => CUT.head ||= shot(76, 72, o => F.head(o, 1, -0.4, false)), leafPic: CUT.leaf ||= shot(84, 62, F.umbrella) })); const wave = Math.sin(t * 2.6);
+    at(x, y + wave, 0.62, q => { q.fillStyle = 'rgba(10,50,60,.3)'; q.beginPath(); q.ellipse(2, 8, 34, 6, 0, 0, 7); q.fill(); q.save(); q.rotate(wave * 0.06); q.translate(-46, -44); q.drawImage(CUT[paper] ||= shot(...F.BOAT, o => F.boat(o, paper, z => F.sheet(z, paper))), 0, 0, ...F.BOAT); q.restore(); q.strokeStyle = 'rgba(240,255,255,.85)'; q.lineWidth = 2; q.lineCap = 'round'; q.beginPath(); q.moveTo(-31, 5); q.quadraticCurveTo(-15, 10 + wave, 0, 8); q.quadraticCurveTo(15, 10 - wave, 31, 5); q.stroke(); });
+    c.strokeStyle = 'rgba(235,248,255,.75)'; c.lineWidth = 0.9; c.beginPath(); for (let i = 0; i < 34; i++) { const u = mod(t * 1.7 + i * 0.317, 1), px = mod(i * 61.7, W + 2 * SIDE) - SIDE; c.moveTo(px - u * 10, u * 104 - 20); c.lineTo(px - u * 10 - 1.4, u * 104 - 11); } c.stroke();
   },
   cook(c, s, P, t, stamp) { // Amma stirs, and something falls into the pot
     c.fillStyle = s.night ? '#5c5470' : '#fbe6b8'; c.fillRect(-SIDE, -H, W + 2 * SIDE, H * 2); c.fillStyle = s.night ? '#3f5663' : '#5fb0a4'; c.fillRect(-SIDE, 44, W + 2 * SIDE, 30); c.fillStyle = s.night ? '#8d7f8f' : '#fff7e6'; c.fillRect(-SIDE, 42.6, W + 2 * SIDE, 1.6);

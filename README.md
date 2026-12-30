@@ -81,6 +81,17 @@ Your letters are Thatha's hands: bend the bamboo, paste the paper, light the can
 
 </td>
 </tr>
+<tr>
+<td colspan="2" valign="top">
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/still/boat.webp"><img src="docs/boat.webp" width="100%" alt="A newspaper boat sails down a stream in the rain, a small girl runs beside it with a leaf as an umbrella"></picture>
+
+### Paper boats
+
+It rains, and Nangi has a newspaper. Type to fold it into a boat, then steer: every free way down the stream has a word on it, and the boat goes where you type. Past the stones and buffaloes, down the river and the lagoon, all the way to the sea.
+
+</td>
+</tr>
 </table>
 
 There is more on the road: a **daily race** with one text for everyone, a **road trip** through eight towns, and a race against **your own best run**.
@@ -89,7 +100,7 @@ There is more on the road: a **daily race** with one text for everyone, a **road
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/still/yard.webp"><img src="docs/yard.webp" width="100%" alt="The yard of a small house from afternoon to night: the sky turns purple, lanterns light up on the roof one by one, and stars come out"></picture>
 
-What you do in the game fills up your home: cups on the shelf, hens, a dog, a tree that grows with every daily race, the dinner you cooked and the lanterns you made. There are 77 things to collect.
+What you do in the game fills up your home: cups on the shelf, hens, a dog, a tree that grows with every daily race, the dinner you cooked and the lanterns you made. There are 80 things to collect.
 
 The yard keeps **the time of your phone**. The sun goes down after six, the lanterns go on one after the other, and the moon is the real moon of that day. Sometimes it rains, and that waters the garden for you. Drag to look around, and tap anything: it answers.
 
@@ -116,6 +127,7 @@ The yard keeps **the time of your phone**. The sun goes down after six, the lant
 - **Chase.** The chaser starts a bit slower than you usually type and speeds up every 12 seconds. A slip lets it come closer, four clean words in a row give you a boost.
 - **Egg delivery.** You carry up to six trays, and only eggs that reach a shop count. The trip ends at 18 broken eggs.
 - **Amma's garden.** Six plants in three beds: greens in under a day, pumpkins in almost five. Nothing ever dies, it only waits.
+- **Paper boats.** The fewer slips while you fold, the more bumps the boat stands, three to five. The stream gives you a little less time at every bend, measured against your own speed. Pick up the flowers, and the frog: it takes one bump for you. Eight papers, and the last three boats float on your pond.
 - **My tuk.** Paint, lights, flags and stickers to earn by racing often and cleanly, never by being fast. Driving makes it dusty and rain makes it muddy: rub it clean with your finger, or tap **Wash it**.
 - **Weather in the yard.** Clear, a few clouds, wind, grey, rain, mist in the morning or a rainbow after the rain, by chance.
 - **Festivals.** The road dresses up by itself for Christmas, New Year, Thai Pongal, the Sinhala and Tamil New Year, Vesak, Deepavali and Eid. To see one early, add `#fest-christmas`, `#fest-newyear`, `#fest-pongal`, `#fest-april`, `#fest-vesak`, `#fest-deepavali` or `#fest-eid` to the address.
@@ -137,7 +149,7 @@ Racing alone uses no server, account or tracking. Your speeds, slips and choices
 
 A challenge link holds the name you typed, your tuk's colour, the place, which text it was and when you finished each word. It is all in the link itself, so only people you send it to can see it.
 
-A yard link holds the name you typed, your tuk, what stands in your yard, what grows in your garden, the last meal you cooked, the lanterns over your roof and what you taught your parrot, again in the link itself. The parrot speaks only with voices that are on your device, so what you teach it is not sent to a speech service. Gifts wait in Firebase, in a mailbox with a random six-letter name that is part of the link. A gift holds the giver's name, their tuk's colour and decorations, what it is, how it looks if it is a lantern, and when it was left. Anyone with the link can see these, and they stay there. The game looks into your mailbox only after you have sent your yard to somebody.
+A yard link holds the name you typed, your tuk, what stands in your yard, what grows in your garden, the paper boats on your pond, the last meal you cooked, the lanterns over your roof and what you taught your parrot, again in the link itself. The parrot speaks only with voices that are on your device, so what you teach it is not sent to a speech service. Gifts wait in Firebase, in a mailbox with a random six-letter name that is part of the link. A gift holds the giver's name, their tuk's colour and decorations, what it is, how it looks if it is a lantern, and when it was left. Anyone with the link can see these, and they stay there. The game looks into your mailbox only after you have sent your yard to somebody.
 
 A lantern link holds the name you typed, your tuk's colour and decorations, how the lantern looks and six random letters that tell it from others, all in the link itself.
 
@@ -208,7 +220,7 @@ To try friend rooms on your own computer, also run `npm run rooms`, which starts
 | `src/festivals.js` | Which festival it is today, with the moon worked out for Vesak, Deepavali and Eid. No page code, fully tested |
 | `src/festive.js` | Draws the festivals: decorations, roadside guests and the surprises |
 
-**Amma, Thatha and the garden**
+**Amma, Thatha, Nangi and the garden**
 
 | File | What it holds |
 |---|---|
@@ -224,7 +236,11 @@ To try friend rooms on your own computer, also run `npm run rooms`, which starts
 | `src/workshopart.js` | The veranda at night, the table and the tools |
 | `src/lanternart.js` | The eight lanterns, from bare sticks to glowing paper |
 | `src/thatha.js` | Thatha, at his table and on his bench in the yard |
-| `src/bubble.js` | What Amma and Thatha say while you type |
+| `src/boats.js` | The rules of Paper boats: the papers, the folds, the gates on the stream, how much time there is, and the pond in a link. No page code, fully tested |
+| `src/sailing.js` | Folding and sailing: what every letter does, the boat, the bumps, the frog, the sounds and the result |
+| `src/boatart.js` | The eight papers from flat sheet to boat, Nangi, and what lies in the water |
+| `src/streamart.js` | The veranda and the way to the sea: the lane, the paddy fields, the river, the lagoon and the beach |
+| `src/bubble.js` | What Amma, Thatha and Nangi say while you type |
 
 **The yard and its sky**
 
