@@ -12,9 +12,10 @@ import { firstCook } from '../src/cook.js';
 import { firstLantern } from '../src/lantern.js';
 import { firstBeds } from '../src/beds.js';
 import { firstBoats } from '../src/boats.js';
+import { firstStories } from '../src/stories.js';
 
 const COLORS = ['red', 'yellow', 'green', 'blue', 'pink'];
-function player(o = {}) { const s = { races: 0, days: [], runs: [], ...o }; firstLook(s); firstTrip(s); firstEggs(s); firstShow(s); firstChase(s); firstWheels(s); firstCook(s); firstLantern(s); firstBeds(s); firstBoats(s); G.firstGifts(s, Y.firstYard(s)); return s; }
+function player(o = {}) { const s = { races: 0, days: [], runs: [], ...o }; firstLook(s); firstTrip(s); firstEggs(s); firstShow(s); firstChase(s); firstWheels(s); firstCook(s); firstLantern(s); firstBeds(s); firstBoats(s); firstStories(s); G.firstGifts(s, Y.firstYard(s)); return s; }
 const drop = (id, name, at, o = {}) => ({ ...G.packGift(id, { name, color: 'blue', look: [1, 0, 2, 5] }), joined: at, ...o });
 
 test('a yard survives its trip in a link', () => {
@@ -92,4 +93,8 @@ test('paper boats go along in the link, with a garden or without', () => {
   const s = player({ name: 'Nimal', races: 9, boats: { trips: 4, made: { news: 2, gold: 2 }, pond: ['news', 'gold', 'news'] } }); s.yard.code = 'abcdef'; const l = G.makeYard(s, 0), y = G.readYard(l); assert.deepEqual([y.levels.boats, y.pond, y.levels.garden, y.beds], [2, ['news', 'gold', 'news'], 0, null]);
   assert.equal(G.readYard(l.replace(/~~./, '~~9')), null); assert.equal(G.readYard(l.replace(/~~.../, '~~___')), null); const before = G.readYard(l.replace(/~~.../, '')); assert.deepEqual([before.pond, before.levels.boats], [[], 0]); for (let i = 20; i < l.length; i++) assert.equal(G.readYard(l.slice(0, i)), null);
   s.garden.picks = 1; s.garden.beds[0] = { id: 'chilli', grown: 44, wet: 0, clean: 0, at: 0, slips: 0 }; const both = G.readYard(G.makeYard(s, 0)); assert.deepEqual([both.levels.garden, both.beds[0].id, both.pond], [1, 'chilli', ['news', 'gold', 'news']]);
+});
+test('what the ghost stories brought goes along too, with boats or without', () => {
+  const s = player({ name: 'Nimal', races: 9, stories: { told: 3 } }); s.yard.code = 'abcdef'; const l = G.makeYard(s, 0), y = G.readYard(l); assert.deepEqual([y.levels.stories, y.levels.boats, y.levels.garden], [2, 0, 0]); assert.equal(G.readYard(l.replace('~~~', '')), null); assert.equal(G.readYard(l.replace(/~~~./, '~~~9')), null); assert.equal(G.readYard(l.replace(/~~~./, '')).levels.stories, 0);
+  Object.assign(s.boats, { trips: 1, pond: ['map'] }); s.garden.picks = 1; s.garden.beds[0] = { id: 'chilli', grown: 44, wet: 0, clean: 0, at: 0, slips: 0 }; const long = G.makeYard(s, 0), all = G.readYard(long); assert.deepEqual([all.levels.stories, all.levels.boats, all.pond, all.levels.garden], [2, 1, ['map'], 1]); for (let i = 20; i < long.length; i++) assert.equal(G.readYard(long.slice(0, i)), null);
 });

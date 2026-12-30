@@ -87,6 +87,9 @@ function play(key, make, vol) {
   held[key]?.gain.setTargetAtTime(0, ac.currentTime, 0.008);   // pressed again: start over instead of piling up
   const o = ac.createBufferSource(), g = held[key] = ac.createGain(); o.buffer = waves[key]; g.gain.value = vol; o.connect(g).connect(out); o.start();
 }
+// Air: the wind around the house, a breath, a snore, a candle going out. shape: how loud and how high it is, by the time from 0 to 1.
+const air = (len, shape) => rate => { const out = new Float32Array(Math.ceil(rate * len)); let a = 0, b = 0, top = 0; for (let i = 0; i < out.length; i++) { const [loud, f] = shape(i / out.length), q = 2 * Math.sin(Math.PI * Math.min(f, rate / 6) / rate); b += q * a; a += q * (Math.random() * 2 - 1 - b - a * 0.22); out[i] = a * loud; top = Math.max(top, Math.abs(out[i])); } return out.map(v => v / top); };
+const hill = (t, at) => t < at ? t / at : (1 - t) / (1 - at);
 const honk = (tuk, vol) => play(tuk, rate => hornWave(rate, HORNS[tuk]), vol * HORNS[tuk].loud);
 // ---- the chasers, by town: what they call out, and what you hear while they are behind you
 const DRUMS = { D: ['drum-low', 0.62], t: ['drum-high', 0.4], s: ['drum-slap', 0.42] };
@@ -200,6 +203,28 @@ export const sounds = {
   earth: (side, n) => { tape('pound', 0.42, { rate: 0.74 * near1(0.06), side }); tape('scrape', 0.2, { wait: 0.03, rate: (n % 2 ? 0.62 : 0.7) * near1(0.05), side }); },
   clonk: side => { note(1870, 0.16, 'triangle', 0.12, 0, 1690); note(3120, 0.1, 'sine', 0.06, 0, 2900); tape('chop-1', 0.24, { rate: 1.7, side }); },
   root: side => { tape('paper-1', 0.24, { rate: 1.5 * near1(0.08), side }); note(190, 0.1, 'sine', 0.13, 0.05, 620); },
+  // the stories of Achchi. A power cut, a candle, and all that you hear in the dark
+  cut: () => { note(96, 0.3, 'square', 0.13, 0, 38); note(1900, 0.03, 'square', 0.03); note(120, 0.9, 'sine', 0.06, 0.05, 40); },   // the current is gone
+  hum: () => { for (const [f, v] of [[100, 0.05], [200, 0.025]]) note(f, 0.14, 'square', v); },   // a bulb that comes and goes
+  puff: (loud = 1) => play('puff', air(0.5, t => [hill(t, 0.12) ** 2, 1500 - t * 900]), 0.32 * loud),
+  wind: (loud = 1) => play('wind', air(2.2, t => [Math.sin(t * Math.PI) ** 1.5, 420 + 420 * Math.sin(t * 5) ** 2]), 0.26 * loud),
+  heart: loud => { note(62, 0.16, 'sine', 0.3 * loud, 0, 38); note(56, 0.2, 'sine', 0.22 * loud, 0.2, 34); },
+  tick: n => { const f = [440, 523, 494, 415, 440, 330, 392, 415][n % 8]; note(f, 0.55, 'sine', 0.05); note(f * 2.01, 0.25, 'sine', 0.014); },   // a music box in a sad mood
+  meow: side => { note(620, 0.12, 'sawtooth', 0.018, 0, 900); note(900, 0.3, 'sawtooth', 0.02, 0.1, 520); note(880, 0.3, 'triangle', 0.05, 0.1, 530); void side; },
+  owl: (loud = 1) => { for (const [wait, len] of [[0, 0.16], [0.24, 0.14], [0.44, 0.5]]) { note(392, len, 'sine', 0.13 * loud, wait, 350); note(784, len, 'sine', 0.014 * loud, wait, 700); } },
+  // what the shadows on the wall do. The names stand in src/shadows.js
+  tale: what => ({
+    owl: () => sounds.owl(0.8), rustle: () => sounds.rustle(), creak: () => { sounds.creak(); tape('bend-1', 0.16, { rate: 0.6 }); }, croak: () => sounds.croak(), wind: () => sounds.wind(), hush: () => {},
+    low: () => { note(73, 1.4, 'sawtooth', 0.045, 0, 69); note(110, 1.4, 'sine', 0.12, 0, 104); }, rise: () => { for (const [f, w] of [[277, 0], [294, 0.14], [311, 0.28], [330, 0.42]]) note(f, 0.36, 'triangle', 0.055, w, f * 1.03); },
+    step: () => { note(88, 0.16, 'sine', 0.26, 0, 44); tape('pound', 0.2, { rate: 0.8 * near1(0.05) }); }, tap: () => note(1250, 0.05, 'triangle', 0.16, 0, 900), knock: () => { note(210, 0.09, 'triangle', 0.3, 0, 120); tape('chop-2', 0.34, { rate: 0.62 * near1(0.03) }); },
+    pop: () => { note(420, 0.14, 'sine', 0.13, 0, 1100); note(1047, 0.2, 'triangle', 0.05, 0.1); }, hello: () => { note(392, 0.16, 'triangle', 0.12, 0, 523); note(523, 0.26, 'triangle', 0.12, 0.17, 440); }, echo: () => { for (let i = 0; i < 3; i++) { note(196, 0.2, 'triangle', 0.13 / (i + 1), i * 0.5, 262); note(262, 0.32, 'triangle', 0.13 / (i + 1), 0.2 + i * 0.5, 220); } },
+    chatter: () => { for (let i = 0; i < 6; i++) note(700 + i % 2 * 420, 0.06, 'sawtooth', 0.03, i * 0.075, 1000 - i % 2 * 260); }, fall: () => { note(1200, 0.5, 'sine', 0.06, 0, 260); note(120, 0.18, 'sine', 0.3, 0.52, 46); tape('chop-1', 0.3, { wait: 0.52, rate: 0.7 }); },
+    hooves: () => { tape('hooves-1', 0.3, { rate: near1(0.04), far: 0.2 }); tape('hooves-2', 0.26, { wait: 0.22, rate: near1(0.04), far: 0.2 }); }, bell: () => { for (const [f, l, v] of [[1180, 1.1, 0.06], [1770, 0.7, 0.03], [3010, 0.35, 0.02]]) { note(f, l, 'sine', v); note(f, l, 'sine', v * 0.6, 0.34); } },
+    snore: () => { play('snore', air(1.5, t => t < 0.55 ? [hill(t / 0.55, 0.6) * (0.55 + 0.45 * Math.sin(t * 330)), 300 + t * 500] : [0.3 * hill((t - 0.55) / 0.45, 0.2), 1400]), 0.4); }, blow: () => { sounds.puff(1.2); note(130, 0.5, 'sine', 0.08, 0, 90); },
+    jasmine: () => [784, 988, 1175].forEach((f, i) => note(f, 0.5, 'sine', 0.045, i * 0.09)), horn: () => honk('yellow', 0.09), gone: () => [523, 440, 349, 262].forEach((f, i) => note(f, 0.18, 'triangle', 0.07, i * 0.1)), drip: () => { note(900, 0.09, 'sine', 0.1, 0, 1900); note(800, 0.08, 'sine', 0.03, 0.22, 1700); },
+    squawk: () => { note(1500, 0.12, 'sawtooth', 0.04, 0, 900); note(1100, 0.16, 'sawtooth', 0.04, 0.14, 1600); sounds.tale('hello'); }, stomp: () => tape('elephant-step', 0.5, { rate: near1(0.05) }), crash: () => { sounds.rustle(); tape('bend-1', 0.24, { rate: 0.8 * near1() }); }, trumpet: () => tape('elephant', 0.4, { rate: 1.35 }),
+    voice: () => { note(131, 0.24, 'sawtooth', 0.05, 0, 117); note(98, 0.36, 'sine', 0.14, 0, 92); }, train: () => tape('train-horn', 0.3, { far: 0.7 }), hum: () => { for (let i = 0; i < 9; i++) note(82, 0.07, 'sawtooth', 0.035, i * 0.07); }, tune: () => BREAD.slice(0, 9).forEach((f, i) => { note(f * 2, 0.2, 'square', 0.024, i * 0.17); note(f, 0.26, 'triangle', 0.09, i * 0.17); }),
+  })[what]?.(),
   // the yard
   bark: (small, loud = 1) => { tape(small ? 'dog-2' : 'dog-1', 0.55 * loud, { rate: (small ? 1.3 : 1) * near1(), side: -0.3 }); if (loud > 0.6) tape(small ? 'dog-2' : 'dog-1', 0.4 * loud, { wait: 0.55, rate: (small ? 1.36 : 1.06) * near1(), side: -0.3 }); },
   rooster: () => tape('rooster', 0.5, { rate: near1(0.03) }),

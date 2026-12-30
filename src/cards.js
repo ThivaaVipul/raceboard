@@ -10,11 +10,13 @@ import { bit } from './food.js';
 import * as T from './thatha.js';
 import * as V from './patchart.js';
 import * as F from './boatart.js';
+import * as N from './nightart.js';
+import { SCENES, INK } from './shadows.js';
 import * as S from './streamart.js';
 import { GLOW, lantern } from './lanternart.js';
 import { SHAPES } from './lantern.js';
 
-export const MODES = { race: 'Race', chase: 'Chase', eggs: 'Egg delivery', sky: 'Firework show', daily: 'Daily race', trip: 'Road trip', friends: 'Friends' }, HOME = { cook: 'Cook with Amma', lantern: 'Make a lantern', garden: 'Amma\'s garden', boat: 'Paper boats' };   // HOME: what you do in the yard
+export const MODES = { race: 'Race', chase: 'Chase', eggs: 'Egg delivery', sky: 'Firework show', daily: 'Daily race', trip: 'Road trip', friends: 'Friends' }, HOME = { cook: 'Cook with Amma', lantern: 'Make a lantern', garden: 'Amma\'s garden', boat: 'Paper boats', story: 'Power cut night' };   // HOME: what you do in the yard
 const W = 140, H = 84, SIDE = 60, mod = (a, b) => ((a % b) + b) % b;   // every picture is drawn in this size, with some road to spare at the sides for a wide card
 const PATH = [[14, 66], [31, 50], [50, 58], [64, 38], [83, 46], [97, 26], [115, 34], [127, 17]];   // the eight towns
 
@@ -74,6 +76,13 @@ const DRAW = {
     at(98, 74, 0.6, q => { V.bricks(q, false); V.soil(q, pours ? 'wet' : 'dug'); q.save(); q.transform(1, 0, Math.sin(t * 1.3) * 0.03, 1, 0, 0); V.crop(q, id, Math.max(0.06, grown)); q.restore(); V.bricks(q, true); });
     at(x, 38, z, q => { const h = [54, -4 + Math.sin(t * 2) * 2]; const l = A.arm(q, -1, [-21, 10], [-30, 52]), r = A.arm(q, 1, [21, 10], h); A.hand(q, l[0], l[1]); q.save(); q.translate(...h); q.rotate(pours ? tip : 0.08); V.can(q); q.restore(); A.hand(q, r[0], r[1]);
       if (pours) { const [a, b] = V.ROSE, px = h[0] + a * Math.cos(tip) - b * Math.sin(tip), py = h[1] + a * Math.sin(tip) + b * Math.cos(tip); q.strokeStyle = 'rgba(214,240,255,.9)'; q.lineWidth = 2; q.lineCap = 'round'; q.setLineDash([7, 6]); q.lineDashOffset = -t * 120; for (let n = -2; n < 3; n++) { q.beginPath(); q.moveTo(px, py + n * 3); q.quadraticCurveTo(px + 8 + n * 4, py + 6, px + 16 + n * 9, py + 58); q.stroke(); } q.setLineDash([]); } });
+  },
+  story(c, s, P, t) { // Achchi by the candle, and what her story does on the wall
+    const at = (x, y, z, draw) => { c.save(); c.translate(x, y); c.scale(z, z); draw(c); c.restore(); }, flick = Math.sin(t * 11) * 0.5 + Math.sin(t * 27) * 0.3, k = mod(t / 5.5, 4), n = Math.floor(k), f = k - n, [id, i] = [['white', 2], ['head', 1], ['eyes', 1], ['lady', 0]][n], a = Math.min(1, f * 9, (1 - f) * 9);
+    c.drawImage(CUT.wall ||= shot(W + 2 * SIDE, 2 * H, o => { o.fillStyle = '#f0d69a'; o.fillRect(0, 0, 400, 200); o.fillStyle = '#5fa394'; o.fillRect(0, H + 52, 400, 40); o.fillStyle = '#8a3d2e'; o.fillRect(0, H + 50.6, 400, 1.6); o.fillStyle = '#b04a33'; o.fillRect(0, H + 70, 400, 20); const g = o.createRadialGradient(SIDE + 62, H + 44, 0, SIDE + 74, H + 32, 150); for (const [q, v] of [[0, '#ffdf98'], [0.3, '#f4a95c'], [0.6, '#a85a45'], [1, '#2a1636']]) g.addColorStop(q, v); o.globalCompositeOperation = 'multiply'; o.fillStyle = g; o.fillRect(0, 0, 400, 200); }), -SIDE, -H, W + 2 * SIDE, 2 * H);
+    const o = CUT.shade ||= shot(286, 150, () => {}), q = o.getContext('2d'); q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, o.width, o.height); q.setTransform(1.6, 0, 0, 1.6, 143 * 1.6, 140 * 1.6); q.fillStyle = q.strokeStyle = INK; SCENES[id][i](q, f, t, 0.3); q.restore(); c.globalAlpha = 0.84 * a; at(91 + flick * 0.4, 51, 0.36, o2 => o2.drawImage(o, -143, -140, 286, 150)); c.globalAlpha = 1;
+    at(24, 38, 0.44, o2 => { o2.drawImage(CUT.granny ||= shot(124, 170, e => { e.save(); e.translate(2, 4); N.chair(e); e.restore(); e.save(); e.translate(7, 36); N.body(e); e.restore(); e.save(); e.translate(7, 78); N.armrests(e); e.restore(); N.candle(e, 160, 70, 124, 170, true); }), -62, -48, 124, 170); o2.rotate(Math.sin(t * 1.9) * 0.04); const talk = Math.floor(t * 5) % 3; o2.drawImage(CUT[`say${talk}`] ||= shot(72, 66, e => { e.save(); N.head(e, 2, 1, false, talk); e.restore(); N.candle(e, 136, 50, 72, 66, true); }), -34, -56, 72, 66); });
+    at(60, 66, 0.5, o2 => o2.drawImage(CUT.stool ||= shot(64, 92, e => { e.save(); e.translate(32, 40); N.stool(e); e.translate(0, -1); N.wax(e, 26); e.restore(); N.candle(e, 32, 8, 64, 92, true); }), -32, -40, 64, 92)); at(60, 51.5, 0.5, o2 => { o2.globalCompositeOperation = 'lighter'; const g = o2.createRadialGradient(0, -8, 0, 0, -8, 44); g.addColorStop(0, 'rgba(255,190,90,.7)'); g.addColorStop(1, 'rgba(255,140,50,0)'); o2.fillStyle = g; o2.fillRect(-44, -52, 88, 88); o2.globalCompositeOperation = 'source-over'; for (const [color, z] of [['#ff8a2e', 1], ['#ffcf4a', 0.72], ['#fff6cf', 0.42]]) { o2.fillStyle = color; o2.beginPath(); o2.moveTo(flick * 1.5, -19 * z); o2.quadraticCurveTo(6 * z, -4, 0, 1); o2.quadraticCurveTo(-6 * z, -4, flick * 1.5, -19 * z); o2.fill(); } });
   },
   boat(c, s, P, t) { // a paper boat on a stream in the rain, and Nangi runs along
     const at = (x, y, z, draw) => { c.save(); c.translate(x, y); c.scale(z, z); draw(c); c.restore(); }, x = 70 + Math.sin(t * 0.8) * 8, y = 66, paper = ['news', 'gift', 'letter', 'maths'][mod(Math.floor(t / 9), 4)]; c.fillStyle = '#4f8f62'; c.fillRect(-SIDE, 20, W + 2 * SIDE, 20); const go = mod(t * 26, 468 * 0.4);

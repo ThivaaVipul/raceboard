@@ -24,19 +24,19 @@ const SIX = GIFTS.slice(0, 6);   // these six were in the first links
 export const gift = id => GIFTS.find(x => x.id === id);
 
 // ---- the link: name, mailbox, how much there is of everything, the stamps on the gate, the tuk, the gifts so far, the dinner on the
-// table, the lanterns, what the parrot says, the garden and the paper boats. Links from before any of these were there still open.
+// table, the lanterns, what the parrot says, the garden, the paper boats and what the ghost stories brought. Links from before any of these were there still open.
 const HEAD = '#yard-';
 const safe = name => encodeURIComponent(name).replace(/[!'()*~._-]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
 export const isYard = hash => hash.startsWith(HEAD);
 export function makeYard(saved, color) {
   const who = safe(saved.name), n = levels(saved), kept = shown(saved.yard.gifts.n), line = kept.parrot ? saved.yard.line : '', beds = packBeds(saved);
-  return `${HEAD}${who}.${saved.yard.code}${FIRST.map(t => put(n[t.id], 1)).join('')}${put(saved.yard.gate.reduce((a, x) => a * 3 + x, 0), 3)}${put(codeOf(saved.look), 2)}${put(color, 1)}${put(SIX.reduce((a, t) => a * 8 + kept[t.id], 0), 3)}${put(n.food * 256 + packPlate(saved.cook.last), 2)}${packLanterns(saved.lanterns.hung, saved.yard.gifts.lanterns)}${line ? `.${packLine(line)}` : ''}${beds ? `~${put(n.garden, 1)}${beds}` : ''}${n.boats ? `~~${put(n.boats, 1)}${put(packPond(saved.boats.pond), 2)}` : ''}z`;
+  return `${HEAD}${who}.${saved.yard.code}${FIRST.map(t => put(n[t.id], 1)).join('')}${put(saved.yard.gate.reduce((a, x) => a * 3 + x, 0), 3)}${put(codeOf(saved.look), 2)}${put(color, 1)}${put(SIX.reduce((a, t) => a * 8 + kept[t.id], 0), 3)}${put(n.food * 256 + packPlate(saved.cook.last), 2)}${packLanterns(saved.lanterns.hung, saved.yard.gifts.lanterns)}${line ? `.${packLine(line)}` : ''}${beds ? `~${put(n.garden, 1)}${beds}` : ''}${n.boats ? `~~${put(n.boats, 1)}${put(packPond(saved.boats.pond), 2)}` : ''}${n.stories ? `~~~${put(n.stories, 1)}` : ''}z`;
 }
 export function readYard(hash) { // null when it is cut short or made up
-  const m = hash.match(/^#yard-([^.]+)\.([a-z]{6})([\w-]{12})([\w-]{3})([\w-]{2})([\w-])([\w-]{3})(?:([\w-]{2})([\w-]*)(?:\.([^.~]+))?(?:~([\w-])([\w-]{3}))?(?:~~([\w-])([\w-]{2}))?)?z$/); if (!m) return null;
+  const m = hash.match(/^#yard-([^.]+)\.([a-z]{6})([\w-]{12})([\w-]{3})([\w-]{2})([\w-])([\w-]{3})(?:([\w-]{2})([\w-]*)(?:\.([^.~]+))?(?:~([\w-])([\w-]{3}))?(?:~~([\w-])([\w-]{2}))?(?:~~~([\w-]))?)?z$/); if (!m) return null;
   let name; try { name = cleanName(decodeURIComponent(m[1])); } catch { return null; }
   const more = m[8] ? get(m[8]) : 0, plate = readPlate(more % 256), line = m[10] ? readLine(m[10]) : '', lights = readLanterns(m[9]); const beds = m[12] ? readBeds(m[12]) : null; if (m[12] && !beds) return null; const pond = m[14] ? readPond(get(m[14])) : []; if (!pond || m[14] && !pond.length) return null; if (!lights || lights.own.length > ROOF || lights.gifts.length > gift('lantern').max) return null;
-  const n = { ...Object.fromEntries(FIRST.map((t, i) => [t.id, get(m[3][i])])), food: Math.floor(more / 256), lanterns: lights.own.length, garden: m[11] ? get(m[11]) : 0, boats: m[13] ? get(m[13]) : 0 }, g = get(m[4]), kept = get(m[7]), gifts = { ...Object.fromEntries(SIX.map((t, i) => [t.id, Math.floor(kept / 8 ** (5 - i)) % 8])), lantern: lights.gifts.length }, gate = Array.from({ length: 8 }, (_, i) => Math.floor(g / 3 ** (7 - i)) % 3);
+  const n = { ...Object.fromEntries(FIRST.map((t, i) => [t.id, get(m[3][i])])), food: Math.floor(more / 256), lanterns: lights.own.length, garden: m[11] ? get(m[11]) : 0, boats: m[13] ? get(m[13]) : 0, stories: m[15] ? get(m[15]) : 0 }, g = get(m[4]), kept = get(m[7]), gifts = { ...Object.fromEntries(SIX.map((t, i) => [t.id, Math.floor(kept / 8 ** (5 - i)) % 8])), lantern: lights.gifts.length }, gate = Array.from({ length: 8 }, (_, i) => Math.floor(g / 3 ** (7 - i)) % 3);
   if (!name || g >= 3 ** 8 || THINGS.some(t => n[t.id] > t.steps.length) || gate.filter(Boolean).length !== n.stamps || GIFTS.some(t => gifts[t.id] > t.max) || line === null || !n.food !== !plate) return null;
   return { name, code: m[2], levels: n, gate, look: lookOf(get(m[5])), color: get(m[6]), gifts, plate, lanterns: lights, line: gifts.parrot ? line : '', beds, pond };
 }
@@ -108,5 +108,5 @@ export function guestLine(name, id, n) {
   if (!n) return `Nothing here yet. ${name} is still working on it.`;
   return { cups: n === 1 ? `${name} won this cup.` : `${n} cups, all won by ${name}.`, hens: n === 1 ? 'The hen from Egg delivery lives here.' : 'The hens from Egg delivery live here.', rockets: `Left over from the firework shows of ${name}. Tap again!`, stamps: `${name} drove to ${n === 1 ? 'this town' : `these ${n} towns`}.`,
     trophies: `${name} won ${n === 1 ? 'a tournament' : `${n} tournaments`} with friends.`, tree: `An araliya. It grows with every daily race of ${name}.`, dog: `He ran after ${name} in Chase, and stayed.`, line: `${name} races without a slip. Clean clothes!`, swing: `${name} can ride on two wheels, so one tyre was free.`,
-    pots: `Flowers for the races of ${name}.`, tea: `${name} drinks tea here with friends.`, kites: `${name} set a new best speed, and up it went.`, food: `${name} cooked this with Amma. Tap again for another bite!`, lanterns: `${name} made ${n === 1 ? 'this lantern' : `these ${many(n)}`} with Thatha.`, garden: `${name} grows vegetables here with Amma.`, boats: `${name} folded ${n === 1 ? 'this paper boat' : 'these paper boats'} with Nangi.` }[id];
+    pots: `Flowers for the races of ${name}.`, tea: `${name} drinks tea here with friends.`, kites: `${name} set a new best speed, and up it went.`, food: `${name} cooked this with Amma. Tap again for another bite!`, lanterns: `${name} made ${n === 1 ? 'this lantern' : `these ${many(n)}`} with Thatha.`, garden: `${name} grows vegetables here with Amma.`, boats: `${name} folded ${n === 1 ? 'this paper boat' : 'these paper boats'} with Nangi.`, stories: `${name} knows the ghost stories of Achchi.${n > 2 ? ' And somebody else does too!' : ''}` }[id];
 }
